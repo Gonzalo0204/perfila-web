@@ -235,6 +235,8 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
 </div>
 <div id="loginv" hidden></div>
 <script src="perfila-runtime.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="perfila-auth.js"></script>
 <script src="docx.js"></script>
 <script src="fund.js"></script>
 <script src="gen.js"></script>
@@ -427,7 +429,7 @@ function remForm(pid){return `<div class="remf"><b style="font-size:14px">Nuevo 
 function renderPerfil(primera){
  const Pf=PERFIL||{};const nomCuenta=(ME&&ME.name)||'';
  const html=`<form id="perfilf" autocomplete="on">${primera?`<div class="lgb">${LOGO_SVG}<b>Perfila</b></div>`:''}<div><h2 style="font-size:${primera?28:24}px;margin:0">${primera?'Accede a tu espacio':'Mi perfil'}</h2><p class="sub" style="margin-top:6px">${primera?'Tus postulaciones quedan guardadas en tu cuenta y solo tú las ves.':'Estos datos se usan para prellenar las postulaciones.'}</p></div>
-  ${ME&&ME.id?`<div class="acc"><img alt="" src="${esc(ME.avatarUrl)}"><div><b id="acc-n"></b><div class="st">Sesión iniciada con tu cuenta de Claude</div></div></div>`:`<div class="acc"><div><b>Sesión local</b><div class="st">Sin cuenta conectada: los datos quedan en este navegador.</div></div></div>`}
+  ${ME&&ME.id?`<div class="acc"><img alt="" src="${esc(ME.avatarUrl)}"><div><b id="acc-n"></b><div class="st">${window.PERFILA_WEB?esc(ME.email||'Sesión iniciada con tu correo'):'Sesión iniciada con tu cuenta de Claude'}</div></div></div>`:`<div class="acc"><div><b>Sesión local</b><div class="st">Sin cuenta conectada: los datos quedan en este navegador.</div></div></div>`}
   <div class="f"><label for="pf-n">${primera?'¿Cómo te llamamos?':'Nombre'}</label><input id="pf-n" required value="${esc(Pf.nombre||nomCuenta)}" autocomplete="name" placeholder="Tu nombre"></div>
 ${primera?'':`  <div class="f"><label for="pf-i">Institución</label><input id="pf-i" list="dl-pfi" value="${esc(Pf.institucion||'')}" placeholder="Ej: SECPLA, Municipalidad de Valdivia" autocomplete="organization"><datalist id="dl-pfi"><option value="SECPLA, Municipalidad de "><option value="Servicio de Salud "><option value="Gobierno Regional de "><option value="Consultora independiente"></datalist></div>
   <div class="f"><label for="pf-c">Cargo</label><input id="pf-c" value="${esc(Pf.cargo||'')}" placeholder="Ej: Profesional formulador" autocomplete="organization-title"></div>

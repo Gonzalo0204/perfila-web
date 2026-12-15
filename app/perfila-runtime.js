@@ -3,6 +3,7 @@
 // Si la app corre dentro de Claude (window.claude existe), no hace nada.
 (function () {
   if (window.claude) return;
+  window.PERFILA_WEB = true;
 
   function token() { return window.PERFILA_TOKEN || null; }
 
@@ -45,5 +46,8 @@
 
   // db y user llegan con el login propio; mientras, la app guarda en el navegador.
   const servicios = { downloads, sample, db: null, user: null };
-  window.claude = { use: async (k) => (window.PERFILA_SERVICIOS && window.PERFILA_SERVICIOS[k]) || servicios[k] || null };
+  window.claude = { use: async (k) => {
+    if ((k === 'db' || k === 'user') && window.PERFILA_LISTO) await window.PERFILA_LISTO;
+    return (window.PERFILA_SERVICIOS && window.PERFILA_SERVICIOS[k]) || servicios[k] || null;
+  } };
 })();

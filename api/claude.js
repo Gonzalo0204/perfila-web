@@ -21,6 +21,11 @@ export default async function handler(req, res) {
   if (!process.env.ANTHROPIC_API_KEY) { res.status(503).json({ error: 'Claude no está configurado en el servidor' }); return; }
   const u = await usuario(req);
   if (!u) { res.status(401).json({ error: 'Inicia sesión para usar los agentes' }); return; }
+  const cupo = await fetch(process.env.SUPABASE_URL + '/rest/v1/rpc/consumir_llamada', {
+    method: 'POST', body: '{}',
+    headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: req.headers.authorization, 'Content-Type': 'application/json' },
+  }).then((r) => (r.ok ? r.json() : false)).catch(() => false);
+  if (cupo !== true) { res.status(429).json({ error: 'Llegaste al límite diario de uso de los agentes' }); return; }
   const prompt = req.body && req.body.prompt;
   if (typeof prompt !== 'string' || !prompt || prompt.length > MAX_PROMPT) { res.status(400).json({ error: 'Solicitud inválida' }); return; }
 
