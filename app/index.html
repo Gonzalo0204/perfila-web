@@ -234,22 +234,22 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261215j"></script>
+<script src="perfila-runtime.js?v=20261215k"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261215j"></script>
-<script src="docx.js?v=20261215j"></script>
-<script src="fund.js?v=20261215j"></script>
-<script src="gen.js?v=20261215j"></script>
-<script src="prof.js?v=20261215j"></script>
-<script src="gen2.js?v=20261215j"></script>
-<script src="planillas.js?v=20261215j"></script>
-<script src="gen3.js?v=20261215j"></script>
-<script src="appgen.js?v=20261215j"></script>
-<script src="appflow.js?v=20261215j"></script>
-<script src="prc.js?v=20261215j"></script>
-<script src="territorio.js?v=20261215j"></script>
-<script src="agentes.js?v=20261215j"></script>
-<script src="figs.js?v=20261215j"></script>
+<script src="perfila-auth.js?v=20261215k"></script>
+<script src="docx.js?v=20261215k"></script>
+<script src="fund.js?v=20261215k"></script>
+<script src="gen.js?v=20261215k"></script>
+<script src="prof.js?v=20261215k"></script>
+<script src="gen2.js?v=20261215k"></script>
+<script src="planillas.js?v=20261215k"></script>
+<script src="gen3.js?v=20261215k"></script>
+<script src="appgen.js?v=20261215k"></script>
+<script src="appflow.js?v=20261215k"></script>
+<script src="prc.js?v=20261215k"></script>
+<script src="territorio.js?v=20261215k"></script>
+<script src="agentes.js?v=20261215k"></script>
+<script src="figs.js?v=20261215k"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -568,10 +568,10 @@ function secBody(i){
  case 5:return card('11. Proyecto definitivo: alternativas',`<div class="grid">${F('textos.alternativaBase','Situación base optimizada',{area:1,ai:1,h:'Por qué no basta con mejorar la gestión actual'})}</div>`+P.alts.map((a,i)=>`<h3 style="margin:18px 0 8px">${esc(a.nombre||'Alternativa '+(i+1))}</h3><div class="grid">${F(`alts.${i}.nombre`,'Nombre corto')}${F(`alts.${i}.desc`,'Descripción',{wide:1})}${F(`alts.${i}.terreno`,'Situación del terreno')}${F(`alts.${i}.valorTerreno`,'Valor del terreno',{n:'$',h:'0 si no tiene costo de oportunidad'})}${F(`alts.${i}.cambiaLocalizacion`,'',{chk:'Cambia la localización respecto de la situación actual'})}</div>`).join(''),'Ambas alternativas comparten programa, equipos y dotación; se diferencian por el terreno y las obras.')+
   card('10. Infraestructura y 11. terreno',`<div class="grid">${F('textos.localizacion','Localización y terreno',{area:1,rows:6,ai:1})}</div><h3 style="margin:18px 0 8px">Programa médico-arquitectónico</h3>${TB('proyecto.pma',[{t:'Componente',w:260},{t:'m²',n:1}])}<div class="grid" style="margin-top:14px">${F('proyecto.rrhh','Recursos humanos adicionales',{area:1,h:'Uno por línea'})}${F('proyecto.rrhhCosto','Valores de referencia del RRHH',{area:1,rows:3})}</div>`);
  case 6:return card('12. Presupuesto',TB('inv',[{t:'Ítem',k:'item',w:200},{t:'Clase (vida útil)',k:'clase',sel:Object.entries(G.CLASES)},{t:'Precio de mercado ($)',k:'mercado',n:1},{t:'Precio social ($)',k:'social',n:1}])+`<div class="grid" style="margin-top:14px">${F('invAdm','12.5 Gastos administrativos',{n:'$',h:'Impresiones y publicaciones'})}${F('invOtros','12.6 Otros gastos',{n:'$',h:'Permisos y aportes reembolsables'})}</div>`,'Valores con IVA. El precio social sale de la planilla PCPS 2026; si lo dejas vacío se estima con un factor promedio.')+
-  card('14. Costos de operación y mantención',`<div class="grid">${F('op.pers','Gastos en personal (anual)',{n:'$'})}${F('op.bys','Bienes y servicios de consumo (anual)',{n:'$'})}${F('op.fPers','Factor social mano de obra',{n:'',h:'PCPS 2026: calificada 0,97 · semicalificada 0,95 · no calificada 0,91'})}${F('mant.obra','Mantención obras',{n:'%'})}${F('mant.eq','Mantención equipos',{n:'%'})}${F('mant.eqm','Mantención equipamiento',{n:'%'})}</div>`,'Mantención según la tabla 19 de la Metodología APS 2025: 0,5% obra, 5% equipos y 1% equipamiento.')+`<div class="kp" id="live-cea"></div>`;
+  card('14. Costos de operación y mantención',`<div class="grid">${F('op.pers','Gastos en personal (anual)',{n:'$'})}${F('op.bys','Bienes y servicios de consumo (anual)',{n:'$'})}${F('op.fPers','Factor social mano de obra',{n:'',h:'PCPS 2026: calificada 0,97 · semicalificada 0,95 · no calificada 0,91'})}${F('mant.obra','Mantención obras',{n:'%'})}${F('mant.eq','Mantención equipos',{n:'%'})}${F('mant.eqm','Mantención equipamiento',{n:'%'})}</div>`,'Mantención según la tabla 19 de la Metodología APS 2025: 0,5% obra, 5% equipos y 1% equipamiento.')+`<div class="kp" id="live-cea"></div>`+card('Fundamento de la elección entre alternativas',`<div class="grid">${F('textos.altJust','¿Por qué se elige esta alternativa?',{area:1,rows:10,h:'El SNI pide justificarla: costo anual equivalente y CEA de cada una, terreno y localización. Puedes escribirla tú o generarla con las cifras calculadas.'})}</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn sm sec" type="button" data-altcalc="textos.altJust">Escribir con las cifras calculadas</button><span class="st">Sin IA: no usa agentes ni saldo.</span></div>`);
  case 7:return card('13. Carta Gantt',TB('gantt',[{t:'Actividad',w:260},{t:'Mes inicio',n:1},{t:'Mes término',n:1}])+`<div style="margin-top:14px">${F('ganttConfirmado','',{chk:'Este es el cronograma definitivo del proyecto (quita la observación de Gantt referencial)'})}</div>`);
  case 8:return card('14.5 Financiamiento de la operación',`<div class="grid">${F('fin.minsalPers','Aporte MINSAL a RRHH',{n:'$'})}${F('fin.minsalMant','Aporte MINSAL a mantención',{n:'$'})}${F('fin.minsalBys','Aporte MINSAL a consumo',{n:'$'})}${F('fin.respaldoMinsal','Respaldo del aporte MINSAL',{area:1,rows:2,h:'Convenio o marco presupuestario de Redes Asistenciales'})}</div><p class="sub" id="live-fin" style="margin-top:12px"></p>`,'La diferencia la financia el municipio y debe quedar en la carta de operación y mantención.')+
-  card('Antecedentes de la RIS (se adjuntan al BIP)',TB('ris',[{t:'Antecedente',w:320},{t:'Estado',w:200}]),'RIS de Atención Primaria 2026, etapa de ejecución. Escribe "Por adjuntar" en lo que falte.');
+  card('Antecedentes de la RIS que se adjuntan al BIP',docsTabla(P),'RIS de Atención Primaria 2026, etapa de ejecución. No van en el preinversional: se entregan aparte y quedan en la hoja de revisión interna.');
  case 9:return revision(P,C);
  }
 }
@@ -721,7 +721,7 @@ async function descargar(btn){
 async function descargarRev(btn){
  const P=projs[cur],st=$('dl-st');btn.disabled=true;st.textContent='Armando la hoja de revisión…';
  try{const [ctx]=await figurasDe(P);const {pend,obs}=G.buildDoc(P,window.docx,ctx);let aud=null;try{useP(P);aud=PerfilaAg.auditar(P,G)}catch(e){}
-  const doc=PreinvGen.hojaRevision(P,window.docx,{pend,aud,obs,notas:P.revNotas,ia:P.auditoria,docs:(PerfilaV.esVia(P)?PerfilaV.docsDe(P).map(([k,t])=>[t,{ok:'Adjunto',na:'No aplica'}[(P.v.docs||{})[k]]||'Por adjuntar']):[]).concat(PerfilaV.esVia(P)&&P.v.via==='f8'?[]:[['Certificado de no postulación a otras fuentes de financiamiento','Por emitir'],['Certificado de asesoría técnica (inspección técnica municipal)','Por emitir'],['Compromiso de operación y mantención','Por emitir']])});const blob=await window.docx.Packer.toBlob(doc);
+  const doc=PreinvGen.hojaRevision(P,window.docx,{pend,aud,obs,notas:P.revNotas,ia:P.auditoria,docs:docsItems(P).map(x=>[x.t,{ok:'Adjunto',na:'No aplica'}[x.st]||'Por adjuntar']).concat(PerfilaV.esVia(P)&&P.v.via==='f8'?[]:[['Certificado de no postulación a otras fuentes de financiamiento','Por emitir'],['Certificado de asesoría técnica (inspección técnica municipal)','Por emitir'],['Compromiso de operación y mantención','Por emitir']])});const blob=await window.docx.Packer.toBlob(doc);
   const name='Hoja_Revision_Interna_'+(P.meta.nombre||'proyecto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_').slice(0,50)+'.docx';
   DL=DL||await window.claude?.use('downloads');
   if(DL){await DL.save({filename:name,data:blob})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}

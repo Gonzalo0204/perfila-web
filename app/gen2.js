@@ -300,6 +300,7 @@ function doc(E){
  else{X.push(P_([R('VAC = I₀ + Σ Cₜ / (1 + r)ᵗ − VR / (1 + r)ⁿ        CAE = VAC × r(1 + r)ⁿ / ((1 + r)ⁿ − 1)',{bold:true})],{al:AlignmentType.CENTER}));
   X.push(TB(['Indicador'].concat(g.alts.map(a=>a.nombre)),[rr('VAC ($)',a=>fmt(a.vac)),rr('CAE ($)',a=>fmt(a.cae)),rr('Demanda promedio ('+u+')',()=>fmt(C.demAvg)),rr((Tp.indicador||'CAE por unidad')+' ($)',a=>fmt(a.ind))],cws));X.push(CAP('Indicadores de costo-eficiencia','elaboración propia'));
   X.push(P_(A&&A.invM?`La alternativa de menor costo por unidad de demanda es ${an.nombre}, con un CAE de ${$(A.cae)} y un indicador de ${$(A.ind)} por ${u.replace(/s\b/g,'').replace(/ anuales?$/,'')} al año.`:'[Completar: inversión y costos de las alternativas]'));}
+ {const AG=(typeof PerfilaAg!=='undefined'?PerfilaAg:null);const aj=String(g.altJust||'').trim()||(AG&&AG.altJustGen?AG.altJustGen(P):'');if(aj){X.push(H2('Fundamento de la elección entre alternativas'));aj.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>X.push(P_(x)))}}
  if(A&&A.invM){X.push(H2('Flujo de la alternativa seleccionada'));
   X.push(P_(`La tabla muestra el flujo a precios sociales de ${an.nombre} en cada año del horizonte, con el factor de descuento 1/(1 + r)ᵗ a la tasa social de 5,5% y el flujo actualizado. La suma de los flujos actualizados es el ${cb?'VAN':'VAC'} de la alternativa.`));
   const fl=A.flujo;
@@ -339,12 +340,7 @@ function doc(E){
   X.push(TB(['Concepto','Valor'],rs,[3800,5038],{num:false}));X.push(CAP('Resumen de la alternativa seleccionada','elaboración propia'));
   X.push(PEND('planta general de la alternativa, población postergada (demanda que la alternativa no alcanza a cubrir) y cronograma físico y de inversión firmados y coherentes con la ficha IDI'))}
  else X.push(PEND('resumen de la alternativa seleccionada'));
- // 12. RIS
- X.push(H1('Requisitos de información sectorial (RIS 2026)'));
- const RI=risItems(P),ST={ok:'Incluido / adjunto',pend:'Por adjuntar',na:'No aplica'};
- X.push(P_(`Para la etapa de ${etapaNom(g.etapa).toLowerCase()}, la RIS 2026 del subsector ${Tp.sub||''} exige los siguientes antecedentes. El estado indica si se adjuntan con esta postulación.`));
- if(RI.length){X.push(TB(['Antecedente requerido','Observación de la RIS','Estado'],RI.map(x=>[x.req.slice(0,260),String(x.obs||'').replace(/\n/g,' ').slice(0,260)||'–',ST[g.ris[x.k]||'pend']]),[3600,3838,1400],{num:false}));X.push(CAP('Antecedentes RIS de la etapa','MDSF, '+((Tp.ris||[]).map(f=>f.replace(/\.pdf$/i,'')).join(', '))));}
- else X.push(PEND('la RIS del subsector no detalla requisitos para esta etapa: aplicar los requisitos genéricos de las NIP'));
+ // Los antecedentes RIS no van en el preinversional: se entregan aparte y quedan en la hoja de revisión interna.
  // Conclusiones
  if(PF&&PF.postulacionSNI){X.push(...PF.postulacionSNI(E,S));X.push(...PF.tdrDiseno(E,S));X.push(...PF.involucrados(E,S))}
  X.push(new Paragraph({heading:E.D.HeadingLevel.HEADING_1,children:[R('Conclusiones',{bold:true,size:22})]}));

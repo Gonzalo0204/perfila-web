@@ -13,7 +13,7 @@ const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
 function nuevo(){return {
  v:1,tipologia:'sar',claves:null,costosReferencia:false,
  meta:{nombre:'',idi:'',etapa:'Ejecución',comuna:'',region:'',institucion:'',servicio:'',unidadTecnica:'',fuente:'FNDR, Subtítulo 31.02',fecha:''},
- textos:{politica:'',alcance:'',oferta:'',localizacion:'',alternativaBase:''},
+ textos:{politica:'',alcance:'',oferta:'',localizacion:'',alternativaBase:'',altJust:''},
  objetivos:{general:'',especificos:''},
  diag:{pob65:0,pob014:0,fuentePobreza:'',fuenteHacin:'',superficie:0,distritos:0,viviendas:0,pobComuna:0,pobRegion:0,pobreza:0,pobrezaPers:0,extrema:0,extremaPers:0,hacin:0,hacinViv:0,red:[],supActual:0,influencia:''},
  problema:{central:'',causas:'',efectos:''},
@@ -404,6 +404,7 @@ function buildDoc(P,D,ctx){
  X.push(H2('Ubicación Geográfica'));X.push(K.direccion?P_(`El establecimiento se ubica en ${K.direccion}, comuna de ${com}.`):PEND('dirección y ubicación del establecimiento'));
  X.push(H2('Descripción Física'));X.push(num(d.supActual)?P_(`El SAPU funciona actualmente en una superficie de ${fmt1(num(d.supActual))} m².`):PEND('superficie y recintos actuales'));X.push(...FU('fisica'));
  X.push(H2('Oferta Actual'));X.push(num(De.produccion)?P_(`En el último año el SAPU realizó ${fmt(num(De.produccion))} atenciones de urgencia.`):PEND('producción actual de atenciones de urgencia'));X.push(...FU('oferta'));
+ {const TR=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:null);const ev=P.ev||{};if(TR&&TR.evSeccion&&((ev.cat||[]).length||(ev.enc||[]).length||(ev.conteo||[]).length)){X.push(...TR.evSeccion({H2,P_,T,CAP,PEND,FIG},{ev,tema:'salud'}))}}
  // ---------- 9. Estimación de la Demanda ----------
  X.push(H1('Estimación de la Demanda'));
  X.push(H2('Atenciones Esperadas'));
@@ -466,6 +467,7 @@ function buildDoc(P,D,ctx){
  X.push(H2('Estructura de Costos y Cálculo de Indicadores'));
  {const rr=(n,k)=>[n].concat(C.alts.map(a=>fmt(a.comp[k])));const aw=Math.floor(4400/P.alts.length),cws=[W-aw*P.alts.length].concat(Array(P.alts.length).fill(aw));
  X.push(T(['Componente anual ($ sociales)'].concat(P.alts.map(a=>a.nombre)),[rr('Terreno (CT×0,055)','ter'),rr('Construcción (CC×0,06881)','cc'),rr('Equipamiento (CE×0,09963)','ce'),rr('Equipos (Ceq×0,13267)','ceq'),rr('Costo de operación (CO)','co'),rr('Costo de mantención (CM)','cm'),bold(['Costo anual equivalente'].concat(C.alts.map(a=>fmt(a.anual)))),['Atenciones esperadas'].concat(C.alts.map(()=>fmt(C.den))),bold(['CEA'].concat(C.alts.map(a=>$(a.cea))))],cws));X.push(CAP('Estructura de costos y cálculo del CEA','elaboración propia'));}
+ {const AG=(typeof PerfilaAg!=='undefined'?PerfilaAg:null);const aj=String((P.textos||{}).altJust||'').trim()||(AG&&AG.altJustSar?AG.altJustSar(P):'');if(aj){X.push(H2('Fundamento de la elección entre alternativas'));aj.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>X.push(P_(x)))}}
  X.push(...FU('estructura'));
  // ---------- Conclusiones ----------
  X.push(new Paragraph({heading:HeadingLevel.HEADING_1,children:[R('Conclusiones',{bold:true,size:22})]}));
