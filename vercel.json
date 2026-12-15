@@ -1,5 +1,14 @@
 {
   "redirects": [
-    { "source": "/app", "destination": "/app/", "permanent": false }
-  ]
+    {
+      "source": "/app",
+      "destination": "/app/",
+      "permanent": false
+    }
+  ],
+  "functions": {
+    "api/osm.js": {
+      "maxDuration": 60
+    }
+  }
 }
