@@ -1,0 +1,410 @@
+/* Perfila · Agentes de revisión.
+   Auditor (analista GORE / MDSF): checklist determinístico + revisión con Claude.
+   Redactor: corrige los campos narrativos observados sin inventar datos ([DATO PENDIENTE]).
+   Funciona en el navegador (window.PerfilaAg) y en Node (module.exports). */
+(function(root){
+'use strict';
+const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;const x=parseFloat(String(v==null?'':v).replace(/\./g,'').replace(',','.'));return isFinite(x)?x:0};
+const fmt=v=>Math.round(num(v)).toLocaleString('es-CL');
+const txt=v=>Array.isArray(v)?v.join('\n'):String(v==null?'':v);
+const get=(o,k)=>k.split('.').reduce((a,x)=>a==null?a:a[x],o);
+const setp=(o,k,v)=>{const ks=k.split('.');let x=o;ks.slice(0,-1).forEach(z=>{if(x[z]==null)x[z]={};x=x[z]});x[ks[ks.length-1]]=v};
+const lines=v=>txt(v).split(/\n+/).map(s=>s.replace(/^[\s•\-\d.)]+/,'').trim()).filter(Boolean);
+const PROCESOS=/^(construcci[oó]n|mejoramiento|reposici[oó]n|conservaci[oó]n|adquisici[oó]n|habilitaci[oó]n|ampliaci[oó]n|normalizaci[oó]n|restauraci[oó]n|diagn[oó]stico|estudio|reparaci[oó]n|instalaci[oó]n|transferencia|capacitaci[oó]n|actualizaci[oó]n|dise[nñ]o|reconstrucci[oó]n|rehabilitaci[oó]n|implementaci[oó]n|fortalecimiento|desarrollo|programa|plan|ejecuci[oó]n|recuperaci[oó]n|prevenci[oó]n|apoyo|fomento|difusi[oó]n|levantamiento|catastro|análisis|analisis|investigaci[oó]n)\b/i;
+
+function tipoP(P){if(P&&P.v&&P.v.via)return P.v.via;if(P&&P.g&&P.tipologia&&P.tipologia!=='sar')return 'sni';return 'sar'}
+
+/* Campos narrativos que el Redactor puede corregir. */
+function campos(P){const t=tipoP(P),L=[['meta.nombre','Nombre de la iniciativa (descriptor)'],['problema.central','Problema central'],['problema.causas','Causas del problema'],['problema.efectos','Efectos del problema'],['objetivos.general','Objetivo general']];
+ if(t==='sar')L.push(['textos.politica','Marco de política'],['textos.alcance','Alcance'],['textos.oferta','Oferta actual'],['textos.localizacion','Localización'],['textos.alternativaBase','Situación base optimizada']);
+ else if(t==='sni'){L.push(['textos.politica','Marco de política'],['textos.alcance','Alcance'],['g.ofertaDesc','Descripción de la oferta'],['g.demandaDesc','Descripción de la demanda'],['g.situacionBase','Situación base optimizada'],['g.terreno','Terreno'],['g.gestion','Modelo de gestión'],['g.finOp','Financiamiento de la operación']);(P.g.alts||[]).forEach((a,i)=>L.push([`g.alts.${i}.desc`,`Descripción de ${a.nombre||'la alternativa '+(i+1)}`]))}
+ else{L.push(['v.situacion','Situación actual'],['v.justificacion','Justificación'],['v.descripcion','Descripción del proyecto'],['v.terrenoTxt','Terreno'],['v.mantTxt','Operación y mantención']);if(t==='f8')L.push(['v.difusionTxt','Plan de difusión']);
+  else{if(P.v.benefJust===undefined)P.v.benefJust='';L.push(['v.benefJust','Fundamento del área de influencia y de los beneficiarios']);const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null),T3=V3&&V3.tipo(P.v.tip)||{};if(V3&&V3.conAlts&&V3.conAlts(T3.kind)){if(P.v.altJust===undefined)P.v.altJust='';L.push(['v.altJust','Justificación de la alternativa seleccionada'])}}}
+ return L.filter(([k])=>get(P,k)!==undefined||k.startsWith('meta')||k.startsWith('problema')||k.startsWith('objetivos'))}
+
+/* Vista unificada de los datos clave, sea cual sea el motor. */
+function vista(P,C){const t=tipoP(P),K=P.claves||{},M=P.meta||{},v=P.v||{},g=P.g||{};C=C||{};
+ let benef=0,pobRef=0,monto=0,utm=0;
+ if(t==='sar'){benef=num(P.demanda&&P.demanda.pobObj);pobRef=num(P.demanda&&P.demanda.pobSectores);monto=num(C.invTotal);utm=num(P.inv&&P.inv.utm)||0}
+ else if(t==='sni'){benef=num(g.pobObj);pobRef=num(g.pobRef);const A=(C.alts||[])[C.best];monto=A?num(A.invM):num(g.invEstimada)}
+ else{benef=num(v.benefDir);pobRef=num(v.benefInd);monto=num(C.monto||C.total);utm=num(v.utm)}
+ const totUTM=num(C.totUTM)||(utm&&monto?monto/utm:0);
+ return {t,benef,pobRef,monto,totUTM,nombre:M.nombre||'',comuna:K.comuna||M.comuna||'',inst:K.institucion||M.institucion||'',idi:M.idi||'',erd:K.erd||'',pladeco:K.pladeco||'',pladecoAnio:K.pladecoAnio||'',lugar:t==='sni'?g.lugar:t==='sar'?(K.establecimiento||''):v.lugar,plazo:num(v.plazo)}}
+
+
+/* Cifras de población que son legítimas aunque no sean los beneficiarios directos (indirectos, zonas del mapa, tramos de edad). */
+function cifrasOK(P,V){const ok=[V.benef,V.pobRef];const K=P.claves||{},v=P.v||{},g=P.g||{};[v.benefInd,g.pobRef,g.pobAfectada,g.pobObj,P.demanda&&P.demanda.pobSectores,P.diag&&P.diag.pobComuna].forEach(x=>{if(num(x))ok.push(num(x))});
+ let tot=0;(K.uvInfo||[]).forEach(u=>{const h=u.h||[];if(h[0]){tot+=h[0];h.forEach(x=>ok.push(x))}});if(tot)ok.push(tot);
+ if(tot&&V.benef){const A=[0,0,0,0,0,0,0];(K.uvInfo||[]).forEach(u=>(u.h||[]).slice(3,10).forEach((x,i)=>A[i]+=x));A.forEach(x=>{ok.push(x);ok.push(Math.round(x/tot*V.benef))})}
+ return ok.filter(x=>x>0)}
+function benefMalos(P,V,F){const ok=cifrasOK(P,V),malos=[];(F||campos(P)).forEach(([k,l])=>{numerosEn(txt(get(P,k)),'beneficiari|usuari').forEach(x=>{const q=x.n/V.benef;if(q>0.4&&q<2.5&&!ok.some(o=>cerca(x.n,o)))malos.push({k,l,raw:x.raw,n:x.n})})});return malos}
+const usr=(P,k)=>!!(P.edit||{})[k]&&!(P.redactado||{})[k];
+const fmtN=x=>Math.round(x).toLocaleString('es-CL');
+/* Arreglos sin IA que se aplican apenas se abre la revisión: cifras de beneficiarios distintas a la demanda y exceso de marcadores. */
+function arreglosRapidos(P,eng,onEdit){const hechos=[];try{const C=eng&&eng.calc?eng.calc(P):{},V=vista(P,C),ed=P.edit||{};
+ if(V.benef>0)benefMalos(P,V).forEach(m=>{if(usr(P,m.k))return;const t=txt(get(P,m.k));const nuevo=m.raw.replace(/^[\d.]+/,fmtN(V.benef));if(t.includes(m.raw)){const c=t.split(m.raw).join(nuevo);setp(P,m.k,Array.isArray(get(P,m.k))?c.split('\n'):c);hechos.push(`Beneficiarios: "${m.raw}" → "${nuevo}" en ${m.l}`);onEdit&&onEdit(m.k)}});
+ // marcadores: respuestas ya dadas por el formulador y tope de 2 por sección (el problema y su árbol cuentan como una sola sección)
+ const R=P.respPend||{},grupo=k=>/^problema\./.test(k)?'problema':k,cnt={};
+ campos(P).forEach(([k])=>{if(usr(P,k))return;const t0=txt(get(P,k));if(!/\[(DATO PENDIENTE|PENDIENTE|Completar):/i.test(t0))return;const gq=grupo(k);
+  const t=t0.replace(/\s*\(?\[(?:DATO PENDIENTE|PENDIENTE|Completar):\s*([^\]]+)\]\)?/gi,(m,d)=>{const r=R[d.trim()];if(r!=null)return r?' '+r:'';cnt[gq]=(cnt[gq]||0)+1;if(cnt[gq]>2){P.revNotas=P.revNotas||{};P.revNotas[k]=(P.revNotas[k]||[]).concat('Dato pendiente (no se marcó en el texto): '+d.trim()).slice(-12);return ''}return m}).replace(/[ \t]{2,}/g,' ').replace(/\s+([.,;:])/g,'$1');
+  if(t!==t0){setp(P,k,Array.isArray(get(P,k))?t.split('\n'):t);hechos.push('Marcadores ajustados en '+k);onEdit&&onEdit(k)}});
+ const DT=P.problema&&P.problema.det;if(DT&&!usr(P,'problema.det'))['c','e'].forEach(z=>(DT[z]||[]).forEach(x=>{if(x&&x.d){const d0=x.d;x.d=x.d.replace(/\s*\(?\[(?:DATO PENDIENTE|PENDIENTE|Completar):\s*([^\]]+)\]\)?/gi,(m,d)=>{const r=R[d.trim()];return r?' '+r:''}).replace(/\s+([.,;:])/g,'$1');if(x.d!==d0)hechos.push('Marcadores retirados del árbol desarrollado')}}));
+ }catch(e){console.warn('arreglosRapidos',e)}return hechos}
+/* Marcadores que quedan en el texto, para completarlos desde la app. */
+function marcadores(P){const out=[],ed=P.edit||{};campos(P).forEach(([k,l])=>{const t=txt(get(P,k));const R=/\[(?:DATO PENDIENTE|PENDIENTE|Completar):\s*([^\]]+)\]/gi;let m,i=0;while((m=R.exec(t)))out.push({k,l,i:i++,d:m[1].trim(),propio:usr(P,k)})});return out}
+function completarMarc(P,k,i,valor){const t=txt(get(P,k));let j=0;const R=/(\s*)\(?\[(?:DATO PENDIENTE|PENDIENTE|Completar):\s*([^\]]+)\]\)?/gi;let d='';
+ const c=t.replace(R,(m,sp,dd)=>{if(j++!==i)return m;d=dd.trim();return valor?sp+valor:''}).replace(/[ \t]{2,}/g,' ').replace(/\s+([.,;:])/g,'$1');
+ if(d){P.respPend=P.respPend||{};P.respPend[d]=valor||''}setp(P,k,Array.isArray(get(P,k))?c.split('\n'):c);return d}
+/* Números que aparecen en los textos junto a palabras de población o de dinero. */
+function numerosEn(s,re){const out=[];const R=new RegExp('([\\d]{1,3}(?:\\.\\d{3})+|\\d{3,})\\s*(?:'+re+')','gi');let m;while((m=R.exec(s)))out.push({n:num(m[1]),raw:m[0]});return out}
+function montosEn(s){const out=[];const R=/\$\s?([\d]{1,3}(?:\.\d{3})+)/g;let m;while((m=R.exec(s)))out.push({n:num(m[1]),raw:m[0]});return out}
+const cerca=(a,b,tol)=>b>0&&Math.abs(a-b)/b<=(tol||0.01);
+
+/* Checklist determinístico del analista. Cada ítem: {id,grupo,t,ok,nivel,det,campo,quien}. ok=null: no aplica. */
+/* Qué debe hacer el usuario (o el redactor) cuando un criterio no se cumple: frase de acción, no el nombre del criterio. */
+const ACC={
+ descriptor:x=>'Ajusta el nombre de la iniciativa: debe partir con el proceso (Construcción, Mejoramiento, Reposición…), seguir con el objeto y terminar con la localización.',
+ inst:()=>'Indica la institución que postula y la comuna en el paso 1.',
+ idi:()=>'Registra el código BIP (IDI) de la iniciativa en el paso 1, si ya lo tienes.',
+ benef:()=>'Indica los beneficiarios directos (o marca la zona en el mapa para que se calculen solos).',
+ benefRef:()=>'Revisa los beneficiarios: superan a la población de referencia o afectada.',
+ benefTxt:x=>'Los textos citan una cifra de beneficiarios distinta a la del estudio. Pulsa "Auditar y corregir" para que el redactor la iguale. '+(x.det||''),
+ monto:()=>'Completa el presupuesto por partida (o las cotizaciones) en el paso de presupuesto.',
+ montoTxt:x=>'Un texto cita un monto que no calza con el presupuesto. Pulsa "Auditar y corregir" para que el redactor lo iguale. '+(x.det||''),
+ topeFril:x=>'El costo supera el tope FRIL de la región: ajusta el presupuesto o cambia la vía de financiamiento. '+(x.det||''),
+ erd:()=>'Elige el lineamiento de la Estrategia Regional de Desarrollo en el paso 2 (tiene sugerencias).',
+ pladeco:()=>'Elige el lineamiento del PLADECO en el paso 2 (tiene sugerencias).',
+ erdReg:x=>'El lineamiento de la ERD que citas no corresponde a tu región: elige uno de la lista. '+(x.det||''),
+ erdVig:()=>'Confirma con el Gobierno Regional que la ERD de tu región sigue vigente.',
+ pladecoVig:(x,V)=>{const a=String(V.pladecoAnio||'').match(/\d{4}/g)||[];return a.length>1?`El PLADECO ${V.pladecoAnio} está vencido: confirma con la municipalidad si hay uno nuevo o si se prorrogó, y cita el vigente.`:a.length?`Completa el período del PLADECO: solo dice ${a[0]}, falta el año de término (por ejemplo, ${a[0]}-${+a[0]+5}).`:'Indica el período del PLADECO (año de inicio y de término) en el paso 2.'},
+ problema:()=>'Escribe el problema central en el paso de diagnóstico.',
+ probFalta:()=>'Reescribe el problema como una situación negativa que vive la población, no como "falta de" la obra.',
+ zona:()=>'Marca en el mapa del paso 1 las unidades vecinales donde vive la población que usará la obra.',
+ benefJust:()=>'Pulsa "Auditar y corregir": el redactor escribirá el fundamento del área de influencia con los datos del mapa.',
+ altJust:()=>'Pulsa "Auditar y corregir": el redactor justificará la alternativa elegida con VAC, CAE, mantención y vida útil.',
+ mantIgual:x=>'Indica una mantención anual distinta para la alternativa 2 en el paso de presupuesto: son tecnologías distintas. '+(x.det||''),
+ evid:()=>'Agrega evidencia de terreno en el paso de diagnóstico: un catastro con el estado de los recintos, una encuesta o conteos de uso.',
+ benefUsuarios:()=>'Ajusta la población objetivo a los usuarios reales de la obra, no a toda la comuna.',
+ proyBase:x=>'Haz partir la proyección de población en el año en curso. '+(x.det||''),
+ cc:()=>'Indica si el proyecto mitiga o se adapta al cambio climático.',
+ omDif:()=>'Explica por qué la operación y mantención difiere entre alternativas.',
+ omConcejo:()=>'Consigue el acuerdo del concejo municipal que compromete el monto anual de operación y mantención.',
+ causas:()=>'Agrega al menos 3 causas del problema.',
+ efectos:()=>'Agrega al menos 3 efectos del problema.',
+ objetivo:()=>'Reescribe el objetivo general como el cambio que logra la población (mejorar, disminuir, aumentar), no como la obra.',
+ textos:x=>'Faltan textos en: '+(x.det||'')+'. Pulsa "Auditar y corregir" o redáctalos en su paso.',
+ plazo8:()=>'Ajusta el cronograma: el 8% exige ejecutar en 8 meses o menos.'};
+function auditar(P,eng,anio){const C=eng&&eng.calc?eng.calc(P):{};const O=eng&&eng.observaciones?eng.observaciones(P,C):[];const V=vista(P,C),I=[],y=anio||new Date().getFullYear();
+ const it=(id,grupo,t,ok,nivel,det,campo,quien)=>{const x={id,grupo,t,ok,nivel:nivel||'error',det:det||'',campo:campo||'',quien:quien||(campo?'redactor':'usuario')};if(ok===false){try{x.accion=id==='pend'?'Completa abajo los datos pendientes del texto (o quítalos si no aplican).':ACC[id]?ACC[id](x,V,P).trim():''}catch(e){}}I.push(x)};
+ const F=campos(P);
+ // 1. Identificación
+ it('descriptor','Identificación','El nombre sigue el descriptor SNI: proceso + objeto + localización',!!V.nombre&&PROCESOS.test(V.nombre.trim())&&(!V.comuna||new RegExp(V.comuna.split(' ')[0],'i').test(V.nombre)||(V.lugar&&V.nombre.toLowerCase().includes(String(V.lugar).toLowerCase().split(/[ ,]/)[0]))),'aviso',V.nombre?`Nombre actual: "${V.nombre}". Debe partir con el proceso (Construcción, Mejoramiento, Reposición, Conservación, Adquisición…) y terminar con la localización (comuna o sector).`:'Falta el nombre.','meta.nombre');
+ it('inst','Identificación','Institución postulante y comuna definidas',!!(V.inst&&V.comuna),'error','Indica la comuna y la institución en el paso 1.');
+ if(V.t==='sar'||V.t==='sni')it('idi','Identificación','Código BIP (IDI) registrado',!!V.idi,'aviso','El analista pide el código IDI; regístralo en el BIP con el descriptor antes de postular.');
+ // 2. Coherencia de beneficiarios
+ it('benef','Beneficiarios','Beneficiarios directos cuantificados',V.benef>0,'error','Falta el número de beneficiarios directos (población objetivo).');
+ if(V.benef>0&&V.pobRef>0)it('benefRef','Beneficiarios','La población objetivo no supera la población de referencia o afectada',V.benef<=V.pobRef,'error',`Objetivo ${fmt(V.benef)} y referencia ${fmt(V.pobRef)}.`);
+ if(V.benef>0){const malos=benefMalos(P,V,F);
+  it('benefTxt','Beneficiarios','Los beneficiarios citados en los textos coinciden con la demanda',!malos.length,'error',malos.length?malos.slice(0,4).map(m=>`${m.l}: "${m.raw}" (la demanda dice ${fmt(V.benef)})`).join('; '):'',malos[0]&&malos[0].k,malos.some(m=>usr(P,m.k))?'usuario':'redactor')}
+ // 3. Montos
+ it('monto','Costos','El monto total de la inversión está calculado',V.monto>0,'error','Completa el presupuesto o las cotizaciones.');
+ if(V.monto>0){const malos=[],OK=[V.monto],add=x=>{if(typeof x==='number'&&isFinite(x)&&x>=1e5)OK.push(x)},rec=(o,d)=>{if(!o||d>3)return;if(Array.isArray(o))o.forEach(x=>typeof x==='object'?rec(x,d+1):add(x));else if(typeof o==='object')Object.keys(o).forEach(k=>{const x=o[k];if(typeof x==='object')rec(x,d+1);else add(x)})};
+  // Montos legítimos que no son el total: neto, costo directo, IVA, partidas, inversión, VAC, CAE y valor residual de cada alternativa, montos de las alternativas SNI.
+  rec(C,0);try{const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(V3&&V3.esVia(P)&&V3.evalAlts)rec(V3.evalAlts(P),0)}catch(e){}
+  F.forEach(([k,l])=>montosEn(txt(get(P,k))).forEach(x=>{const q=x.n/V.monto;if(x.n>=1e6&&q>0.5&&q<2&&!OK.some(y=>cerca(x.n,y,0.005)))malos.push({k,l,raw:x.raw})}));
+  it('montoTxt','Costos','Los montos citados en los textos cuadran con el presupuesto',!malos.length,'error',malos.length?malos.slice(0,4).map(m=>`${m.l}: ${m.raw} (el presupuesto suma $${fmt(V.monto)})`).join('; '):'',malos[0]&&malos[0].k)}
+ if(V.t==='fril'&&V.totUTM)it('topeFril','Costos','El monto está bajo el tope FRIL de la región',V.totUTM<=num((P.v||{}).topeUTM||5000),'error',`${fmt(V.totUTM)} UTM.`);
+ if(V.t==='sni'&&V.totUTM&&V.totUTM<5000)it('n0','Costos','Proporcionalidad: bajo 5.000 UTM la iniciativa puede ir exenta (N0) con descriptor en el BIP',true,'aviso');
+ // 4. Planificación
+ it('erd','Planificación','Se cita el lineamiento vigente de la Estrategia Regional de Desarrollo',!!String(V.erd).trim(),V.t==='sar'?'aviso':'error','Escribe el lineamiento de la ERD en el paso 1; el Gobierno Regional lo observa siempre.');
+ it('pladeco','Planificación','Se cita el PLADECO y su lineamiento',!!String(V.pladeco).trim(),V.t==='f8'||V.t==='sar'?'aviso':'error','Escribe el lineamiento del PLADECO en el paso 1.');
+ const TRr=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:(typeof require!=='undefined'?(()=>{try{return require('./territorio.js')}catch(e){return null}})():null));
+ const EC=TRr&&TRr.erdDe((P.claves&&P.claves.region)||(P.meta&&P.meta.region));
+ if(V.erd&&EC&&EC.ejes&&EC.ejes.length)it('erdReg','Planificación','El lineamiento citado pertenece a la ERD de la región',EC.ejes.some(e=>String(V.erd).trim().toLowerCase().startsWith(String(e[0]).toLowerCase()+' ')||String(V.erd).toLowerCase().includes(String(e[1]).toLowerCase().slice(0,25))),'error',`La ${EC.nombre} tiene los lineamientos ${EC.ejes.map(e=>e[0]).join(', ')}.`);
+ if(EC&&EC.estado==='por verificar')it('erdVig','Planificación','La ERD de la región está confirmada como vigente',null,'aviso');
+ const anios=String(V.pladecoAnio||'').match(/\d{4}/g)||[],fin=anios.length>1?anios[anios.length-1]:null;
+ if(V.pladeco)it('pladecoVig','Planificación','El PLADECO citado está vigente',fin?num(fin)>=y:false,'aviso',fin?`Período ${V.pladecoAnio}.`:anios.length?`Solo dice ${anios[0]}.`:'Sin período.');
+ // 5. Problema y objetivos (árbol)
+ const pc=txt(get(P,'problema.central')).trim();
+ it('problema','Problema','Problema central definido',!!pc,'error','','problema.central');
+ if(pc)it('probFalta','Problema','El problema no está planteado como "falta de" la solución',!/^(la\s+)?(falta|carencia|ausencia|inexistencia|no existe|no hay)\b/i.test(pc),'aviso','El MDSF observa los problemas planteados como ausencia del proyecto; debe describir la situación negativa que vive la población.','problema.central');
+ if(P.v&&P.v.via){const v=P.v,K0=P.claves||{},V3=(typeof PerfilaV!=='undefined'?PerfilaV:null),T3=V3&&V3.tipo(v.tip)||{},k3=T3.kind,terr=v.via!=='f8'&&k3!=='estudio'&&!(k3==='anf'&&T3.id!=='c33-alarmas');
+  if(terr)it('zona','Beneficiarios','El área de influencia está marcada en el mapa (zonas con población del Censo)',!!(K0.uvInfo||[]).length,'aviso','Marca en el mapa del paso 1 la zona del proyecto y las que atiende: así los beneficiarios quedan respaldados por el Censo 2024.','','usuario');
+  if(v.via!=='f8'){const bj=String(v.benefJust||'');it('benefJust','Beneficiarios','Se fundamenta el área de influencia y el número de beneficiarios',bj.length>150,'aviso','Explica por qué esas zonas y de dónde sale cada cifra de beneficiarios.','v.benefJust')}
+  if(V3&&V3.conAlts&&V3.conAlts(k3)){const aj=String(v.altJust||'');it('altJust','Evaluación','Se justifica por qué se elige una alternativa y se descarta la otra (técnica, costos, vida útil, mantención)',aj.length>200&&/mantenci/i.test(aj)&&/vida|durabilidad/i.test(aj)&&/CAE|costo anual equivalente/i.test(aj),'error','El GORE observa la elección de alternativa sin fundamento técnico y económico. Explica las diferencias y cita VAC y CAE de ambas.','v.altJust');
+   try{const EA=V3.evalAlts&&V3.evalAlts(P);if(EA&&EA.alts&&EA.alts.length>1){const a1=EA.alts[0],a2=EA.alts[1],m1=Math.round(a1.mant||0),m2=Math.round(a2.mant||0),d1=String(a1.desc||a1.nombre||'').trim(),d2=String(a2.desc||a2.nombre||'').trim();it('mantIgual','Evaluación','Las alternativas tienen mantención propia según su tecnología',!(m1&&m1===m2&&d1!==d2),'error','Ambas alternativas declaran la misma mantención anual ($'+m1.toLocaleString('es-CL')+') aunque son soluciones distintas. Estima la mantención de cada una por separado.','v.alt2.mant','usuario')}}catch(e){}}}
+ if(tipoP(P)!=='sar'){const ev=P.ev||{},nev=['cat','enc','conteo'].reduce((a,k)=>a+((ev[k]||[]).filter(r=>Array.isArray(r)&&r.some(x=>String(x||'').trim())).length),0);it('evid','Diagnóstico','Evidencia de terreno (catastro, encuesta o conteos)',nev>0,'aviso',nev?`${nev} registros.`:'Agrega en el paso de diagnóstico o demanda un catastro del equipamiento, una encuesta vecinal o conteos. Es lo que más pesa para el analista.','','usuario')}
+ if(tipoP(P)==='sni'){const V0=vista(P,null),g=P.g||{},T0=Object.values(textos(P)).map(x=>x.texto).join(' ');
+  if(V0.benef&&V0.pobRef>30000)it('benefUsuarios','Población','La población objetivo corresponde a los usuarios de la alternativa, no a toda la población de referencia',V0.benef<0.9*V0.pobRef,'aviso','El MDSF observó a El Volcán (Puente Alto, 2026) por declarar como beneficiarios a toda la comuna. Acota el área de influencia y estima los usuarios efectivos.','','usuario');
+  if(num(g.base)&&num(g.base)<new Date().getFullYear())it('proyBase','Población','La proyección parte del año en curso',false,'aviso',`Parte en ${g.base}; el analista pide proyectar desde ${new Date().getFullYear()}.`,'','usuario');
+  it('cc','Sostenibilidad','Indica si el proyecto mitiga o se adapta al cambio climático',/cambio clim/i.test(T0),'aviso','Observación habitual del MDSF: declarar medidas de mitigación o adaptación al cambio climático.','g.alts.0.desc','redactor');
+  {const al=(g.alts||[]).map(a=>num(a.pers)+num(a.bys)+num(a.mant)).filter(x=>x>0);if(al.length>1&&Math.max(...al)>1.3*Math.min(...al))it('omDif','Evaluación','Diferencias de operación y mantención entre alternativas justificadas',/dotaci|personal|reposici/i.test(T0),'aviso','Los costos anuales difieren más de 30% entre alternativas. En el Centro Cívico de Puente Alto (2026) el MDSF pidió justificar el porcentaje de reposición anual y las diferencias de dotación, y considerar solo el costo diferencial respecto de la situación base.','g.alts.0.desc','redactor')}
+  if(/municipal/i.test(V0.inst))it('omConcejo','Sostenibilidad','Compromiso de operación y mantención aprobado por el concejo municipal, con monto',/concejo/i.test(String(g.finOp||'')),'aviso','El MDSF pide el certificado de financiamiento de los costos de operación y mantención aprobado por el concejo, indicando el monto.','g.finOp','redactor')}
+ const nc=lines(get(P,'problema.causas')).length,ne=lines(get(P,'problema.efectos')).length;
+ it('causas','Problema','Árbol con al menos 3 causas',nc>=3,'aviso',`Hay ${nc}.`,'problema.causas');
+ it('efectos','Problema','Árbol con al menos 3 efectos',ne>=3,'aviso',`Hay ${ne}.`,'problema.efectos');
+ const og=txt(get(P,'objetivos.general')).trim();
+ it('objetivo','Problema','Objetivo general redactado como solución del problema central',!!og&&!/^(construir|adquirir|comprar|instalar|reponer)\b/i.test(og),'aviso',og?'El objetivo debe expresar el cambio en la población (mejorar, disminuir, aumentar), no la obra.':'Falta el objetivo general.','objetivos.general');
+ // 6. Textos y datos pendientes
+ const vac=F.filter(([k])=>!txt(get(P,k)).trim()&&!/^meta|problema|objetivos/.test(k));
+ it('textos','Redacción','Todos los capítulos narrativos tienen texto',!vac.length,'aviso',vac.map(x=>x[1]).join(', '),vac[0]&&vac[0][0],'usuario');
+ const pend=F.filter(([k])=>/\[(completar|dato pendiente)/i.test(txt(get(P,k)))),nPend=pend.reduce((a,[k])=>a+(txt(get(P,k)).match(/\[(completar|dato pendiente)/gi)||[]).length,0);
+ it('pend','Redacción','Sin datos marcados como pendientes en los textos',!pend.length,'aviso',pend.length?`Queda${nPend>1?'n':''} ${nPend} dato${nPend>1?'s':''} por completar en "${pend[0][1]}"${pend.length>2?` y otros ${pend.length-1} capítulos`:pend.length===2?` y otro capítulo`:''}. Cada uno está detallado con su código [P-XX] en la Hoja de Revisión Interna.`:'','','usuario');
+ // 7. Plazos (8%)
+ if(V.t==='f8')it('plazo8','Plazos','Ejecución dentro de 8 meses',V.plazo?V.plazo<=8:null,'error',V.plazo?`${V.plazo} meses.`:'');
+ // 8. Observaciones del motor (errores de datos)
+ O.filter(o=>o.nivel==='error').forEach((o,i)=>it('obs'+i,'Datos del formulario',o.t,false,'error','','','usuario'));
+ const ap=I.filter(x=>x.ok!==null),okn=ap.filter(x=>x.ok).length;
+ return {items:I,ok:okn,total:ap.length,score:ap.length?Math.round(okn/ap.length*100):0,errores:ap.filter(x=>!x.ok&&x.nivel==='error').length,fecha:new Date().toISOString()}}
+
+/* ---------- Agentes con Claude ---------- */
+const REGLAS=`Reglas estrictas: español formal de documento técnico chileno; usa SOLO los datos entregados; no inventes cifras, nombres, fechas, montos ni fuentes; si falta un dato escribe [DATO PENDIENTE: qué falta]; conserva todas las cifras correctas del texto actual; los beneficiarios directos son {B} y el monto total de inversión es {M}: si los mencionas, usa exactamente esos valores. Justifica cada decisión del estudio: por qué esta zona y estos beneficiarios, por qué esta alternativa y no la otra (técnica, costo, vida útil, mantención), de dónde sale cada costo y cada supuesto, y por qué aporta al lineamiento de la ERD y del PLADECO citado. Una afirmación sin su porqué es una observación segura del analista. Tono: informe técnico municipal firme, listo para ingresar a revisión. Prohibido criticar el propio estudio o la herramienta dentro del texto (nada de "las cifras no son consistentes", "debe rehacerse", "falta respaldo"): si algo falta, pon solo el marcador [DATO PENDIENTE: qué falta, en máximo 6 palabras] y sigue. Si se menciona una encuesta, conteo o estudio sin resultados, no lo discutas: marcador y nada más. Usa como máximo 2 marcadores en toda la sección, solo para datos que no están en DATOS y que el texto necesita de verdad; nunca pongas marcador junto a una cifra que sí está en DATOS (tasa, vida útil, inversión, VAC, CAE, población, edades, UTM) ni para documentos que se adjuntan aparte (planos, certificados, CIP, fichas, fotografías). No cites números de tabla ni anuncies tablas o figuras: el documento las numera y las inserta por su cuenta. No desarrolles cálculos de demanda en unidades equivalentes ni tablas de oferta y demanda si DATOS no los trae. No repitas la comparación entre alternativas ni el párrafo de mantención fuera de la sección que les corresponde; en otras secciones solo remítete a ella en una oración.`;
+function resumen(P,C){const V=vista(P,C);return {datos_del_formulador:P.respPend&&Object.keys(P.respPend).length?Object.fromEntries(Object.entries(P.respPend).filter(([a,b])=>b)):undefined,tipo:V.t,nombre:V.nombre,comuna:V.comuna,institucion:V.inst,lugar:V.lugar,beneficiarios_directos:V.benef,poblacion_referencia:V.pobRef,monto_total:V.monto,monto_utm:Math.round(V.totUTM)||null,erd:V.erd,pladeco:V.pladeco,pladeco_periodo:V.pladecoAnio,...(P.v&&P.v.via?{terreno_condicion:{propio:'terreno de propiedad de la institución postulante',comodato:'terreno en comodato o concesión a favor de la institución postulante',bnup:'bien nacional de uso público (calle, plaza o espacio público)'}[P.v.terreno]||null,direccion:P.v.direccion||null,utm_valor:num(P.v.utm)||null,utm_mes:P.v.utmMes||null}:{}),...extraJust(P,C)}}
+function extraJust(P,C){const o={},K=P.claves||{};try{const sel=(K.uvInfo||[]).filter(x=>x&&x.c);if(sel.length)o.zona_area_influencia=sel.map(x=>({unidad_vecinal:x.c,nombre:x.n||'',km2:x.k,poblacion_censo2024:x.p||null,hombres:x.h?x.h[0]:null,mujeres:x.h?x.h[1]:null,edades_censo2024:x.h&&x.h.length>=9?{'0 a 5':x.h[2],'6 a 13':x.h[3],'14 a 17':x.h[4],'18 a 24':x.h[5],'25 a 44':x.h[6],'45 a 59':x.h[7],'60 y más':x.h[8]}:null}));o.fuente_beneficiarios=sel.length?'Directos: población Censo 2024 de las unidades vecinales del área de influencia. Indirectos: población comunal Censo 2024.':'';
+ const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(V3&&V3.esVia(P)&&V3.evalAlts){const E=V3.evalAlts(P);if(E)o.alternativas={horizonte:E.H,tasa:E.r,seleccionada:E.best+1,lista:E.alts.map(a=>({n:a.i+1,solucion:a.nombre,diferencia:a.desc||'',inversion_mercado:Math.round(a.inv),mantencion_anual:Math.round(a.mant),mantencion_estimada:a.mantEst,vida_util_obra:a.vida,valor_residual:Math.round(a.VR),VAC:Math.round(a.vac),CAE:Math.round(a.cae),CAE_por_beneficiario:Math.round(a.caeB),supuesto:a.supuesto||''}))}}
+ const G2=(typeof PerfilaG2!=='undefined'?PerfilaG2:null);if(G2&&G2.esGen(P)){const C2=G2.calc(P);o.alternativas={horizonte:C2.H,tasa:C2.r,seleccionada:(C2.best||0)+1,lista:(P.g.alts||[]).map((a,i)=>{const A=(C2.alts||[])[i]||{};return {n:i+1,solucion:a.nombre||'',descripcion:String(a.desc||'').slice(0,300),inversion_mercado:Math.round(A.invM||0),inversion_social:Math.round(A.invS||0),costo_anual_social:Math.round(A.coS||0),VAC:Math.round(A.vac||0),CAE:Math.round(A.cae||0),VAN:A.van!=null?Math.round(A.van):null,TIR:A.tir!=null?A.tir:null}})}}}catch(e){}return o}
+/* Cada sección recibe solo los datos que le tocan: la comparación de alternativas va únicamente a su capítulo, para que no se repita en todo el informe. */
+function resumenPara(P,C,k){const r=resumen(P,C);if(!/altJust|alts\.\d+\.desc/.test(k||'')){if(r.alternativas){r.alternativas_nota='La comparación de alternativas (inversión, mantención, vida útil, VAC y CAE) se desarrolla solo en el capítulo de evaluación de alternativas. En esta sección no la repitas; como máximo, remítete a ese capítulo en una oración.';delete r.alternativas}}
+ if(!/benefJust|situacion|demanda|alcance|poblacion/.test(k||''))delete r.zona_area_influencia;return r}
+/* Guardia: el Word no puede criticarse a sí mismo. Las oraciones de autocrítica se sacan del texto y quedan para la Hoja de Revisión Interna. */
+const AUTOCRIT=/(no son consistentes|inconsisten|deben? rehacerse|debe(n)? revisarse|poco veros[ií]mil|antes de sustentar|no es cre[ií]ble|carece de respaldo|sin respaldo suficiente|se recomienda (revisar|corregir|verificar)|error en (el|la|los) c[aá]lculo|la herramienta|este (borrador|documento) (no|debe))/i;
+/* Limpieza determinística del texto redactado:
+   - quita marcadores de datos que el motor ya tiene (tasa, VAC, CAE, población, edades, UTM, montos) o que son anexos (planos, certificados, CIP, fichas, fotos);
+   - deja como máximo 2 marcadores por sección (el resto va a la hoja interna);
+   - quita números de tabla (la numeración del Word la pone el generador) y las oraciones que anuncian tablas que el texto no trae;
+   - en FRIL, Circular 33 y 8% no se habla de ficha IDI. */
+const MK_TIENE=/(tasa|descuento|vida útil|\bVAC\b|\bCAE\b|inversi[oó]n|valor residual|horizonte|precios? sociales?|beneficiari|poblaci[oó]n|edad|tramo|censo|UTM|monto|costo total|superficie de la (UV|unidad))/i,
+ MK_ANEXO=/(planos?|firmad|certificad|\bCIP\b|informaciones previas|factibilidad|fotograf|ficha|acuerdo de concejo|cotizaci|respaldo documental|presupuesto oficial)/i;
+function pulir(t,P,k){if(!t)return t;const notas=[];let n=0;const via=!!(P&&P.v&&P.v.via);
+ let s=String(t).replace(/\s*\(?\[(?:DATO PENDIENTE|PENDIENTE|Completar):\s*([^\]]+)\]\)?/g,(m,d)=>{const rr=P&&P.respPend&&P.respPend[d.trim()];if(rr!=null)return rr?' '+rr:'';if(MK_TIENE.test(d)||MK_ANEXO.test(d)||(P&&P.v&&P.v.terreno&&/propiedad|dominio|tenencia|terreno/i.test(d))){notas.push('Marcador retirado ('+(MK_ANEXO.test(d)?'va como anexo':'el dato ya está en el estudio')+'): '+d.trim());return ''}n++;if(n>2){notas.push('Dato pendiente (no se marcó en el texto): '+d.trim());return ''}return m});
+ s=s.replace(/\bTablas\s+(N°\s*)?\d+(\s*(?:[–-]|y|a)\s*\d+)?/g,'tablas correspondientes').replace(/\bTabla\s+(N°\s*)?\d+\b/g,'tabla correspondiente');
+ s=s.split(/\n\s*\n/).map(p=>p.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/).filter(o=>{if(/(siguiente tabla|tabla siguiente|se presentan? en la tabla|en la tabla de abajo|se detallan? a continuación en la tabla)/i.test(o)){notas.push('Oración retirada (anunciaba una tabla que no existe en el texto): '+o.trim());return false}return true}).join(' ')).filter(x=>x.trim()).join('\n\n');
+ if(via)s=s.replace(/\bficha IDI\b/gi,'ficha de postulación').replace(/\s*y en la ficha de postulación\s*(?=[.,;])/g,'');
+ s=s.replace(/\(\s*\)/g,'').replace(/[ \t]{2,}/g,' ').replace(/\s+([.,;:])/g,'$1').trim();
+ if(notas.length&&P){P.revNotas=P.revNotas||{};P.revNotas[k]=(P.revNotas[k]||[]).concat(notas).slice(-12)}
+ return s}
+function sinAutocritica(t,P,k){const ps=String(t||'').split(/\n\s*\n/),fuera=[];const out=ps.map(p=>{const os=p.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡("“\[])/);return os.filter(o=>{if(AUTOCRIT.test(o)){fuera.push(o.trim());return false}return true}).join(' ').trim()}).filter(Boolean).join('\n\n');
+ if(fuera.length&&P){P.revNotas=P.revNotas||{};P.revNotas[k]=fuera.slice(0,6)}else if(P&&P.revNotas)delete P.revNotas[k];return out}
+function textos(P){const o={};campos(P).forEach(([k,l])=>{o[k]={titulo:l,texto:txt(get(P,k)).slice(0,1800)}});return o}
+
+
+/* Observaciones reales de analistas MDSF (RATE FI), usadas como guía del auditor IA. Fuente: ficha IDI 40063168-0, El Volcán, Puente Alto, 19-05-2026. */
+const OBS_MDSF={general:['Numerar tablas e imágenes y cuidar la presentación','Presentar la política nacional y la ERD actualizadas','Definir bien el proceso (mejoramiento, reposición, ampliación)','Árbol de problemas sin cuadros vacíos ni frases incompletas','Proyectar la población desde el año en curso; la pirámide debe corresponder al área de estudio','Acotar el área de influencia; no sobredimensionar el polígono','La población objetivo corresponde a los usuarios de la alternativa','Oferta con ficha de cada recinto del área de influencia: conservación, programación, uso y oferta efectiva','Optimizar la brecha y presentar el programa como respuesta al déficit','Tabla comparativa entre alternativas y costos bien determinados','Tasa social de descuento vigente, planillas adjuntas, sensibilización y separabilidad si corresponde','Resumen de la alternativa: población objetivo y postergada, impacto en el déficit, costos, indicadores y cronograma','Documentos del terreno (dominio, hipotecas y gravámenes, CIP, factibilidades) con menos de 6 meses y roles coherentes','Comodatos por todo el horizonte de evaluación','TDR y presupuesto de diseño con gestión de RCD (NCh 3562), aprobaciones SERVIU, Vialidad, IMIV y permiso de anteproyecto','Indicar si mitiga o se adapta al cambio climático','Certificado de operación y mantención aprobado por el concejo, con monto','Ficha IDI coherente con el estudio: subsector, indicador y beneficiarios por sexo','Costos de operación y mantención diferenciales: solo lo que agrega el proyecto respecto de la situación base','El costo de obras civiles debe cubrir toda la iniciativa','Justificar el porcentaje de reposición anual y las diferencias de dotación entre alternativas','Flujo coherente con los precios sociales y con los beneficiarios declarados','Adjuntar las tablas de cálculo de demanda, la planilla PCPS y el flujo VAC-CAE','Planimetría firmada o listado de planos firmado por la unidad técnica, y presupuesto de obras firmado por el directivo','Factibilidad de agua potable y alcantarillado cuando corresponda','Montos de la ficha IDI iguales a los del presupuesto y la planilla','El mes de inicio de las obras debe considerar el tiempo de licitación y contratación','Imágenes del área de influencia coherentes con los datos del estudio'],
+ deporte:['Usar la ENHAFD 2024 para estimar la población activa y parcialmente activa','Presentar resultados de la encuesta comunal de preferencias deportivas por tramos de edad','Estimar la demanda por frecuencia semanal, con duración, participantes y superficie por actividad','Presentar la visación del IND y unidades equivalentes (UE) y horas por superficie y actividad']};
+const obsGuia=P=>{const via=!!(P.v&&P.v.via),t=String((P.g&&P.g.tip)||'');return OBS_MDSF.general.filter(x=>!via||!/IDI|\bRS\b|RATE|SEREMI|MDSF|SNI/.test(x)).concat(!via&&/deport|cancha|multicancha/i.test(t)?OBS_MDSF.deporte:[])};
+async function auditorIA(sample,P,eng,det,ficha){const C=eng.calc(P);
+ const fall=det.items.filter(x=>x.ok===false).map(x=>x.t+(x.det?' ('+x.det+')':''));
+ const prompt=`Actúas como analista del Gobierno Regional y de la SEREMI de Desarrollo Social y Familia que revisa un estudio preinversional chileno antes de recomendarlo (RATE). Revisa el borrador como un analista exigente que busca motivos para objetarlo, en cinco dimensiones: (1) pertinencia: el problema es real, relevante y está bien planteado, y el árbol de causas, efectos y objetivos es coherente; (2) claridad: cada párrafo tiene un mensaje, las siglas están definidas y los términos son los mismos en todo el estudio; (3) respaldo: arma mentalmente un mapa afirmación-evidencia y observa toda cifra o afirmación de los textos que no esté en DATOS o FICHA, o que los contradiga (beneficiarios, montos, población, años); (4) evaluación: alternativas comparables, indicador y horizonte correctos, coherencia con la ERD y el PLADECO, descriptor SNI; (5) diseño de la solución: el tamaño responde a la demanda y la operación y mantención están aseguradas.
+Observaciones reales que la SEREMI ha emitido a proyectos similares (úsalas como guía de lo que se suele objetar, sin inventar datos): ${obsGuia(P).join('; ')}.
+El checklist automático ya detectó: ${fall.length?fall.join(' | '):'nada'}. No repitas esas observaciones salvo que agregues algo concreto.
+Responde SOLO un JSON válido: un arreglo de hasta 8 objetos {"campo": una de las claves de TEXTOS o "" si no corresponde a un texto, "gravedad": "error" o "aviso", "observacion": frase corta como la escribiría el analista, "sugerencia": qué cambiar}. Si no hay observaciones, responde [].
+DATOS: ${JSON.stringify(resumen(P,C))}
+FICHA: ${JSON.stringify(ficha||[])}
+TEXTOS: ${JSON.stringify(textos(P))}`;
+ const r=await sample(prompt,{modelTier:'default'});const s=String(r&&r.text||'');const j=s.slice(s.indexOf('['),s.lastIndexOf(']')+1);
+ let arr=[];try{arr=JSON.parse(j)}catch(e){arr=[]}
+ const keys=new Set(campos(P).map(x=>x[0]));
+ return (Array.isArray(arr)?arr:[]).filter(o=>o&&o.observacion).slice(0,8).map(o=>({campo:keys.has(o.campo)?o.campo:'',nivel:o.gravedad==='error'?'error':'aviso',t:String(o.observacion),sug:String(o.sugerencia||'')}))}
+
+async function redactor(sample,P,eng,campo,obs){const C=eng.calc(P),V=vista(P,C),L=Object.fromEntries(campos(P));
+ const cur=txt(get(P,campo));
+ const reg=REGLAS.replace('{B}',V.benef?fmt(V.benef):'[DATO PENDIENTE]').replace('{M}',V.monto?'$'+fmt(V.monto):'[DATO PENDIENTE]');
+ const forma=/causas|efectos/.test(campo)?'Entrega una causa o efecto por línea (entre 3 y 6), sin viñetas ni numeración, cada uno con una frase explicativa.':campo==='meta.nombre'?'Entrega solo el nombre en una línea: proceso + objeto + localización (sector y comuna), sin comillas.':'Entrega solo el texto final, en párrafos separados por una línea en blanco, sin títulos.';
+ const prompt=`Eres el redactor técnico de un estudio preinversional chileno (Sistema Nacional de Inversiones / Gobierno Regional). Corrige "${L[campo]||campo}" según estas observaciones del analista:
+${obs.map(o=>'- '+o.t+(o.sug?' → '+o.sug:'')).join('\n')}
+${reg}
+Un solo mensaje por párrafo, expresado en su primera oración; define las siglas; si una afirmación no tiene respaldo en los datos, suavízala o elimínala.
+${forma}
+${PROSA[campo]&&campo!=='problema.central'?planPara(P,campo)+'\n':''}DATOS: ${JSON.stringify(resumenPara(P,C,campo))}
+TEXTO ACTUAL: ${cur||'(vacío)'}`;
+ const r=await sample(prompt,{modelTier:'default'});let s=String(r&&r.text||'').trim().replace(/^```\w*\n?|```$/g,'').trim();
+ if(campo==='meta.nombre')s=s.split('\n')[0].replace(/^["“]|["”]$/g,'');else if(/causas|efectos/.test(campo))s=limpio(s).split('\n').map(l=>l.trim()).filter(l=>l&&!(/causas/.test(campo)?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>pulir(l,P,campo)).join('\n');else s=pulir(sinAutocritica(limpio(s),P,campo),P,campo);
+ return s}
+
+/* Ciclo completo: checklist → analista IA → redactor corrige → se repite (máx. rondas). onStep(msg) informa avance. */
+/* Ciclo: checklist → analista IA (una vez, y solo si el texto cambió desde la última revisión) → el redactor corrige en paralelo
+   solo los campos observados → ronda 2 solo para lo que el checklist aún marca. Las observaciones IA de nivel aviso no se reescriben: van a la hoja interna. */
+const firma=P=>{const t=JSON.stringify(textos(P))+JSON.stringify([P.v&&[P.v.benefDir,P.v.montoEst,P.v.alt1,P.v.alt2,P.v.mantCosto],P.g&&[P.g.benef],P.claves&&[P.claves.comuna,P.claves.erd,P.claves.pladeco]]);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
+async function ciclo(sample,P,eng,opts){const o=opts||{};arreglosRapidos(P,eng,o.onEdit);const rondas=o.rondas||2,log=[],antes=auditar(P,eng);let det=antes,ia=[];
+ const step=m=>{o.onStep&&o.onStep(m)},L=Object.fromEntries(campos(P));
+ for(let r=0;r<rondas;r++){
+  if(r===0){const sg=firma(P),prev=P.auditoria;
+   if(sample&&prev&&prev.firma===sg&&Array.isArray(prev.iaTodo)){ia=prev.iaTodo;step('El analista ya revisó este borrador; sin cambios desde entonces.')}
+   else{step('Ronda 1: el analista revisa el borrador completo…');ia=sample?await auditorIA(sample,P,eng,det,o.ficha).catch(()=>[]):[]}}
+  const porCampo={};det.items.filter(x=>x.ok===false&&x.quien==='redactor'&&x.campo).forEach(x=>(porCampo[x.campo]=porCampo[x.campo]||[]).push({t:x.t,sug:x.det}));
+  if(r===0)ia.filter(x=>x.campo&&x.nivel==='error'&&!usr(P,x.campo)).forEach(x=>(porCampo[x.campo]=porCampo[x.campo]||[]).push({t:x.t,sug:x.sug}));
+  const ks=Object.keys(porCampo).filter(k=>!usr(P,k));if(!ks.length||!sample)break;
+  step(`Ronda ${r+1}: el redactor corrige ${ks.length} sección${ks.length>1?'es':''} observada${ks.length>1?'s':''}: ${ks.map(k=>'"'+(L[k]||k)+'"').join(', ')}…`);
+  const cola=ks.slice();await Promise.all([0,1,2].map(async()=>{while(cola.length){const k=cola.shift();
+   try{const nuevo=await redactor(sample,P,eng,k,porCampo[k]);if(nuevo&&nuevo!==txt(get(P,k))){const prev=txt(get(P,k));setp(P,k,Array.isArray(get(P,k))?nuevo.split('\n').filter(Boolean):nuevo);o.onEdit&&o.onEdit(k);log.push({ronda:r+1,campo:k,titulo:L[k]||k,obs:porCampo[k].map(x=>x.t),antes:prev.slice(0,600)})}}catch(e){log.push({ronda:r+1,campo:k,error:String(e&&e.code||e)})}}}));
+  det=auditar(P,eng);
+  if(!det.items.some(x=>x.ok===false&&x.quien==='redactor'))break}
+ step('Listo');
+ return {antes:{score:antes.score,errores:antes.errores},despues:det,ia:ia.filter(x=>!x.campo||!log.some(l=>l.campo===x.campo)),iaTodo:ia,firma:firma(P),correcciones:log,fecha:new Date().toISOString(),conIA:!!sample}}
+
+
+
+/* ---------- Redactor: escribe el preinversional ---------- */
+const PROSA={'textos.politica':'el marco de política y la pertinencia de la iniciativa (3 a 4 párrafos)','textos.alcance':'el alcance de la iniciativa (2 párrafos)','textos.oferta':'la oferta actual del servicio (2 a 3 párrafos)','textos.localizacion':'la localización y el terreno (2 párrafos)','textos.alternativaBase':'la situación base optimizada y por qué no resuelve el problema (2 párrafos)',
+ 'g.ofertaDesc':'la descripción de la oferta actual (2 a 3 párrafos)','g.demandaDesc':'la descripción de la demanda y su proyección (2 a 3 párrafos)','g.situacionBase':'la situación base optimizada (2 párrafos)','g.terreno':'el terreno y su disponibilidad (1 a 2 párrafos)','g.gestion':'el modelo de gestión y operación (2 párrafos)','g.finOp':'el financiamiento de la operación y mantención (1 a 2 párrafos)',
+ 'v.situacion':'la situación actual (3 a 4 párrafos)','v.justificacion':'la justificación de la iniciativa (2 a 3 párrafos)','v.descripcion':'la descripción del proyecto (2 a 3 párrafos)','v.terrenoTxt':'el terreno y su disponibilidad (1 a 2 párrafos)','v.mantTxt':'la operación y mantención (1 a 2 párrafos)','v.difusionTxt':'el plan de difusión (1 a 2 párrafos)','v.altJust':'la justificación técnica y económica de la alternativa seleccionada frente a la descartada (3 a 4 párrafos): qué solución técnica es cada una, diferencias de inversión, mantención, vida útil y valor residual, el VAC y el CAE de cada una, por qué se elige la de menor CAE y qué supuestos se usaron','v.benefJust':'el fundamento del área de influencia y de los beneficiarios (2 párrafos): qué zonas o unidades vecinales se eligieron y por qué (distancia, acceso, uso esperado), su población por sexo y edad según el Censo 2024, y por qué los indirectos corresponden a la comuna','problema.central':'el problema central en una sola oración de máximo 35 palabras, como situación negativa que vive la población, sin plantearlo como falta de la solución'};
+
+/* Estructura retórica por sección (adaptada de la habilidad research-paper-writing al preinversional). */
+const ESTILO={
+ sit:'Estructura: (1) parte de lo general, la importancia del servicio para la población, citando una cifra; (2) baja al caso específico de la comuna y el sector; (3) expone la brecha con evidencia, separándola en puntos: "En primer lugar…", "En segundo lugar…", "Por último…".',
+ just:'Estructura: (1) el problema concreto que obliga a intervenir, con su evidencia; (2) por qué las medidas actuales o la situación base optimizada no lo resuelven; (3) qué hace la iniciativa y qué ventaja tiene frente a no hacer nada.',
+ desc:'Estructura cada componente del proyecto con tres elementos: motivación (qué problema resuelve), diseño (qué se construye, adquiere o ejecuta, con cantidades) y ventaja (por qué es la mejor opción frente a las alternativas).',
+ ofe:'Estructura: (1) qué oferta existe hoy, con cantidades y capacidad; (2) en qué condición está y qué limita su uso; (3) la brecha que deja frente a la demanda.',
+ dem:'Estructura: (1) quién demanda el servicio y cuántos son, con fuente y año; (2) cómo se calcula y proyecta la demanda; (3) qué déficit resulta frente a la oferta.',
+ gen:'Estructura: una idea por párrafo; abre con la afirmación principal y respáldala con datos; cierra conectando con el problema central.'};
+const ESTDE=k=>/altJust/.test(k)?'Estructura: (1) las dos alternativas y en qué se diferencian técnicamente; (2) la comparación de costos a precios sociales con VAC, CAE y CAE por beneficiario, citando las cifras exactas; (3) la decisión y sus razones (mantención, vida útil, riesgo) y los supuestos y su respaldo.':/benefJust/.test(k)?'Estructura: (1) criterio para delimitar el área de influencia y las zonas elegidas; (2) población directa con su desagregación por sexo y edad, fuente y año; (3) población indirecta y por qué no se sobredimensiona.':/situacion|politica|alcance/.test(k)?ESTILO.sit:/justificacion|alternativaBase|situacionBase|problema/.test(k)?ESTILO.just:/descripcion|desc$|gestion|mantTxt|terreno|localizacion|difusion/.test(k)?ESTILO.desc:/oferta/i.test(k)?ESTILO.ofe:/demanda/i.test(k)?ESTILO.dem:ESTILO.gen;
+/* Plan del documento: cada tema y cada cifra tiene un solo capítulo dueño; los demás solo remiten a él. */
+const TEMAS=[
+ ['diagnostico','el diagnóstico de la situación actual: oferta existente, su estado, la brecha y la evidencia de terreno; pobreza y vulnerabilidad de la comuna',/situacion$|g\.ofertaDesc|textos\.oferta|politica/],
+ ['poblacion','la población del área de influencia, su desagregación por sexo y edad y los beneficiarios directos e indirectos',/benefJust|g\.demandaDesc|textos\.alcance/],
+ ['pertinencia','por qué intervenir: el problema, por qué la situación base no lo resuelve y la coherencia con la ERD y el PLADECO',/justificacion|alternativaBase|situacionBase/],
+ ['solucion','qué se construye o adquiere: componentes, cantidades, especificaciones y presupuesto por partida',/descripcion$/],
+ ['terreno','la localización, el terreno, su dominio y la normativa del PRC',/terrenoTxt|g\.terreno|localizacion/],
+ ['alternativas','la comparación de alternativas: inversión, mantención, vida útil, valor residual, VAC, CAE y CAE por beneficiario, y la elección',/altJust/],
+ ['operacion','la operación y mantención: quién la financia, costo anual y modelo de gestión',/mantTxt|g\.gestion|g\.finOp/],
+ ['difusion','el plan de difusión',/difusionTxt/]];
+function planDoc(P){const ks=campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&k!=='problema.central'),L=Object.fromEntries(campos(P)),due={};
+ TEMAS.forEach(([id,d,re])=>{const k=ks.find(x=>re.test(x));if(k)due[id]={campo:k,seccion:L[k],tema:d}});
+ const orden=['diagnostico','poblacion','terreno','pertinencia','solucion','alternativas','operacion','difusion'].map(t=>due[t]&&due[t].campo).filter(Boolean);
+ return {due,orden:orden.concat(ks.filter(k=>!orden.includes(k)))}}
+function planPara(P,k,plan){plan=plan||planDoc(P);const mios=[],otros=[];Object.values(plan.due).forEach(d=>(d.campo===k?mios:otros).push(d));
+ return `PLAN DEL DOCUMENTO (el estudio se lee como un todo; cada tema se desarrolla en un solo capítulo):
+- Esta sección ("${(Object.fromEntries(campos(P)))[k]||k}") desarrolla: ${mios.length?mios.map(d=>d.tema).join('; '):'solo su propio tema'}.
+- No desarrolles lo que corresponde a otras secciones; si lo necesitas, nómbralo en una oración y remite a ellas: ${otros.map(d=>`"${d.seccion}" (${d.tema})`).join('; ')}.
+- Cada cifra se explica una vez, en la sección dueña de su tema; en las demás se usa el mismo valor sin volver a explicar su cálculo.`}
+const primera=t=>String(t||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>(p.match(/^.*?[.:;](?=\s+[A-ZÁÉÍÓÚÑ¿(]|\s*$)/)||[p])[0].trim().slice(0,220));
+function yaEscrito(P,k,hechos){const L=Object.fromEntries(campos(P)),o={};(hechos||[]).filter(x=>x!==k).forEach(x=>{const t=txt(get(P,x));if(t)o[L[x]||x]=primera(t).slice(0,6)});return o}
+const limpio=t=>String(t||'').replace(/^```\w*\n?|```$/g,'').replace(/\*\*|__|^#+\s*/gm,'').trim();
+async function redactarCampo(sample,P,eng,k,ctxData){const C=eng.calc(P),V=vista(P,C),cur=txt(get(P,k));
+ const reg=REGLAS.replace('{B}',V.benef?fmt(V.benef):'[DATO PENDIENTE]').replace('{M}',V.monto?'$'+fmt(V.monto):'[DATO PENDIENTE]');
+ const prompt=`Eres el redactor experto de estudios preinversionales del Sistema Nacional de Inversiones de Chile y de postulaciones al Gobierno Regional (FNDR, FRIL, Circular 33, FNDR 8%). Redacta ${PROSA[k]} para el documento, con la profundidad de un formulador profesional: fundamenta cada afirmación con los datos entregados y cita la fuente y el año de cada cifra entre paréntesis, por ejemplo (INE, Censo 2024).
+${reg}
+${ESTDE(k)}
+Reglas de claridad: un solo mensaje por párrafo y ese mensaje en la primera oración; define cada sigla la primera vez (por ejemplo, Estrategia Regional de Desarrollo, ERD); une las oraciones con conectores de causa, contraste o consecuencia; usa los mismos términos que el resto del estudio. Cada afirmación debe tener respaldo en los datos entregados: si no lo tiene, suavízala o elimínala. Antes de responder, haz mentalmente un esquema inverso (idea de cada párrafo y su evidencia) y corrige el párrafo que no se conecte con el problema central.
+Evita lo que la SEREMI observa con frecuencia: ${obsGuia(P).join('; ')}.
+No uses títulos, viñetas ni markdown. Párrafos separados por una línea en blanco. Si el texto actual trae datos correctos, consérvalos y amplíalos.
+${P.v&&P.v.via?'Esta postulación es '+({fril:'un FRIL',c33:'una Circular 33',f8:'un concurso FNDR 8%'}[P.v.via]||'una postulación al Gobierno Regional')+': no requiere evaluación del Ministerio de Desarrollo Social ni ficha IDI ni recomendación RS; no los menciones.\n':''}DATOS DEL PROYECTO: ${JSON.stringify(resumenPara(P,C,k))}
+FICHA TERRITORIAL (dato, valor, fuente, año): ${JSON.stringify((ctxData&&ctxData.ficha)||[])}
+${P.ev?'EVIDENCIA DE TERRENO (catastro [recinto, tipo, estado, distancia m, obs], encuesta [pregunta, %], conteos [lugar, fecha, valor, unidad]): '+JSON.stringify(P.ev):''}
+${ctxData&&ctxData.erd?'ESTRATEGIA REGIONAL: '+JSON.stringify(ctxData.erd):''}
+${planPara(P,k,ctxData&&ctxData.plan)}
+LO QUE YA DICEN LAS OTRAS SECCIONES (idea de cada párrafo; no lo repitas, remite a ellas): ${JSON.stringify(yaEscrito(P,k,(ctxData&&ctxData.hechos)||campos(P).map(x=>x[0]).filter(x=>PROSA[x])))}
+TEXTO ACTUAL: ${cur||'(vacío)'}`;
+ const r=await sample(prompt,{modelTier:'default'});return pulir(sinAutocritica(limpio(r&&r.text),P,k),P,k)}
+
+
+/* Árbol desarrollado: 8 a 12 causas y efectos, cada uno con un párrafo con evidencia (como los preinversionales de Puente Alto). */
+async function arbolDet(sample,P,eng,ctxData){const C=eng.calc(P),L=x=>String(x||'').split('\n').map(s=>s.trim()).filter(Boolean);
+ const prompt=`Eres el redactor experto de estudios preinversionales del Sistema Nacional de Inversiones de Chile. Desarrolla el árbol de problemas de esta iniciativa como lo haría un formulador profesional.
+Problema central: ${P.problema&&P.problema.central||'[DATO PENDIENTE]'}
+Causas ya identificadas: ${JSON.stringify(L(P.problema&&P.problema.causas))}
+Efectos ya identificados: ${JSON.stringify(L(P.problema&&P.problema.efectos))}
+Tarea: entrega entre 8 y 12 causas (directas e indirectas) y entre 8 y 12 efectos. Conserva las ya identificadas y agrega las que falten, propias de esta tipología y de este territorio. Cada una lleva un título de máximo 12 palabras y una descripción de 60 a 120 palabras que explique el mecanismo (cómo la causa produce el problema, o cómo el problema produce el efecto) y lo respalde con los datos entregados, citando fuente y año entre paréntesis. Si falta un dato para respaldarla, escribe [DATO PENDIENTE: qué dato y de qué fuente]. No inventes cifras. Las causas no pueden ser la falta del proyecto.
+Para cada efecto agrega también "f": el fin correspondiente del árbol de objetivos, redactado en positivo (situación lograda), de máximo 12 palabras.
+Responde solo JSON válido, sin markdown: {"c":[{"t":"…","d":"…"}],"e":[{"t":"…","d":"…","f":"…"}]}
+DATOS DEL PROYECTO: ${JSON.stringify(resumenPara(P,C,'arbol'))}
+FICHA TERRITORIAL: ${JSON.stringify((ctxData&&ctxData.ficha)||[])}
+EVIDENCIA DE TERRENO: ${JSON.stringify(P.ev||{})}`;
+ const r=await sample(prompt,{modelTier:'default'});let t=limpio(r&&r.text);const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('json');
+ const o=JSON.parse(t.slice(i,j+1)),ok=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.t&&x.d).map(x=>Object.assign({t:String(x.t).trim(),d:limpio(x.d)},x.f?{f:String(x.f).trim()}:{}));
+ const det={c:ok(o.c).slice(0,12),e:ok(o.e).slice(0,12)};if(det.c.length<3||det.e.length<3)throw new Error('pocas');return det}
+
+/* Pasada final de coherencia: lee el informe completo una vez y elimina repeticiones y contradicciones.
+   Detección local primero (oraciones casi iguales entre secciones, cifras de alternativas fuera de su capítulo) para que la IA revise poco y barato. */
+const oraciones=t=>String(t||'').replace(/\n+/g,' ').split(/(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿(])/).map(x=>x.trim()).filter(x=>x.length>30);
+const tok=x=>new Set(x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').match(/[a-z0-9]{4,}/g)||[]);
+const jac=(a,b)=>{let i=0;a.forEach(x=>{if(b.has(x))i++});return i/Math.max(1,a.size+b.size-i)};
+function repetidos(P,plan){const L=Object.fromEntries(campos(P)),ks=campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&k!=='problema.central'&&txt(get(P,k))),O=[];ks.forEach(k=>oraciones(txt(get(P,k))).forEach(o=>O.push({k,o,t:tok(o)})));
+ const out=[],alt=plan&&plan.due.alternativas&&plan.due.alternativas.campo;
+ for(let i=0;i<O.length;i++)for(let j=i+1;j<O.length;j++)if(O[i].k!==O[j].k&&O[i].t.size>5&&jac(O[i].t,O[j].t)>0.5)out.push({tipo:'repetida',seccion:L[O[j].k],oracion:O[j].o,igual_a:L[O[i].k]});
+ if(alt)O.filter(x=>x.k!==alt&&/\b(VAC|CAE)\b/.test(x.o)&&/\$\s?\d/.test(x.o)).forEach(x=>out.push({tipo:'cifras de alternativas fuera de su capítulo',seccion:L[x.k],oracion:x.o,igual_a:L[alt]}));
+ out.sort((a,b)=>(a.tipo==='repetida')-(b.tipo==='repetida'));return out.slice(0,25)}
+async function coherencia(sample,P,eng,opts){const C=eng.calc(P),V=vista(P,C),plan=(opts&&opts.plan)||planDoc(P),L=Object.fromEntries(campos(P)),inv=Object.fromEntries(Object.entries(L).map(([k,v])=>[v,k]));
+ const ks=campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&k!=='problema.central'&&txt(get(P,k)));if(ks.length<2)return [];
+ const cand=repetidos(P,plan),cifras={beneficiarios_directos:V.benef||null,monto_total:V.monto||null,monto_utm:V.totUTM?Math.round(V.totUTM*10)/10:null,utm:P.v&&P.v.utm||null};const XJ=extraJust(P,C);if(XJ.alternativas)cifras.alternativas=XJ.alternativas;
+ const doc=ks.map(k=>`### ${L[k]}\n${txt(get(P,k))}`).join('\n\n');
+ const prompt=`Eres el editor final de un estudio preinversional chileno. Lee el informe completo como un todo y deja cada tema y cada cifra explicados una sola vez, en la sección que el plan les asigna.
+${Object.values(plan.due).map(d=>`- "${d.seccion}": ${d.tema}`).join('\n')}
+Busca: (1) oraciones o párrafos que repiten lo dicho en otra sección; (2) cifras explicadas fuera de su sección dueña (en especial VAC, CAE, inversión y mantención de las alternativas); (3) contradicciones de cifras con CIFRAS OFICIALES o entre secciones; (4) frases que critican el propio estudio.
+Para cada problema entrega un cambio: reemplaza la oración por una remisión breve ("como se detalla en la sección X") o por la cifra correcta, o elimínala si sobra. No toques la sección dueña del tema salvo para corregir una cifra. No agregues información nueva.
+${cand.length?'CANDIDATOS DETECTADOS AUTOMÁTICAMENTE (revísalos primero): '+JSON.stringify(cand):''}
+CIFRAS OFICIALES: ${JSON.stringify(cifras)}
+Responde SOLO JSON válido: un arreglo de hasta 15 objetos {"seccion": título exacto de la sección, "buscar": la oración exacta copiada del texto, "reemplazo": texto nuevo o "" para eliminarla, "motivo": "repetición" | "cifra fuera de su sección" | "contradicción" | "autocrítica"}. Si el informe está bien, responde [].
+INFORME:
+${doc}`;
+ const r=await sample(prompt,{modelTier:'default'});let t=limpio(r&&r.text);const i=t.indexOf('['),j=t.lastIndexOf(']');if(i<0||j<i)return [];
+ let arr;try{arr=JSON.parse(t.slice(i,j+1))}catch(e){return []}
+ const cambios=[];(Array.isArray(arr)?arr:[]).slice(0,15).forEach(c=>{const k=inv[c&&c.seccion]||ks.find(x=>txt(get(P,x)).includes(c&&c.buscar||'\u0000'));if(!k||!c.buscar||String(c.buscar).length<15)return;
+  if(plan.due.alternativas&&k===plan.due.alternativas.campo&&!/contradic/i.test(c.motivo||''))return;const cur=txt(get(P,k));if(!cur.includes(c.buscar))return;const rp=String(c.reemplazo||'').trim();let nuevo=cur.replace(c.buscar,()=>rp).replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').replace(/\n\s*\n\s*$/,'').trim();
+  if(nuevo.length<cur.length*0.4)return;setp(P,k,nuevo);cambios.push({campo:k,titulo:L[k],motivo:c.motivo||'',antes:c.buscar,despues:c.reemplazo||''})});
+ return cambios}
+
+/* ---------- Orquestador: coordina a los agentes y deja un informe ---------- */
+async function orquestar(sample,P,eng,opts){const o=opts||{},step=m=>{o.onStep&&o.onStep(m)},pasos=[],t0=Date.now();
+ const C0=eng.calc(P),antes=auditar(P,eng);
+ // 1. Investigador territorial
+ step('Investigador territorial: reuniendo datos del territorio…');
+ const TRr=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:null),K=P.claves||{};const EC=TRr&&TRr.erdDe(K.region||(P.meta&&P.meta.region));const inv=[];
+ if(EC&&!String(K.erd||'').trim()&&EC.ejes&&EC.ejes.length&&EC.estado==='vigente'){const sg=TRr.sugerirEje(EC,o.tema||'general');if(sg){K.erd=sg[0]+' '+sg[1];inv.push(`Eligió el lineamiento ${K.erd} de la ${EC.nombre} (revísalo en el paso 2).`)}}
+ if(EC&&EC.estado!=='vigente')inv.push(`La vigencia de la ${EC.nombre} debe confirmarse con el Gobierno Regional.`);
+ if(!EC)inv.push('No hay ERD cargada para la región.');
+ inv.push(`${(o.ficha||[]).length} datos territoriales con fuente y año listos para el documento.`);
+ if(K.uvN&&!(K.uv||[]).length)inv.push('Faltan las unidades vecinales del área de influencia (mapa del paso 2).');
+ pasos.push({agente:'Investigador territorial',estado:'ok',items:inv});
+ // 2. Normativo
+ step('Normativo: revisando anexos y requisitos…');const nor=[];
+ if(o.docs&&o.docs.length){const f=o.docs.filter(d=>!d.ok);nor.push(`${o.docs.length-f.length} de ${o.docs.length} anexos marcados como listos.`);f.slice(0,8).forEach(d=>nor.push('Pendiente: '+d.t))}
+ if(EC&&EC.requisitos&&EC.requisitos.length)nor.push(`Incluye en el documento los ${EC.requisitos.length} requisitos de entrada del Gobierno Regional (${EC.requisitos.map(r=>r[0]).join(', ')}).`);
+ if(P.g&&tipoP(P)==='sni'){const t=K.terreno||'';nor.push('Terreno: certificado de dominio vigente y de hipotecas y gravámenes con menos de 180 días al responder observaciones'+(t==='compra'?', más compromiso de compraventa ante notario (diseño) o escritura (ejecución) y respaldo del costo del suelo.':t==='concesion'||t==='comodato'?', más comodato o concesión irrevocable por todo el horizonte de evaluación.':'.')+' (MDSF, requisitos de terreno 2026)');
+  if(P.g.etapa==='ejecucion')nor.push('Postulación a ejecución: exige diseño terminado. Si solo hay anteproyecto, la vía excepcional es la Ejecución con Diseño Referencial (EDR), que requiere oficio a la DESI y no aplica si el proyecto necesita RCA, mitigaciones SEIM, está en zona típica, tiene posibles hallazgos arqueológicos o requiere expropiación (Instructivo EDR 2026).');
+  if(/^(edif-publica|justicia|poder-judicial|justicia-juvenil|penitenciario|carabineros|pdi)$/.test(P.g.tip||'')&&/diseno|ejecucion/.test(P.g.etapa||''))nor.push('Edificación pública: adjunta el acta de consulta a involucrados firmada (2 representantes de funcionarios, 2 del comité paritario y una vocería de género).');
+  nor.push('Plazos NIP 2026: primer RATE en 10 días hábiles; 60 días hábiles para responder observaciones o queda OT automático.')}
+ pasos.push({agente:'Normativo',estado:nor.some(x=>/^Pendiente/.test(x))?'aviso':'ok',items:nor.length?nor:['Sin anexos que revisar para esta vía.']});
+ // 3. Cálculo
+ const V=vista(P,C0),obsE=(eng.observaciones?eng.observaciones(P,C0):[]).filter(x=>x.nivel==='error');
+ pasos.push({agente:'Motor de cálculo',estado:obsE.length?'error':'ok',items:[`Beneficiarios directos: ${V.benef?fmt(V.benef):'sin dato'}.`,`Monto total: ${V.monto?'$'+fmt(V.monto):'sin dato'}${V.totUTM?' ('+fmt(V.totUTM)+' UTM)':''}.`].concat(obsE.map(x=>'Falta: '+x.t))});
+ // 3a. Limpieza determinística de los textos ya redactados (marcadores sobrantes, números de tabla, ficha IDI en vías)
+ try{const ed0=P.edit||{};campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&!usr(P,k)).forEach(k=>{const t=txt(get(P,k));if(!t)return;const c=pulir(t,P,k);if(c&&c!==t){setp(P,k,c);o.onEdit&&o.onEdit(k)}});
+  ['causas','efectos'].forEach(c=>{if(usr(P,'problema.'+c)||!P.problema||typeof P.problema[c]!=='string')return;const t=P.problema[c],n=t.split('\n').map(l=>l.trim()).filter(l=>l&&!(c==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>pulir(l,P,'problema.'+c)).join('\n');if(n!==t){P.problema[c]=n;o.onEdit&&o.onEdit('problema.'+c)}});const DT=P.problema&&P.problema.det;if(DT&&!usr(P,'problema.det'))['c','e'].forEach(z=>(DT[z]||[]).forEach(x=>{if(x&&x.d)x.d=pulir(x.d,P,'problema.det')}))}catch(e){}
+ // 3b. Cifras en UTM desactualizadas en los textos (si cambió el valor de la UTM): se corrigen sin IA
+ try{if(P.v&&P.v.via&&V.totUTM){const nu=V.totUTM,f1=x=>x.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1}),f0=x=>Math.round(x).toLocaleString('es-CL'),pn=x=>parseFloat(String(x).replace(/\./g,'').replace(',','.'));
+  campos(P).map(x=>x[0]).filter(k=>PROSA[k]).forEach(k=>{const t=txt(get(P,k));if(!t)return;let c=t.replace(/(\d{1,3}(?:\.\d{3})*(?:,\d+)?)(\s*UTM)/g,(m,x,u)=>{const q=pn(x);return q&&Math.abs(q-nu)/nu<0.12&&Math.abs(q-nu)>=0.5?(/,/.test(x)?f1(nu):f0(nu))+u:m}).replace(/UTM de \$\s?\d{2}\.\d{3}/g,'UTM de $'+f0(num(P.v.utm)));if(c!==t){setp(P,k,c);o.onEdit&&o.onEdit(k)}})}}catch(e){}
+try{arreglosRapidos(P,eng,o.onEdit)}catch(e){}
+ // 4. Redactor (capítulos en paralelo con el árbol de problemas)
+ const red=[];let arbolHecho=false;const arbolP=async()=>{arbolHecho=true;
+  try{const d=await arbolDet(sample,P,eng,{ficha:o.ficha});P.problema.det=d;P.redactado=P.redactado||{};P.redactado['problema.det']=Date.now();red.push({campo:'problema.det',titulo:'Causas y efectos desarrollados',palabras:d.c.concat(d.e).reduce((a,x)=>a+x.d.split(/\s+/).length,0),antes:''});
+   if(!usr(P,'problema.causas')){P.problema.causas=d.c.map(x=>x.t).join('\n');P.redactado['problema.causas']=Date.now();o.onEdit&&o.onEdit('problema.causas')}if(!usr(P,'problema.efectos')){P.problema.efectos=d.e.map(x=>x.t).join('\n');P.redactado['problema.efectos']=Date.now();o.onEdit&&o.onEdit('problema.efectos')}}
+  catch(e){red.push({campo:'problema.det',error:String(e&&e.message||e)})}};
+ if(sample){const ed=P.edit||{};const b0=Date.parse('2026-12-14T23:15:00Z'),b1=Date.parse('2026-12-15T00:50:00Z');if(P.redactado&&!P.fixCorte){Object.keys(P.redactado).forEach(k=>{const t=P.redactado[k];if(t>=b0&&t<=b1&&PROSA[k])delete P.redactado[k]});P.fixCorte=1}const XJ=extraJust(P,C0),sigJ={'v.altJust':JSON.stringify(XJ.alternativas||null),'v.benefJust':JSON.stringify(XJ.zona_area_influencia||null)+String(P.v&&P.v.benefDir)};P.justSig=P.justSig||{};Object.keys(sigJ).forEach(k=>{if(P.redactado&&P.justSig[k]!==sigJ[k])delete P.redactado[k];P.justSig[k]=sigJ[k]});
+  const plan=planDoc(P),escritos=campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&txt(get(P,k))&&(ed[k]||(P.redactado||{})[k]));const ks=plan.orden.concat(campos(P).map(x=>x[0])).filter((k,i,a)=>a.indexOf(k)===i).filter(k=>PROSA[k]&&!usr(P,k)&&(o.forzar||!(P.redactado||{})[k]));
+  let hechos=0;const uno=async k=>{
+   try{const nuevo=await redactarCampo(sample,P,eng,k,{plan,hechos:escritos,ficha:o.ficha,erd:EC?{nombre:EC.nombre,periodo:EC.periodo,lineamiento:K.erd}:null});
+    if(nuevo&&nuevo.length>40){const prev=txt(get(P,k));setp(P,k,nuevo);P.redactado=P.redactado||{};P.redactado[k]=Date.now();escritos.push(k);o.onEdit&&o.onEdit(k);red.push({campo:k,titulo:(Object.fromEntries(campos(P))[k])||k,antes:prev.slice(0,1500),palabras:nuevo.split(/\s+/).length})}}
+   catch(e){red.push({campo:k,error:String(e&&e.code||e)})}
+   hechos++;step(`Redactor: ${hechos} de ${ks.length} secciones escritas…`)};
+  step(`Redactor: escribiendo ${ks.length} secciones del preinversional…`);
+  const necArbol=!usr(P,'problema.det')&&(o.forzar||!(P.problema.det&&P.problema.det.c&&P.problema.det.c.length));o.onEst&&o.onEst(Math.ceil(ks.length/3)*35+(ks.length?30:0)+45);const cola=ks.slice();if(cola[0]!=='problema.central'&&cola.includes('problema.central')){cola.splice(cola.indexOf('problema.central'),1);cola.unshift('problema.central')}if(cola[0]==='problema.central')await uno(cola.shift());const pArbol=necArbol?arbolP():null;await Promise.all([0,1,2].map(async()=>{while(cola.length)await uno(cola.shift())}));if(pArbol)await pArbol;
+  const sigN=JSON.stringify([V.benef,V.monto,Math.round(V.totUTM||0)]);if(ks.length||(P.cohSig&&P.cohSig!==sigN)){P.cohSig=sigN;step('Redactor: revisando el informe completo (repeticiones y contradicciones)…');try{const co=await coherencia(sample,P,eng,{plan});co.forEach(c=>{o.onEdit&&o.onEdit(c.campo)});P.coherencia={fecha:new Date().toISOString(),cambios:co};red.push(...co.map(c=>({campo:c.campo,titulo:'Coherencia: '+c.titulo,palabras:0,antes:c.antes,coh:c.motivo})))}catch(e){red.push({campo:'coherencia',error:String(e&&e.message||e)})}}}
+ if(sample&&!arbolHecho&&!usr(P,'problema.det')&&(o.forzar||!(P.problema.det&&P.problema.det.c&&P.problema.det.c.length))){await arbolP()}
+ pasos.push({agente:'Redactor',estado:sample?'ok':'aviso',items:sample?(red.length?(()=>{const ok=red.filter(r=>!r.error),co=ok.filter(r=>r.coh!==undefined),rd=ok.filter(r=>r.coh===undefined);return rd.map(r=>`Redactó "${r.titulo}" (${r.palabras} palabras).`).concat(co.length?[`Revisión del informe completo: ${co.length} ajuste${co.length>1?'s':''} (repeticiones o cifras fuera de su sección) en ${[...new Set(co.map(r=>r.titulo.replace(/^Coherencia: /,'')))].join(', ')}; ahora remiten a la sección que corresponde.`]:[]).concat(red.filter(r=>r.error).map(r=>`No pudo redactar ${r.campo}.`))})():['Los textos ya estaban redactados; sin cambios.']):['Necesita permiso para usar Claude.'],red});
+ // 4b. Si el fundamento de alternativas no trae las cifras, se completa con el cálculo (sin IA)
+ try{const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(P.v&&V3&&V3.esVia(P)&&V3.evalAlts&&!usr(P,'v.altJust')){const E=V3.evalAlts(P),aj=String(P.v.altJust||'');
+  if(E&&E.alts&&E.alts.length>1&&!(/CAE/.test(aj)&&/mantenci/i.test(aj)&&/vida/i.test(aj))){const a=E.alts,b=a[E.best],z=a[1-E.best],$=x=>'$'+fmt(x);
+   const par=`La alternativa ${E.best+1} (${b.nombre.charAt(0).toLowerCase()+b.nombre.slice(1)}) requiere una inversión de ${$(b.inv)}, una mantención anual de ${$(b.mant)} y tiene una vida útil de ${b.vida} años; la alternativa ${2-E.best} (${z.nombre.charAt(0).toLowerCase()+z.nombre.slice(1)}) requiere ${$(z.inv)}, una mantención anual de ${$(z.mant)} y una vida útil de ${z.vida} años. Evaluadas a precios sociales en un horizonte de ${E.H} años con la tasa social de descuento de ${String(E.r*100).replace('.',',')}%, la alternativa ${E.best+1} obtiene un VAC de ${$(b.vac)} y un CAE de ${$(b.cae)}, frente a un VAC de ${$(z.vac)} y un CAE de ${$(z.cae)} de la alternativa ${2-E.best}. Se selecciona la alternativa ${E.best+1} por presentar el menor costo anual equivalente, considerando su inversión, su mantención y su vida útil.`;
+   P.v.altJust=aj.trim()?aj.trim()+'\n\n'+par:par;o.onEdit&&o.onEdit('v.altJust')}}}catch(e){}
+ // 5. Auditor + correcciones
+ const cic=await ciclo(sample,P,eng,{rondas:2,ficha:o.ficha,onStep:m=>step('Auditor: '+m),onEdit:o.onEdit});
+ const pend=cic.despues.items.filter(x=>x.ok===false);
+ pasos.push({agente:'Auditor',estado:cic.despues.errores?'error':pend.length?'aviso':'ok',items:[`Cumplimiento ${antes.score}% → ${cic.despues.score}%.`].concat(cic.correcciones.filter(c=>!c.error).map(c=>`Corrigió "${c.titulo}".`))});
+ step('Listo');
+ const rep={fecha:new Date().toISOString(),seg:Math.round((Date.now()-t0)/1000),conIA:!!sample,antes:antes.score,despues:cic.despues.score,errores:cic.despues.errores,pasos,pendientes:pend.filter(x=>x.quien==='usuario'||!sample).map(x=>({t:x.t,det:x.det,accion:x.accion,nivel:x.nivel,id:x.id})),auditoria:cic};
+ return rep}
+
+const API={arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
+if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaAg=API;
+})(typeof window!=='undefined'?window:globalThis);
