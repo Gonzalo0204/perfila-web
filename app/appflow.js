@@ -426,12 +426,37 @@ function obsCard(O){return card('Observaciones antes de postular',O.length?`<ul 
 
 // ---------- Evidencia de terreno (catastro, encuesta, conteos) ----------
 function evStep(P,i){if(PerfilaV.esVia(P))return i===1;if(PerfilaG2.esGen(P))return i===4;return false}
+// El catastro es de la oferta del MISMO servicio en el área de influencia (no de todo el equipamiento): define la brecha oferta-demanda.
+const CATX={deporte:'Recintos deportivos del área de influencia: multicanchas, canchas, gimnasios y plazas activas, con su estado y distancia al proyecto. Los colegios solo cuentan si su cancha es de uso comunitario (indícalo en Observación).',
+ espacio:'Plazas, áreas verdes y parques del área de influencia, con su superficie, estado y distancia al proyecto.',
+ comunitario:'Sedes sociales y recintos comunitarios del área de influencia, con su capacidad, estado y distancia al proyecto.',
+ alumbrado:'Tramos o calles del sector y el estado de su alumbrado actual (tipo de luminaria, luminarias apagadas o dañadas).',
+ vial:'Calles y vías del sector con su carpeta, estado y alternativas de circulación.',peatonal:'Tramos de veredas y aceras del sector con su materialidad, estado y obstáculos para la accesibilidad.',
+ seguridad:'Medios de seguridad que ya existen en el sector (alarmas, cámaras, iluminación, presencia policial), con su estado y cobertura.',
+ agua:'Sistemas de agua potable o saneamiento que abastecen hoy al sector, con su estado y cobertura.',
+ salud:'Establecimientos de salud del área de influencia, con su tipo, estado y distancia al proyecto.',educacion:'Establecimientos educacionales del área de influencia, con su matrícula, estado y distancia al proyecto.',
+ cultura:'Centros culturales, bibliotecas y espacios para actividades artísticas del área de influencia, con su estado y distancia.',
+ anf:'Activos que la institución usa hoy para prestar el servicio (vehículos, equipos o mobiliario), con su año, estado y vida útil restante.'};
+// Oferta cercana desde OpenStreetMap (vía /api/osm de la web): Perfila la lista y el formulador marca cuáles entran al catastro.
+const OSM_T={deporte:'recintos deportivos',espacio:'plazas y áreas verdes',comunitario:'sedes y centros comunitarios',cultura:'espacios culturales'};
+const OSM_N={pitch:'Cancha',sports_centre:'Centro deportivo o gimnasio',fitness_station:'Máquinas de ejercicio',track:'Pista atlética',stadium:'Estadio',park:'Parque o plaza',playground:'Juegos infantiles',garden:'Jardín',dog_park:'Parque para perros',community_centre:'Centro comunitario o sede',social_centre:'Centro social',arts_centre:'Centro cultural',library:'Biblioteca',theatre:'Teatro'};
+const OSM_S={basketball:'básquetbol',soccer:'fútbol',multi:'multideporte',tennis:'tenis',volleyball:'vóleibol',skateboard:'skate',futsal:'futsal',handball:'balonmano',baseball:'béisbol',athletics:'atletismo',fitness:'acondicionamiento físico',padel:'pádel',swimming:'natación',boxing:'boxeo',equestrian:'ecuestre',rugby:'rugby',hockey:'hockey'};
+const OSM_SUP={concrete:'hormigón',asphalt:'asfalto',artificial_turf:'pasto sintético',grass:'pasto',dirt:'tierra',ground:'tierra',gravel:'maicillo o ripio',sand:'arena',paving_stones:'adoquín',tartan:'tartán',wood:'madera',clay:'arcilla'};
+let OSMR=null;
+const osmTipo=x=>{const t=OSM_N[x.tipo]||x.tipo,sp=String(x.deporte||'').split(';').map(z=>OSM_S[z]||z).filter(Boolean);return x.tipo==='pitch'&&sp.length?(sp.includes('multideporte')||sp.length>1?'Multicancha':'Cancha de '+sp[0]):t};
+const osmObs=x=>['OpenStreetMap',x.superficie?'superficie de '+(OSM_SUP[x.superficie]||x.superficie):'',x.iluminado==='yes'?'iluminada':x.iluminado==='no'?'sin iluminación':'',/private|no|customers/.test(x.acceso)?'acceso restringido':''].filter(Boolean).join('; ');
+function osmPick(P){if(!OSMR||OSMR.pid!==cur)return '';if(OSMR.msg)return `<p class="st" style="margin-top:6px">${esc(OSMR.msg)}</p>`;
+ const L=OSMR.lista;if(!L.length)return `<p class="st" style="margin-top:6px">OpenStreetMap no registra ${OSM_T[OSMR.tema]} a menos de ${fmt(OSMR.r)} m del área de influencia. Si los hay, agrégalos a mano con "Agregar fila".</p>`;
+ return `<div class="card" style="margin-top:8px;padding:12px;box-shadow:none"><p class="st" style="margin:0 0 8px">${L.length} resultado${L.length===1?'':'s'} a menos de ${fmt(OSMR.r)} m ${OSMR.ub?'del terreno del proyecto':'del centro del área de influencia'}. Marca los que correspondan a la oferta del mismo servicio. Los datos de OpenStreetMap los aportan voluntarios: el estado se completa después de la visita.</p>
+ <div style="max-height:320px;overflow:auto">${L.map((x,i)=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px solid #eef2f7;font-weight:400"><input type="checkbox" style="width:auto;margin-top:3px" data-osmi="${i}"${x.sel?' checked':''}><span><b>${esc(x.nombre||osmTipo(x)+' sin nombre')}</b> · ${esc(osmTipo(x))} · ${fmt(x.d)} m<br><span class="h">${esc(osmObs(x).replace(/^OpenStreetMap;?\s*/,'')||'Sin más datos en OpenStreetMap')}</span></span></label>`).join('')}</div>
+ <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm" data-osmadd="1">Agregar los marcados al catastro</button><button type="button" class="btn sec sm" data-osmx="1">Cerrar</button></div></div>`}
+const catTxt=P=>CATX[temaDeP(P)]||'Recintos que hoy entregan el mismo servicio en el área de influencia, con su estado y distancia al proyecto.';
 function evCard(P,i){if(!evStep(P,i))return '';P.ev=P.ev||{};['cat','enc','conteo'].forEach(k=>{if(!Array.isArray(P.ev[k]))P.ev[k]=[]});const ev=P.ev;
  const n=['cat','enc','conteo'].reduce((a,k)=>a+ev[k].filter(r=>r.some(x=>String(x||'').trim())).length,0);
  return `<section class="card" aria-label="Evidencia de terreno"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2>Evidencia de terreno</h2><p class="sub">Es lo que más diferencia un preinversional aprobado: el analista quiere ver que el problema se midió en el lugar. Todo lo que ingreses aquí va al Word con su tabla y el Redactor lo usa para fundamentar causas, efectos y demanda.</p></div><span class="tag">${n?n+' registros':'Sin registros'}</span></div>
- <h3 style="margin-top:14px">1. Catastro del equipamiento del sector</h3><p class="st">Qué hay hoy en el entorno, en qué estado y a qué distancia del proyecto.</p>
+ <h3 style="margin-top:14px">1. Catastro de la oferta del mismo servicio</h3><p class="st">${esc(catTxt(P))}</p>
  ${TB('ev.cat',[{t:'Equipamiento o recinto',w:200},{t:'Tipo',w:120},{t:'Estado',w:130,sel:[['','Por verificar'],['Bueno','Bueno'],['Regular','Regular'],['Malo','Malo'],['No existe','No existe']]},{t:'Distancia (m)',n:1},{t:'Observación',w:200}])}
- <button type="button" class="btn sec sm" data-evauto="1" style="margin-top:8px">${ic('plus')} ${/salud/.test(temaDeP(P))?'Traer establecimientos de salud y educación cercanos':'Traer establecimientos educacionales cercanos'} (registros oficiales por unidad vecinal)</button>
+ ${/^(salud|educacion)$/.test(temaDeP(P))?`<button type="button" class="btn sec sm" data-evauto="1" style="margin-top:8px">${ic('plus')} ${temaDeP(P)==='salud'?'Traer establecimientos de salud cercanos':'Traer establecimientos educacionales cercanos'} (registros oficiales por unidad vecinal)</button>`:OSM_T[temaDeP(P)]?`<div style="margin-top:8px"><button type="button" class="btn sec sm" data-osm="1">${ic('search')} Buscar ${OSM_T[temaDeP(P)]} cercanos (OpenStreetMap)</button><span class="h fh" style="margin-left:8px">Tú eliges cuáles entran al catastro.</span></div><div id="osmpick">${osmPick(P)}</div>`:''}
  <div class="grid" style="margin-top:8px">${F('ev.catFecha','Fecha del catastro',{ph:'Ej.: noviembre de 2026'})}</div>
  <h3 style="margin-top:18px">2. Encuesta o consulta vecinal</h3><p class="st">Resultados principales, como porcentaje de respuestas.</p>
  <div class="grid">${F('ev.encN','Personas u hogares encuestados',{n:''})}${F('ev.encU','Unidad',{ph:'personas, hogares, vecinos…'})}${F('ev.encFecha','Fecha',{ph:'Ej.: octubre de 2026'})}</div>
@@ -439,6 +464,22 @@ function evCard(P,i){if(!evStep(P,i))return '';P.ev=P.ev||{};['cat','enc','conte
  <h3 style="margin-top:18px">3. Conteos en terreno</h3><p class="st">Uso o flujo medido: personas en la plaza, vehículos en la vía, atenciones en un día.</p>
  ${TB('ev.conteo',[{t:'Punto de conteo',w:200},{t:'Fecha y horario',w:160},{t:'Valor',n:1},{t:'Unidad',w:120}])}
  </section>`}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-osm],[data-osmadd],[data-osmx]');if(!t||!cur)return;const P=projs[cur],K=P.claves||{},tema=temaDeP(P);
+ const pinta=()=>{const d=$('osmpick');if(d)d.innerHTML=osmPick(P)};
+ if(t.dataset.osmx){OSMR=null;pinta();return}
+ if(t.dataset.osmadd){if(!OSMR)return;P.ev=P.ev||{};P.ev.cat=P.ev.cat||[];const ya=new Set(P.ev.cat.map(r=>r[0]));OSMR.lista.filter(x=>x.sel).forEach(x=>{const n=x.nombre||osmTipo(x)+' sin nombre ('+fmt(x.d)+' m)';if(!ya.has(n))P.ev.cat.push([n,osmTipo(x),'',x.d,osmObs(x)])});OSMR=null;markEdit(P,'ev.cat');touch();const s=$('sec');if(s)pintaSec(s);return}
+ if(!window.PERFILA_WEB){OSMR={pid:cur,msg:'La búsqueda en OpenStreetMap está disponible en la versión web de Perfila (perfila-web.vercel.app). Aquí puedes agregar los recintos a mano.'};pinta();return}
+ try{const ctx=PreinvGen.contexto(P,DCDATA);const D=await PerfilaTerr.uv(ctx.cut);const S=new Set((K.uv||[]).map(String)),us=((D&&D.u)||[]).filter(u=>S.has(String(u.c)));
+  const ub=Array.isArray(K.ubic)&&isFinite(K.ubic[0])&&isFinite(K.ubic[1])?[+K.ubic[1],+K.ubic[0]]:null;
+  if(!us.length&&!ub){OSMR={pid:cur,msg:'Primero marca en el mapa las unidades vecinales del área de influencia o el terreno del proyecto: la búsqueda se hace alrededor de ellos.'};pinta();return}
+  const cen=ub||[us.reduce((a,u)=>a+u.x[0],0)/us.length,us.reduce((a,u)=>a+u.x[1],0)/us.length];const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+  const ext=us.length?Math.max(...us.map(u=>km(cen,u.x))):0.7;const r=Math.round(Math.min(3000,Math.max(1000,ext*1000+800))/100)*100;
+  t.disabled=true;const t0=t.innerHTML;t.textContent='Buscando en OpenStreetMap…';
+  const resp=await fetch(`/api/osm?lat=${cen[1].toFixed(5)}&lon=${cen[0].toFixed(5)}&r=${r}&tema=${tema}`);t.disabled=false;t.innerHTML=t0;
+  const j=await resp.json().catch(()=>({}));if(!resp.ok){OSMR={pid:cur,msg:j.error||'OpenStreetMap no respondió. Intenta de nuevo en unos minutos.'};pinta();return}
+  const vis=new Set();OSMR={pid:cur,tema,r,ub:!!ub,lista:(j.lista||[]).map(x=>Object.assign(x,{d:Math.round(km(cen,[x.lon,x.lat])*1000)})).filter(x=>{const k=(x.nombre||x.tipo)+'|'+Math.round(x.d/40);if(vis.has(k))return false;vis.add(k);return true}).sort((a,b)=>a.d-b.d).slice(0,40)};pinta()}
+ catch(err){t.disabled=false;OSMR={pid:cur,msg:'No se pudo consultar OpenStreetMap: '+(err.message||err)};pinta()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.osmi!==undefined&&OSMR&&OSMR.lista){OSMR.lista[+el.dataset.osmi].sel=el.checked}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-evauto]');if(!t||!cur)return;const P=projs[cur],K=P.claves||{};
  try{const ctx=PreinvGen.contexto(P,DCDATA);const D=await PerfilaTerr.uv(ctx.cut);const q=PerfilaTerr.equipUV(ctx.c0,D,K.uv||[]);if(!q){t.textContent='Primero marca las unidades vecinales del área de influencia en el mapa del paso 2';return}
   P.ev=P.ev||{};P.ev.cat=P.ev.cat||[];const ya=new Set(P.ev.cat.map(r=>r[0]));

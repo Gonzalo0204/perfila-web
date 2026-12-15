@@ -316,6 +316,8 @@ function doc(E){
   inst:v.via==='f8'?(v.org.nombre||M.institucion):M.institucion,bip:M.idi,sinBip:!M.idi&&v.via!=='c33',fecha:M.fecha,mantResp:v.mantResp||M.institucion,opAnual:num(v.mantCosto),fondo:V.largo,
   alt:k==='anf'&&cB?(cB.prov||'la cotización de menor costo'):'',difPct:k==='anf'&&cB&&cO?(C.igual?(cB.vac-cO.vac)/cO.vac:(cB.cae-cO.cae)/cO.cae):null,
   causa:k==='anf'?'la falta o el mal estado de los activos necesarios para prestar el servicio':existeDe(P)?'el deterioro y el estándar insuficiente de la infraestructura existente':'la falta de infraestructura adecuada en el sector'};
+ // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
+ if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;
  if(S.equip&&TR&&TR.equipFicha)S.fuentes=(S.fuentes||[]).concat(TR.equipFicha(S.equip));
  ['GOBIERNO REGIONAL'+(reg?' DE '+reg.toUpperCase():''),(v.via==='f8'?(v.org.nombre||M.institucion||''):(M.institucion||'')).toUpperCase()].filter(Boolean).forEach((t,i)=>X.push(new Paragraph({spacing:{before:i?0:200,after:0},children:[R(t,{size:15,bold:true,color:'808080'})]})));
  X.push(new Paragraph({spacing:{before:3000},alignment:AlignmentType.CENTER,children:[R(V.doc,{bold:true,size:20,color:'808080'})]}));
