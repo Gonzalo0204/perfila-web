@@ -26,6 +26,10 @@ create policy "perfil propio"     on public.perfiles  for all to authenticated
 create policy "proyectos propios" on public.proyectos for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+-- Permisos para usuarios con sesión (los proyectos nuevos de Supabase no los dan solos).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.perfiles, public.proyectos to authenticated;
+
 -- Uso diario de los agentes (lo descuenta el servidor antes de cada llamada a Claude).
 create table if not exists public.uso (
   user_id  uuid not null references auth.users on delete cascade,
@@ -36,6 +40,7 @@ create table if not exists public.uso (
 alter table public.uso enable row level security;
 drop policy if exists "ver mi uso" on public.uso;
 create policy "ver mi uso" on public.uso for select to authenticated using (user_id = auth.uid());
+grant select on public.uso to authenticated;
 
 -- Límite diario de llamadas a Claude por usuario. Cámbialo aquí cuando haya planes.
 create or replace function public.consumir_llamada()
