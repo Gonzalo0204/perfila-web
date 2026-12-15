@@ -449,7 +449,8 @@ const osmTipo=x=>{const t=OSM_N[x.tipo]||x.tipo,sp=String(x.deporte||'').split('
 const OSMB={};let OSMI=null;
 async function osmBase(cen,rq,tema){if(!OSMI)OSMI=fetch('osm/indice.json').then(r=>{if(!r.ok)throw new Error('sin base');return r.json()}).catch(e=>{OSMI=null;throw e});const I=await OSMI;
  const dy=rq/110540,dx=rq/(Math.cos(cen[1]*Math.PI/180)*111320),cs=Object.keys(I.b).filter(c=>{const b=I.b[c];return b[0]<=cen[0]+dx&&b[2]>=cen[0]-dx&&b[1]<=cen[1]+dy&&b[3]>=cen[1]-dy});
- const rs=[...new Set(cs.map(c=>c.slice(0,-3)))],F=await Promise.all(rs.map(g=>OSMB[g]||(OSMB[g]=fetch('osm/r'+g+'.json').then(r=>r.ok?r.json():{d:{}}).catch(()=>{delete OSMB[g];return{d:{}}}))));
+ // Web: un archivo chico por comuna (osm/c/<CUT>.json). Versión de Claude (máx. 512 archivos): uno por región.
+ const web=!!window.PERFILA_WEB,rs=web?cs:[...new Set(cs.map(c=>c.slice(0,-3)))],F=await Promise.all(rs.map(g=>OSMB[g]||(OSMB[g]=fetch(web?'osm/c/'+g+'.json':'osm/r'+g+'.json').then(r=>r.ok?r.json():{d:{}}).then(j=>Array.isArray(j.d)?{d:{[g]:j.d}}:j).catch(()=>{delete OSMB[g];return{d:{}}}))));
  const D={};F.forEach(f=>Object.assign(D,f.d||{}));
  return {v:I.v,lista:cs.flatMap(c=>D[c]||[]).filter(x=>x[2]===tema).map(x=>({lat:x[0],lon:x[1],nombre:x[3],tipo:x[4],deporte:x[5],superficie:x[6],acceso:x[7],iluminado:x[8],calle:x[9],id:x[10]||(x[0]+','+x[1]),fuente:x[11]}))}}
 const osmObs=x=>[x.fuente==='ov'?'Overture Maps':'OpenStreetMap',x.superficie?'superficie de '+(OSM_SUP[x.superficie]||x.superficie):'',x.iluminado==='yes'?'iluminada':x.iluminado==='no'?'sin iluminación':'',/private|no|customers/.test(x.acceso)?'acceso restringido':''].filter(Boolean).join('; ');
@@ -733,7 +734,7 @@ function marcarFaltas(){const P=cur&&projs[cur],el=$('sec');if(!P||!el||!P.clave
   const f=n.closest('.f');if(f){f.classList.add('falta');f.appendChild(m);return}const c=n.closest('.scroll')||(x.k==='@evid'&&n.matches('[data-osm]')?n.parentElement:n);c.classList.add('faltab');m.style.display='block';m.style.margin='4px 0 8px';c.insertAdjacentElement('afterend',m)});
  const pasos=new Set(L.map(x=>x.paso).filter(x=>x!=null));document.querySelectorAll('#prog .chl a[href]').forEach(a=>{const i=+String(a.getAttribute('href')).split('/').pop();a.classList.toggle('conf',pasos.has(i));a.title=pasos.has(i)?'Este paso tiene campos por completar o corregir':''})}
 let FALTA_T=0;function marcarLuego(){clearTimeout(FALTA_T);FALTA_T=setTimeout(marcarFaltas,450)}
-{const rp=renderProj;renderProj=function(){rp.apply(this,arguments);marcarFaltas();if(IRK){const k=IRK;IRK=null;setTimeout(()=>focoCampo(k),60)}}}
+{const rp=renderProj;renderProj=function(){rp.apply(this,arguments);marcarFaltas();try{const P=projs[cur],K=(P&&P.claves)||{};if(document.querySelector('#sec [data-osm]')&&Array.isArray(K.ubic)&&isFinite(K.ubic[0]))osmBase([+K.ubic[1],+K.ubic[0]],3000,temaDeP(P)).catch(()=>{})}catch(e){}if(IRK){const k=IRK;IRK=null;setTimeout(()=>focoCampo(k),60)}}}
 {const ps=pintaSec;pintaSec=function(){ps.apply(this,arguments);marcarFaltas()}}
 {const rl=refreshLive;refreshLive=function(){rl.apply(this,arguments);marcarLuego()}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-irk]');if(!a||!cur)return;const k=a.dataset.irk,p=+a.dataset.paso;if(p===tab){e.preventDefault();focoCampo(k)}else IRK=k});
