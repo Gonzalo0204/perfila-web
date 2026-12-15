@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perfila — Formulación de inversión pública con IA</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #ffffff; color: #09090b; }
+    .font-mono-tech { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    @keyframes softPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.25); }
+      50% { box-shadow: 0 0 0 10px rgba(14, 165, 233, 0); }
+    }
+    .pulse-sky { animation: softPulse 2.8s infinite; }
+  </style>
+</head>
+<body class="bg-white text-zinc-950 antialiased selection:bg-zinc-900 selection:text-white">
+
+  <!-- Header minimalista -->
+  <header class="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <a href="#inicio" class="flex items-center gap-2.5">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 19V5h5.5a4.5 4.5 0 0 1 0 9H6" />
+            <path d="m14.5 16.5 2 2 4-4" />
+          </svg>
+        </span>
+        <span class="text-sm font-semibold tracking-tight text-zinc-950">Perfila</span>
+      </a>
+
+      <nav class="hidden items-center gap-7 text-xs font-medium text-zinc-500 md:flex">
+        <a href="#producto" class="transition hover:text-zinc-950">Producto</a>
+        <a href="#agentes" class="transition hover:text-zinc-950">Arquitectura</a>
+        <a href="#vias" class="transition hover:text-zinc-950">Vías</a>
+        <button type="button" id="nav-example-btn" class="transition hover:text-zinc-950">Ejemplo real</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="open-contact-btn" class="hidden rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 sm:inline-flex">
+          Solicitar demo
+        </button>
+        <a href="https://claude.ai/artifact/7nr6EfbM6tA3TNHD1AJjtw#inicio" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800">
+          <span>Iniciar sesión</span>
+          <i data-lucide="arrow-up-right" class="h-3.5 w-3.5 text-zinc-400"></i>
+        </a>
+        <button type="button" id="mobile-menu-btn" aria-label="Abrir menú" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 md:hidden">
+          <i data-lucide="menu" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Menú móvil -->
+    <div id="mobile-menu" class="hidden border-t border-zinc-200 bg-white px-4 py-3 md:hidden">
+      <div class="flex flex-col gap-2 text-xs font-medium text-zinc-700">
+        <a href="#producto" class="mobile-nav-link py-1.5">Producto</a>
+        <a href="#agentes" class="mobile-nav-link py-1.5">Arquitectura</a>
+        <a href="#vias" class="mobile-nav-link py-1.5">Vías</a>
+        <button type="button" id="mobile-example-btn" class="py-1.5 text-left">Ejemplo real</button>
+        <button type="button" id="mobile-contact-btn" class="py-1.5 text-left text-zinc-950">Solicitar demo</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero centrado minimalista -->
+  <section id="inicio" class="mx-auto max-w-5xl px-4 pb-16 pt-16 text-center sm:px-6 sm:pt-24">
+    <div class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600">
+      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+      Formulación de inversión pública · Chile
+    </div>
+
+    <h1 class="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-zinc-950 sm:text-6xl sm:leading-[1.08]">
+      Formula y fundamenta tu proyecto de inversión pública
+    </h1>
+
+    <p class="mx-auto mt-5 max-w-xl text-base leading-relaxed text-zinc-500 sm:text-lg">
+      Respondes las preguntas clave y Perfila redacta el preinversional, calcula VAC y CAE con precios sociales y revisa el estudio como un analista del Gobierno Regional.
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a href="https://claude.ai/artifact/7nr6EfbM6tA3TNHD1AJjtw#inicio" target="_blank" rel="noopener noreferrer"
+         class="inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800">
+        <span>Ir al Login de Perfila</span>
+        <i data-lucide="arrow-up-right" class="h-4 w-4 text-zinc-400"></i>
+      </a>
+      <button type="button" id="hero-example-btn"
+              class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 transition hover:bg-zinc-50">
+        <span>Ver ejemplo real</span>
+      </button>
+    </div>
+
+    <!-- Franja de fuentes oficiales (estilo strip de logos minimalista) -->
+    <div class="mt-16 border-y border-zinc-100 py-5">
+      <p class="text-[11px] font-medium uppercase tracking-widest text-zinc-400">
+        Respaldado con fuentes oficiales vigentes
+      </p>
+      <div class="mt-3 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs font-medium text-zinc-500">
+        <span>INE · Censo 2024</span>
+        <span>MINVU · GeoIDE PRC</span>
+        <span>BCN · Límites</span>
+        <span>MDSF · Precios Sociales</span>
+        <span>DEIS · MINEDUC</span>
+        <span>SII · UTM diaria</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Animación de flujo de datos hacia Perfila (entre fuentes y bento) -->
+  <section class="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
+    <div class="rounded-2xl border border-sky-200/80 bg-gradient-to-b from-sky-50/60 to-white p-6 sm:p-8">
+      <div class="mx-auto max-w-3xl">
+        <div class="grid grid-cols-1 items-center gap-6 md:grid-cols-12 md:gap-2">
+          <!-- Fuentes de entrada (4 nodos izquierda) -->
+          <div class="grid grid-cols-2 gap-2.5 md:col-span-4 md:grid-cols-1">
+            <div class="flex items-center gap-2.5 rounded-xl border border-sky-200/70 bg-white px-3 py-2 text-xs font-medium text-zinc-700 shadow-sm">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600"><i data-lucide="users" class="h-3.5 w-3.5"></i></span>
+              <span>Censo 2024 · INE</span>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-xl border border-sky-200/70 bg-white px-3 py-2 text-xs font-medium text-zinc-700 shadow-sm">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600"><i data-lucide="map" class="h-3.5 w-3.5"></i></span>
+              <span>PRC · GeoIDE MINVU</span>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-xl border border-sky-200/70 bg-white px-3 py-2 text-xs font-medium text-zinc-700 shadow-sm">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600"><i data-lucide="calculator" class="h-3.5 w-3.5"></i></span>
+              <span>Precios sociales · UTM</span>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-xl border border-sky-200/70 bg-white px-3 py-2 text-xs font-medium text-zinc-700 shadow-sm">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600"><i data-lucide="building-2" class="h-3.5 w-3.5"></i></span>
+              <span>Terreno · DEIS / MINEDUC</span>
+            </div>
+          </div>
+
+          <!-- SVG animado central -->
+          <div class="hidden md:col-span-5 md:block">
+            <svg viewBox="0 0 320 200" class="h-48 w-full overflow-visible" fill="none">
+              <!-- Curvas de entrada -->
+              <path id="p-in-1" d="M 8 24 C 95 24, 110 100, 165 100" stroke="#bae6fd" stroke-width="1.75" />
+              <path id="p-in-2" d="M 8 74 C 95 74, 110 100, 165 100" stroke="#bae6fd" stroke-width="1.75" />
+              <path id="p-in-3" d="M 8 126 C 95 126, 110 100, 165 100" stroke="#bae6fd" stroke-width="1.75" />
+              <path id="p-in-4" d="M 8 176 C 95 176, 110 100, 165 100" stroke="#bae6fd" stroke-width="1.75" />
+
+              <!-- Curvas de salida -->
+              <path id="p-out-1" d="M 195 100 C 245 100, 260 64, 312 64" stroke="#bae6fd" stroke-width="1.75" />
+              <path id="p-out-2" d="M 195 100 C 245 100, 260 136, 312 136" stroke="#bae6fd" stroke-width="1.75" />
+
+              <!-- Puntos animados viajando por las curvas -->
+              <circle r="3.5" fill="#0284c7">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath href="#p-in-1"/></animateMotion>
+              </circle>
+              <circle r="3.5" fill="#0ea5e9">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.6s"><mpath href="#p-in-2"/></animateMotion>
+              </circle>
+              <circle r="3.5" fill="#0284c7">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="1.2s"><mpath href="#p-in-3"/></animateMotion>
+              </circle>
+              <circle r="3.5" fill="#0ea5e9">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="1.8s"><mpath href="#p-in-4"/></animateMotion>
+              </circle>
+              <circle r="3.5" fill="#0f172a">
+                <animateMotion dur="2.0s" repeatCount="indefinite" begin="0.3s"><mpath href="#p-out-1"/></animateMotion>
+              </circle>
+              <circle r="3.5" fill="#059669">
+                <animateMotion dur="2.0s" repeatCount="indefinite" begin="1.1s"><mpath href="#p-out-2"/></animateMotion>
+              </circle>
+
+              <!-- Nodo central Perfila -->
+              <g transform="translate(158, 78)">
+                <rect width="44" height="44" rx="14" fill="#09090b" />
+                <path d="M13 30V14h6.5a5 5 0 0 1 0 10H13" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="m23 26 2.5 2.5 5-5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Salidas (2 nodos derecha) -->
+          <div class="grid grid-cols-2 gap-2.5 md:col-span-3 md:grid-cols-1">
+            <div class="pulse-sky flex items-center gap-2.5 rounded-xl border border-sky-300/80 bg-white px-3.5 py-3 text-xs font-semibold text-zinc-900 shadow-sm">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700"><i data-lucide="file-text" class="h-4 w-4"></i></span>
+              <div>
+                <span class="block">Informe .docx</span>
+                <span class="block text-[10px] font-normal text-zinc-500">Normativo y trazable</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-white px-3.5 py-3 text-xs font-semibold text-zinc-900 shadow-sm">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><i data-lucide="file-spreadsheet" class="h-4 w-4"></i></span>
+              <div>
+                <span class="block">Planilla .xlsx</span>
+                <span class="block text-[10px] font-normal text-zinc-500">VAC–CAE cuadrado</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 text-center">
+        <p class="text-sm font-semibold text-zinc-900">Todas las fuentes oficiales convergen en un solo flujo</p>
+        <p class="mt-1 text-xs text-zinc-500">Datos territoriales, cálculo económico y revisión normativa conectados automáticamente antes de exportar.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Caja oscura contenida estilo Nexor con tabs arriba -->
+  <section id="producto" class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div class="overflow-hidden rounded-2xl border border-slate-800 bg-[#0B1221] text-white shadow-2xl">
+      <!-- Barra superior de tabs dentro de la caja -->
+      <div id="vias" class="border-b border-slate-800/90 bg-slate-950/40 p-2.5">
+        <div id="track-buttons" class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <button type="button" data-track="general" class="track-btn rounded-lg bg-white px-3 py-2 text-xs font-semibold text-zinc-950 shadow-sm transition">
+            Visión general
+          </button>
+          <button type="button" data-track="fril" class="track-btn rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white">
+            FRIL
+          </button>
+          <button type="button" data-track="sni" class="track-btn rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white">
+            FNDR · SNI
+          </button>
+          <button type="button" data-track="c33" class="track-btn rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white">
+            Circular 33
+          </button>
+          <button type="button" data-track="fndr8" class="track-btn col-span-2 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white sm:col-span-1">
+            FNDR 8%
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenido interno de la caja: izquierda texto, derecha grid 2x3 -->
+      <div id="agentes" class="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:p-12">
+        <div class="lg:col-span-5">
+          <span id="track-eyebrow" class="font-mono-tech text-[11px] font-medium uppercase tracking-widest text-sky-400">
+            Visión general
+          </span>
+          <h2 id="track-title" class="mt-3 text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl">
+            Un expediente consistente, de punta a punta
+          </h2>
+          <p id="track-desc" class="mt-4 text-sm leading-relaxed text-slate-300">
+            Cada dato territorial, cada partida del presupuesto y cada indicador de evaluación conversan entre el informe Word y la planilla Excel.
+          </p>
+        </div>
+
+        <div id="track-cards" class="grid gap-3 sm:grid-cols-2 lg:col-span-7">
+          <!-- Renderizado dinámico por JS según la pestaña activa -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 pasos simples -->
+  <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+    <div class="grid gap-8 border-t border-zinc-200 pt-12 md:grid-cols-3">
+      <div>
+        <span class="font-mono-tech text-xs text-zinc-400">01 /</span>
+        <h3 class="mt-2 text-base font-semibold text-zinc-950">Cargas la base del proyecto</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-zinc-500">
+          Comuna, vía de financiamiento, programa, terreno y presupuesto en un flujo guiado.
+        </p>
+      </div>
+      <div>
+        <span class="font-mono-tech text-xs text-zinc-400">02 /</span>
+        <h3 class="mt-2 text-base font-semibold text-zinc-950">Perfila arma el respaldo</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-zinc-500">
+          Integra datos territoriales oficiales, redacta por capítulos y calcula la planilla económica.
+        </p>
+      </div>
+      <div>
+        <span class="font-mono-tech text-xs text-zinc-400">03 /</span>
+        <h3 class="mt-2 text-base font-semibold text-zinc-950">Exportas Word y Excel</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-zinc-500">
+          Revisas las alertas del auditor interno y descargas los archivos listos para revisión final.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA final minimalista -->
+  <section class="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6">
+    <div class="flex flex-col items-start justify-between gap-6 rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-50/70 to-zinc-50 p-8 sm:flex-row sm:items-center sm:p-10">
+      <div>
+        <h2 class="text-2xl font-semibold tracking-tight text-zinc-950">
+          Lanza tu próxima postulación en Perfila.
+        </h2>
+        <p class="mt-1.5 text-sm text-zinc-500">
+          Accede directo a la plataforma para iniciar un expediente o retomar tu trabajo.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button type="button" id="cta-contact-btn"
+                class="rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100">
+          Solicitar demo
+        </button>
+        <a href="https://claude.ai/artifact/7nr6EfbM6tA3TNHD1AJjtw#inicio" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800">
+          <span>Ir al Login</span>
+          <i data-lucide="arrow-up-right" class="h-4 w-4 text-zinc-400"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer minimalista -->
+  <footer class="border-t border-zinc-200 py-8">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-zinc-400 sm:flex-row sm:px-6">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-zinc-900">Perfila</span>
+        <span>·</span>
+        <span>Formulación de proyectos de inversión pública · Chile</span>
+      </div>
+      <div>© 2026 Perfila · FNDR-SNI · FRIL · Circular 33 · FNDR 8%</div>
+    </div>
+  </footer>
+
+  <!-- Modal: Ejemplo real -->
+  <div id="example-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl">
+      <div class="flex items-start justify-between border-b border-zinc-200 px-6 py-4">
+        <div>
+          <span class="font-mono-tech text-[11px] uppercase tracking-wider text-emerald-700">FRIL · Caso de referencia</span>
+          <h3 class="mt-0.5 text-base font-semibold text-zinc-950">Construcción Multicancha Villa San Miguel IV, Puente Alto</h3>
+        </div>
+        <button type="button" id="close-example-btn" class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="flex gap-1 border-b border-zinc-200 bg-zinc-50 px-6 pt-2.5 text-xs font-medium">
+        <button type="button" data-ex-tab="indice" class="ex-tab rounded-t-lg border border-b-0 border-zinc-200 bg-white px-3.5 py-2 text-zinc-950">Índice Word (13 cap.)</button>
+        <button type="button" data-ex-tab="presupuesto" class="ex-tab rounded-t-lg px-3.5 py-2 text-zinc-500 hover:text-zinc-900">Presupuesto</button>
+        <button type="button" data-ex-tab="vaccae" class="ex-tab rounded-t-lg px-3.5 py-2 text-zinc-500 hover:text-zinc-900">Comparación VAC–CAE</button>
+      </div>
+
+      <div class="overflow-y-auto p-6 text-xs sm:text-sm">
+        <div id="ex-panel-indice" class="ex-panel grid gap-2 sm:grid-cols-2">
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">01</span> Identificación de la iniciativa</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">02</span> Antecedentes del territorio (PRC, Censo 2024)</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">03</span> Fundamentación (ERD, PLADECO, DIPLADER)</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">04</span> Diagnóstico y población objetivo (7.202 hab.)</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">05</span> Objetivos, obras (850 m²) y terreno</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">06</span> Análisis y evaluación VAC–CAE</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">07</span> Justificación de la alternativa seleccionada</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">08</span> Presupuesto detallado</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">09</span> Cronograma (Carta Gantt 6 meses)</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">10</span> Operación y mantención ($1.250.000/año)</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">11</span> Antecedentes que se adjuntan</div>
+          <div class="rounded-lg border border-zinc-200 px-3 py-2"><span class="font-mono-tech text-zinc-400">12–13</span> Conclusión y certificados anexos</div>
+        </div>
+
+        <div id="ex-panel-presupuesto" class="ex-panel hidden">
+          <div class="overflow-x-auto rounded-xl border border-zinc-200">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-zinc-50 text-zinc-500">
+                <tr><th class="px-4 py-2.5">Partida</th><th class="px-4 py-2.5 text-right">Monto ($)</th></tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-200">
+                <tr><td class="px-4 py-2">Obras preliminares e instalación de faena</td><td class="px-4 py-2 text-right font-mono-tech">$4.218.140</td></tr>
+                <tr><td class="px-4 py-2">Base y carpeta deportiva (850 m²)</td><td class="px-4 py-2 text-right font-mono-tech">$29.526.977</td></tr>
+                <tr><td class="px-4 py-2">Cierre perimetral</td><td class="px-4 py-2 text-right font-mono-tech">$12.654.419</td></tr>
+                <tr><td class="px-4 py-2">Iluminación deportiva</td><td class="px-4 py-2 text-right font-mono-tech">$16.872.558</td></tr>
+                <tr><td class="px-4 py-2">Equipamiento deportivo</td><td class="px-4 py-2 text-right font-mono-tech">$8.436.279</td></tr>
+                <tr><td class="px-4 py-2">Graderías, camarines menores y obras comp.</td><td class="px-4 py-2 text-right font-mono-tech">$12.654.418</td></tr>
+                <tr class="bg-zinc-50 font-medium"><td class="px-4 py-2">Costo directo + GG&amp;U (25%)</td><td class="px-4 py-2 text-right font-mono-tech">$105.453.489</td></tr>
+                <tr class="bg-emerald-50/70 font-semibold text-zinc-950"><td class="px-4 py-2.5">Total con IVA (19%) · 1.723,7 UTM (dic. 2026)</td><td class="px-4 py-2.5 text-right font-mono-tech">$125.489.652</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ex-panel-vaccae" class="ex-panel hidden space-y-3">
+          <div class="overflow-x-auto rounded-xl border border-zinc-200">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-zinc-50 text-zinc-500">
+                <tr>
+                  <th class="px-4 py-2.5">Indicador (Tasa 5,5% · 10 años)</th>
+                  <th class="px-4 py-2.5 text-right">Alt. 1 (Hormigón)</th>
+                  <th class="px-4 py-2.5 text-right">Alt. 2 (Asfalto)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-200">
+                <tr><td class="px-4 py-2">Inversión precio de mercado</td><td class="px-4 py-2 text-right font-mono-tech">$125.489.652</td><td class="px-4 py-2 text-right font-mono-tech">$115.880.000</td></tr>
+                <tr><td class="px-4 py-2">Mantención anual (mercado)</td><td class="px-4 py-2 text-right font-mono-tech">$1.250.000</td><td class="px-4 py-2 text-right font-mono-tech">$1.850.000</td></tr>
+                <tr><td class="px-4 py-2">Valor residual año 10 (social)</td><td class="px-4 py-2 text-right font-mono-tech">$43.954.422</td><td class="px-4 py-2 text-right font-mono-tech">$4.096.302</td></tr>
+                <tr><td class="px-4 py-2 font-medium">VAC ($)</td><td class="px-4 py-2 text-right font-mono-tech font-semibold text-emerald-700">$85.503.134</td><td class="px-4 py-2 text-right font-mono-tech">$104.725.993</td></tr>
+                <tr><td class="px-4 py-2 font-medium">CAE ($/año)</td><td class="px-4 py-2 text-right font-mono-tech font-semibold text-emerald-700">$11.343.510</td><td class="px-4 py-2 text-right font-mono-tech">$13.893.764</td></tr>
+                <tr><td class="px-4 py-2">CAE / beneficiario (7.202 hab.)</td><td class="px-4 py-2 text-right font-mono-tech font-semibold text-emerald-700">$1.575</td><td class="px-4 py-2 text-right font-mono-tech">$1.929</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-zinc-500">Se selecciona la Alternativa 1 por presentar el menor CAE anual en el horizonte de 10 años.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-6 py-3">
+        <span class="text-xs text-zinc-500">Crea tus propios expedientes ingresando a la plataforma.</span>
+        <a href="https://claude.ai/artifact/7nr6EfbM6tA3TNHD1AJjtw#inicio" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800">
+          <span>Ir al Login</span>
+          <i data-lucide="arrow-up-right" class="h-3.5 w-3.5 text-zinc-400"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Solicitar Demo -->
+  <div id="contact-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-zinc-950">Solicitar demo</h3>
+          <p class="mt-1 text-xs text-zinc-500">Para equipos SECPLA, consultoras y formuladores independientes.</p>
+        </div>
+        <button type="button" id="close-contact-btn" class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <form id="contact-form" class="mt-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-zinc-700">Nombre</label>
+          <input type="text" required placeholder="Ej. Camila Rojas" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-zinc-700">Correo institucional o profesional</label>
+          <input type="email" required placeholder="nombre@municipalidad.cl" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-zinc-700">Institución / Rol</label>
+          <select class="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none">
+            <option>SECPLA / Municipalidad</option>
+            <option>Consultor independiente</option>
+            <option>GORE / Servicio Público</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800">
+          Enviar solicitud
+        </button>
+      </form>
+      <div id="contact-success" class="mt-4 hidden rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
+        Solicitud registrada. Te contactaremos para coordinar tu acceso a Perfila.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.lucide) { window.lucide.createIcons(); }
+
+    const TRACKS = {
+      general: {
+        eyebrow: "Visión general",
+        title: "Un expediente consistente, de punta a punta",
+        desc: "Cada dato territorial, cada partida del presupuesto y cada indicador de evaluación conversan entre el informe Word y la planilla Excel.",
+        cards: [
+          { tag: "Territorio", text: "Censo 2024, zonificación PRC, unidades vecinales RSH y catastro DEIS / MINEDUC." },
+          { tag: "Motor económico", text: "Planilla Excel determinística con VAC, CAE, VAN, TIR y precios sociales 2026." },
+          { tag: "Redacción fiel", text: "Capítulos redactados solo con datos verificados, sin inventar encuestas ni cifras." },
+          { tag: "Auditor GORE", text: "Revisión automática de coherencia, UTM diaria y alertas de campos pendientes." },
+          { tag: "Presupuesto", text: "Partidas, GG&U, IVA y UTM vigente cuadrados al peso entre el Word y el Excel." },
+          { tag: "Entregables", text: "Descarga directa en .docx editable y .xlsx con fórmulas listas para revisar." }
+        ]
+      },
+      fril: {
+        eyebrow: "FRIL · Fondo Regional",
+        title: "Obras menores municipales listas para postular",
+        desc: "Estructurado según instructivo regional FRIL para plazas, sedes, veredas, multicanchas y luminarias sin recomendación RS.",
+        cards: [
+          { tag: "Enfoque normativo", text: "Ficha de postulación FRIL con 13 capítulos y requisitos transversales DIPLADER." },
+          { tag: "Evaluación", text: "Costo-eficiencia (VAC / CAE a 10 años, tasa social 5,5%) con dos alternativas." },
+          { tag: "Precios sociales", text: "Factores PCPS del MDSF aplicados automáticamente a obras civiles y equipamiento." },
+          { tag: "Ejemplo real", text: "Multicancha Villa San Miguel IV: $125.489.652 · VAC $85,5 M · CAE $11,3 M." },
+          { tag: "Terreno y DOM", text: "Chequeo de certificado de dominio vigente, CIP y zonificación PRC." },
+          { tag: "Anexos", text: "Modelos de certificados de no doble postulación, asesoría y mantención." }
+        ]
+      },
+      sni: {
+        eyebrow: "FNDR · SNI",
+        title: "Estudios preinversionales orientados a RS",
+        desc: "Formulación completa bajo normativa RIS / NIP del Sistema Nacional de Inversiones para evaluación del MDSF.",
+        cards: [
+          { tag: "Diagnóstico SNI", text: "Población de referencia, afectada y objetivo desagregada por tramo etario." },
+          { tag: "Árbol de problemas", text: "Causas, efectos y optimización de la situación actual con coherencia lógica." },
+          { tag: "Evaluación social", text: "Costo-beneficio (VAN / TIR) o Costo-eficiencia (VAC / CAE) según tipología." },
+          { tag: "Demanda y déficit", text: "Cálculo determinístico en unidades equivalentes (UE) y proyección a horizonte." },
+          { tag: "Fuentes trazables", text: "Tabla de fuentes con institución y año para verificación del analista." },
+          { tag: "Carpeta digital", text: "Checklist de antecedentes mínimos y fichas para ingreso a BIP." }
+        ]
+      },
+      c33: {
+        eyebrow: "Circular 33",
+        title: "Conservación, equipos y vehículos sin fricción",
+        desc: "Diseñado para iniciativas de Circular N° 33 de Hacienda con foco en vida útil, reposición y respaldo técnico.",
+        cards: [
+          { tag: "Tipologías", text: "Conservación de infraestructura, adquisición de vehículos, equipos y estudios del giro." },
+          { tag: "Justificación técnica", text: "Estado de conservación actual, brecha operativa y necesidad de reposición." },
+          { tag: "Cotizaciones", text: "Cuadro comparativo de costos y respaldo de mercado en UTM vigente." },
+          { tag: "Operación", text: "Estimación de costos anuales de mantención y operación municipal." },
+          { tag: "Admisibilidad", text: "Verificación previa de glosas, propiedad y permisos sectoriales." },
+          { tag: "Entregables", text: "Informe técnico .docx y planilla de respaldo lista para ingreso al GORE." }
+        ]
+      },
+      fndr8: {
+        eyebrow: "FNDR 8%",
+        title: "Concursos regionales claros y bien presupuestados",
+        desc: "Para municipios y organizaciones en líneas de cultura, deporte, seguridad, medio ambiente y desarrollo social.",
+        cards: [
+          { tag: "Alineamiento", text: "Vinculación directa con las bases concursables y lineamientos de la ERD." },
+          { tag: "Objetivos", text: "Objetivo general, específicos y actividades medibles para el público objetivo." },
+          { tag: "Presupuesto", text: "Desglose por ítems subvencionables, topes y aportes propios o de terceros." },
+          { tag: "Cronograma", text: "Carta Gantt mensual alineada con el plazo máximo de ejecución del concurso." },
+          { tag: "Territorio", text: "Caracterización socioeconómica comunal y focalización del sector intervenido." },
+          { tag: "Revisión previa", text: "Alerta de documentos faltantes antes de subir la postulación a plataforma." }
+        ]
+      }
+    };
+
+    const trackBtns = document.querySelectorAll('.track-btn');
+    const eyebrowEl = document.getElementById('track-eyebrow');
+    const titleEl = document.getElementById('track-title');
+    const descEl = document.getElementById('track-desc');
+    const cardsEl = document.getElementById('track-cards');
+
+    function setTrack(key) {
+      const data = TRACKS[key];
+      if (!data) return;
+      eyebrowEl.textContent = data.eyebrow;
+      titleEl.textContent = data.title;
+      descEl.textContent = data.desc;
+      cardsEl.innerHTML = data.cards.map(c => `
+        <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-4 transition hover:border-sky-500/40">
+          <span class="font-mono-tech text-[10px] font-medium uppercase tracking-wider text-sky-400">${c.tag}</span>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-300">${c.text}</p>
+        </div>
+      `).join('');
+
+      trackBtns.forEach(btn => {
+        const active = btn.dataset.track === key;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-zinc-950', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('border', !active);
+        btn.classList.toggle('border-slate-800', !active);
+        btn.classList.toggle('bg-slate-900/60', !active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
+    }
+    trackBtns.forEach(btn => btn.addEventListener('click', () => setTrack(btn.dataset.track)));
+    setTrack('general');
+
+    // Mobile menu
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    document.querySelectorAll('.mobile-nav-link').forEach(el => {
+      el.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // Example Modal
+    const exampleModal = document.getElementById('example-modal');
+    const openExample = () => { exampleModal.classList.remove('hidden'); exampleModal.classList.add('flex'); mobileMenu.classList.add('hidden'); };
+    const closeExample = () => { exampleModal.classList.add('hidden'); exampleModal.classList.remove('flex'); };
+    document.getElementById('nav-example-btn').addEventListener('click', openExample);
+    document.getElementById('hero-example-btn').addEventListener('click', openExample);
+    document.getElementById('mobile-example-btn').addEventListener('click', openExample);
+    document.getElementById('close-example-btn').addEventListener('click', closeExample);
+    exampleModal.addEventListener('click', (e) => { if (e.target === exampleModal) closeExample(); });
+
+    const exTabs = document.querySelectorAll('.ex-tab');
+    const exPanels = document.querySelectorAll('.ex-panel');
+    exTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.exTab;
+        exTabs.forEach(t => {
+          const active = t.dataset.exTab === target;
+          t.classList.toggle('border', active);
+          t.classList.toggle('border-b-0', active);
+          t.classList.toggle('border-zinc-200', active);
+          t.classList.toggle('bg-white', active);
+          t.classList.toggle('text-zinc-950', active);
+          t.classList.toggle('text-zinc-500', !active);
+        });
+        exPanels.forEach(p => p.classList.toggle('hidden', p.id !== 'ex-panel-' + target));
+      });
+    });
+
+    // Contact Modal
+    const contactModal = document.getElementById('contact-modal');
+    const contactForm = document.getElementById('contact-form');
+    const contactSuccess = document.getElementById('contact-success');
+    const openContact = () => {
+      contactModal.classList.remove('hidden');
+      contactModal.classList.add('flex');
+      contactSuccess.classList.add('hidden');
+      contactForm.classList.remove('hidden');
+      mobileMenu.classList.add('hidden');
+    };
+    const closeContact = () => { contactModal.classList.add('hidden'); contactModal.classList.remove('flex'); };
+    document.getElementById('open-contact-btn').addEventListener('click', openContact);
+    document.getElementById('mobile-contact-btn').addEventListener('click', openContact);
+    document.getElementById('cta-contact-btn').addEventListener('click', openContact);
+    document.getElementById('close-contact-btn').addEventListener('click', closeContact);
+    contactModal.addEventListener('click', (e) => { if (e.target === contactModal) closeContact(); });
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      contactForm.classList.add('hidden');
+      contactSuccess.classList.remove('hidden');
+      contactForm.reset();
+    });
+  </script>
+</body>
+</html>
