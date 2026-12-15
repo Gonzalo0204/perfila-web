@@ -502,17 +502,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-osm]
   const ub=Array.isArray(K.ubic)&&isFinite(K.ubic[0])&&isFinite(K.ubic[1])?[+K.ubic[1],+K.ubic[0]]:null;
   if(!us.length&&!ub){OSMR={pid:cur,msg:'Primero marca en el mapa las unidades vecinales del área de influencia o el terreno del proyecto: la búsqueda se hace alrededor de ellos.'};pinta();return}
   const cen=ub||[us.reduce((a,u)=>a+u.x[0],0)/us.length,us.reduce((a,u)=>a+u.x[1],0)/us.length];const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
-  const r=+K.osmR||1000;
+  // Se busca al menos a 2 km: achicar el radio filtra al instante sin volver a consultar; agrandarlo más allá vuelve a buscar solo.
+  const r=+K.osmR||1000,rq=Math.max(r,2000);
   t.disabled=true;const t0=t.innerHTML;t.textContent='Buscando en OpenStreetMap (puede tardar hasta un minuto)…';
-  const url=`/api/osm?lat=${cen[1].toFixed(3)}&lon=${cen[0].toFixed(3)}&r=${r}&tema=${tema}&v=2`;let resp,j={};
+  const url=`/api/osm?lat=${cen[1].toFixed(3)}&lon=${cen[0].toFixed(3)}&r=${rq}&tema=${tema}&v=2`;let resp,j={};
   for(let k=0;k<2;k++){if(k)t.textContent='OpenStreetMap está lento, reintentando…';try{resp=await fetch(url);j=await resp.json().catch(()=>({}));if(resp.ok)break}catch(e){resp={ok:false}}}
   t.disabled=false;t.innerHTML=t0;if(!resp.ok){OSMR={pid:cur,msg:j.error||'OpenStreetMap no respondió. Intenta de nuevo en unos minutos.'};pinta();return}
   const U=(D&&D.u)||[],uvDe=(lo,la)=>{const u=U.find(u=>osmPip(lo,la,u.p));return u?String(u.c):''};
-  const vis=new Set();OSMR={pid:cur,tema,r,ub:!!ub,cen:[+cen[0].toFixed(3),+cen[1].toFixed(3)],pt:cen,uvs:U,sel:S,fuv:'',lista:(j.lista||[]).map(x=>Object.assign(x,{d:Math.round(km(cen,[x.lon,x.lat])*1000),uv:uvDe(x.lon,x.lat)})).filter(x=>x.d<=r).filter(x=>{const k=(x.nombre||x.tipo)+'|'+Math.round(x.d/40);if(vis.has(k))return false;vis.add(k);return true}).sort((a,b)=>a.d-b.d).slice(0,60)};pinta();
+  const vis=new Set(),prev=OSMR&&OSMR.pid===cur&&OSMR.all?new Set(OSMR.all.filter(x=>x.sel).map(x=>x.id)):new Set();const all=(j.lista||[]).map(x=>Object.assign(x,{d:Math.round(km(cen,[x.lon,x.lat])*1000),uv:uvDe(x.lon,x.lat),sel:prev.has(x.id)})).filter(x=>x.d<=rq).filter(x=>{const k=(x.nombre||x.tipo)+'|'+Math.round(x.d/40);if(vis.has(k))return false;vis.add(k);return true}).sort((a,b)=>a.d-b.d).slice(0,150);
+  OSMR={pid:cur,tema,r,rq,ub:!!ub,cen:[+cen[0].toFixed(3),+cen[1].toFixed(3)],pt:cen,uvs:U,sel:S,fuv:'',all,lista:all.filter(x=>x.d<=r).slice(0,80)};pinta();
   const d=$('osmpick');if(d)d.scrollIntoView({block:'nearest'})}
  catch(err){t.disabled=false;OSMR={pid:cur,msg:'No se pudo consultar OpenStreetMap: '+(err.message||err)};pinta()}});
 document.addEventListener('change',e=>{const el=e.target;if(!cur)return;
- if(el.id==='osm-r'){const K=projs[cur].claves;K.osmR=+el.value;touch();return}
+ if(el.id==='osm-r'){const K=projs[cur].claves,r=+el.value;K.osmR=r;touch();
+  if(OSMR&&OSMR.pid===cur&&OSMR.all){if(r<=OSMR.rq){OSMR.r=r;OSMR.lista=OSMR.all.filter(x=>x.d<=r).slice(0,80);const d=$('osmpick');if(d){const y=window.scrollY;d.innerHTML=osmPick(projs[cur]);window.scrollTo(0,y)}}else{const b=document.querySelector('[data-osm]');if(b)b.click()}}return}
  if(el.id==='osm-fuv'&&OSMR){OSMR.fuv=el.value;const d=$('osmpick');if(d){const y=window.scrollY;d.innerHTML=osmPick(projs[cur]);window.scrollTo(0,y)}return}
  if(el.dataset&&el.dataset.osmi!==undefined&&OSMR&&OSMR.lista){OSMR.lista[+el.dataset.osmi].sel=el.checked;const d=$('osmpick');if(d){const y=window.scrollY;d.innerHTML=osmPick(projs[cur]);window.scrollTo(0,y)}}});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-evauto]');if(!t||!cur)return;const P=projs[cur],K=P.claves||{};
