@@ -10,10 +10,13 @@ const FILTROS = {
 };
 const SERVIDORES = [
   'https://overpass-api.de/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+  'https://z.overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
+const espera = ms => new Promise(r => setTimeout(r, ms));
 const CACHE = new Map(); // vive mientras la instancia del servidor siga activa
 
 async function consultar(url, q, ms) {
@@ -27,7 +30,9 @@ async function consultar(url, q, ms) {
       signal: ac.signal,
     });
     if (!resp.ok) throw new Error(url + ' ' + resp.status);
-    const j = await resp.json(); // si responde HTML (sobrecarga) falla aquí y no gana
+    const txt = await resp.text();
+    if (txt[0] !== '{') { const e = new Error(url + ' ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(-120)); e.roto = /No such file|osm3s_osm_base/.test(txt); throw e; }
+    const j = JSON.parse(txt);
     if (!Array.isArray(j.elements)) throw new Error(url + ' sin datos');
     if (j.remark && /runtime error|timed out/i.test(j.remark) && !j.elements.length) throw new Error(url + ' ' + j.remark);
     return j;
@@ -50,14 +55,25 @@ export default async function handler(req, res) {
     return;
   }
   const q = `[out:json][timeout:20];${FILTROS[tema]}(around:${r},${lat},${lon});out center tags 150;`;
-  let j = null, errs = [];
-  for (const ms of [14000, 12000]) { // dos rondas: la segunda cubre una sobrecarga pasajera
-    try { j = await Promise.any(SERVIDORES.map(u => consultar(u, q, ms))); break; }
-    catch (e) { errs = (e.errors || [e]).map(x => String(x.message || x)); }
-  }
+  // Cada servidor reintenta con pausas hasta el plazo total; gana el primero que entrega datos.
+  // Un servidor con la base de datos caída ("No such file") se descarta de inmediato.
+  const fin = Date.now() + 45000, errs = [];
+  let listo = false;
+  const intentar = async u => {
+    for (let k = 0; !listo; k++) {
+      const queda = fin - Date.now();
+      if (queda < 3000) break;
+      try { return await consultar(u, q, Math.min(25000, queda)); }
+      catch (e) { errs.push(String(e.message || e)); if (e.roto) break; await espera(Math.min(1500 * (k + 1), 5000)); }
+    }
+    throw new Error(u + ' sin respuesta');
+  };
+  let j = null;
+  try { j = await Promise.any(SERVIDORES.map(intentar)); } catch (e) { /* todos fallaron */ }
+  listo = true;
   if (!j) {
     res.setHeader('Cache-Control', 'no-store');
-    res.status(502).json({ error: 'OpenStreetMap no respondió. Intenta de nuevo en unos minutos.', detalle: errs.slice(0, 4) });
+    res.status(502).json({ error: 'OpenStreetMap no respondió. Intenta de nuevo en unos minutos.', detalle: errs.slice(-6) });
     return;
   }
   const lista = j.elements.map(e => {

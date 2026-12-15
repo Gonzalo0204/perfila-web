@@ -474,7 +474,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-osm]
   if(!us.length&&!ub){OSMR={pid:cur,msg:'Primero marca en el mapa las unidades vecinales del área de influencia o el terreno del proyecto: la búsqueda se hace alrededor de ellos.'};pinta();return}
   const cen=ub||[us.reduce((a,u)=>a+u.x[0],0)/us.length,us.reduce((a,u)=>a+u.x[1],0)/us.length];const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,h=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
   const ext=us.length?Math.max(...us.map(u=>km(cen,u.x))):0.7;const r=Math.round(Math.min(3000,Math.max(1000,ext*1000+800))/100)*100;
-  t.disabled=true;const t0=t.innerHTML;t.textContent='Buscando en OpenStreetMap…';
+  t.disabled=true;const t0=t.innerHTML;t.textContent='Buscando en OpenStreetMap (puede tardar hasta un minuto)…';
   const url=`/api/osm?lat=${cen[1].toFixed(3)}&lon=${cen[0].toFixed(3)}&r=${r}&tema=${tema}`;let resp,j={};
   for(let k=0;k<2;k++){if(k)t.textContent='OpenStreetMap está lento, reintentando…';try{resp=await fetch(url);j=await resp.json().catch(()=>({}));if(resp.ok)break}catch(e){resp={ok:false}}}
   t.disabled=false;t.innerHTML=t0;if(!resp.ok){OSMR={pid:cur,msg:j.error||'OpenStreetMap no respondió. Intenta de nuevo en unos minutos.'};pinta();return}
