@@ -81,7 +81,7 @@ const ACC={
  probFalta:()=>'Reescribe el problema como una situación negativa que vive la población, no como "falta de" la obra.',
  zona:()=>'Marca en el mapa del paso 1 las unidades vecinales donde vive la población que usará la obra.',
  benefJust:()=>'Pulsa "Auditar y corregir": el redactor escribirá el fundamento del área de influencia con los datos del mapa.',
- altJust:()=>'Pulsa "Auditar y corregir": el redactor justificará la alternativa elegida con VAC, CAE, mantención y vida útil.',
+ altJust:()=>'Falta justificar la alternativa elegida. Escríbela en el paso Presupuesto, bajo "Dos alternativas técnicas" (botón "Escribir con las cifras calculadas", sin IA), o pulsa "Auditar y corregir" para que la redacte el agente.',
  mantIgual:x=>'Indica una mantención anual distinta para la alternativa 2 en el paso de presupuesto: son tecnologías distintas. '+(x.det||''),
  evid:()=>'Agrega evidencia de terreno en el paso de diagnóstico: un catastro con el estado de los recintos, una encuesta o conteos de uso.',
  benefUsuarios:()=>'Ajusta la población objetivo a los usuarios reales de la obra, no a toda la comuna.',
@@ -394,9 +394,8 @@ try{arreglosRapidos(P,eng,o.onEdit)}catch(e){}
  pasos.push({agente:'Redactor',estado:sample?'ok':'aviso',items:sample?(red.length?(()=>{const ok=red.filter(r=>!r.error),co=ok.filter(r=>r.coh!==undefined),rd=ok.filter(r=>r.coh===undefined);return rd.map(r=>`Redactó "${r.titulo}" (${r.palabras} palabras).`).concat(co.length?[`Revisión del informe completo: ${co.length} ajuste${co.length>1?'s':''} (repeticiones o cifras fuera de su sección) en ${[...new Set(co.map(r=>r.titulo.replace(/^Coherencia: /,'')))].join(', ')}; ahora remiten a la sección que corresponde.`]:[]).concat(red.filter(r=>r.error).map(r=>`No pudo redactar ${r.campo}.`))})():['Los textos ya estaban redactados; sin cambios.']):['Necesita permiso para usar Claude.'],red});
  // 4b. Si el fundamento de alternativas no trae las cifras, se completa con el cálculo (sin IA)
  try{const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(P.v&&V3&&V3.esVia(P)&&V3.evalAlts&&!usr(P,'v.altJust')){const E=V3.evalAlts(P),aj=String(P.v.altJust||'');
-  if(E&&E.alts&&E.alts.length>1&&!(/CAE/.test(aj)&&/mantenci/i.test(aj)&&/vida/i.test(aj))){const a=E.alts,b=a[E.best],z=a[1-E.best],$=x=>'$'+fmt(x);
-   const par=`La alternativa ${E.best+1} (${b.nombre.charAt(0).toLowerCase()+b.nombre.slice(1)}) requiere una inversión de ${$(b.inv)}, una mantención anual de ${$(b.mant)} y tiene una vida útil de ${b.vida} años; la alternativa ${2-E.best} (${z.nombre.charAt(0).toLowerCase()+z.nombre.slice(1)}) requiere ${$(z.inv)}, una mantención anual de ${$(z.mant)} y una vida útil de ${z.vida} años. Evaluadas a precios sociales en un horizonte de ${E.H} años con la tasa social de descuento de ${String(E.r*100).replace('.',',')}%, la alternativa ${E.best+1} obtiene un VAC de ${$(b.vac)} y un CAE de ${$(b.cae)}, frente a un VAC de ${$(z.vac)} y un CAE de ${$(z.cae)} de la alternativa ${2-E.best}. Se selecciona la alternativa ${E.best+1} por presentar el menor costo anual equivalente, considerando su inversión, su mantención y su vida útil.`;
-   P.v.altJust=aj.trim()?aj.trim()+'\n\n'+par:par;o.onEdit&&o.onEdit('v.altJust')}}}catch(e){}
+  if(E&&E.alts&&E.alts.length>1&&!(/CAE/.test(aj)&&/mantenci/i.test(aj)&&/vida/i.test(aj))){
+   const par=altJustCalc(P);if(par){P.v.altJust=aj.trim()?aj.trim()+'\n\n'+par:par;o.onEdit&&o.onEdit('v.altJust')}}}}catch(e){}
  // 5. Auditor + correcciones
  const cic=await ciclo(sample,P,eng,{rondas:2,ficha:o.ficha,onStep:m=>step('Auditor: '+m),onEdit:o.onEdit});
  const pend=cic.despues.items.filter(x=>x.ok===false);
@@ -405,6 +404,7 @@ try{arreglosRapidos(P,eng,o.onEdit)}catch(e){}
  const rep={fecha:new Date().toISOString(),seg:Math.round((Date.now()-t0)/1000),conIA:!!sample,antes:antes.score,despues:cic.despues.score,errores:cic.despues.errores,pasos,pendientes:pend.filter(x=>x.quien==='usuario'||!sample).map(x=>({t:x.t,det:x.det,accion:x.accion,nivel:x.nivel,id:x.id})),auditoria:cic};
  return rep}
 
-const API={arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
+function altJustCalc(P){try{const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(!P.v||!V3||!V3.evalAlts)return '';const E=V3.evalAlts(P);if(!E||!E.alts||E.alts.length<2)return '';const a=E.alts,b=a[E.best],z=a[1-E.best],$=x=>'$'+fmt(x);return `La alternativa ${E.best+1} (${b.nombre.charAt(0).toLowerCase()+b.nombre.slice(1)}) requiere una inversión de ${$(b.inv)}, una mantención anual de ${$(b.mant)} y tiene una vida útil de ${b.vida} años; la alternativa ${2-E.best} (${z.nombre.charAt(0).toLowerCase()+z.nombre.slice(1)}) requiere ${$(z.inv)}, una mantención anual de ${$(z.mant)} y una vida útil de ${z.vida} años. Evaluadas a precios sociales en un horizonte de ${E.H} años con la tasa social de descuento de ${String(E.r*100).replace('.',',')}%, la alternativa ${E.best+1} obtiene un VAC de ${$(b.vac)} y un CAE de ${$(b.cae)}, frente a un VAC de ${$(z.vac)} y un CAE de ${$(z.cae)} de la alternativa ${2-E.best}. Se selecciona la alternativa ${E.best+1} por presentar el menor costo anual equivalente, considerando su inversión, su mantención y su vida útil.`}catch(e){return ''}}
+const API={altJustCalc,arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaAg=API;
 })(typeof window!=='undefined'?window:globalThis);
