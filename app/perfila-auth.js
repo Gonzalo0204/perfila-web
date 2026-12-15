@@ -89,7 +89,7 @@
 #pauth .plinks{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 #pauth .plinks a{color:#2563eb;text-decoration:none;cursor:pointer}#pauth .plinks a:hover{text-decoration:underline}
 #pauth .pmsg{font-size:14px;border-radius:10px;padding:10px 12px}#pauth .pmsg.err{background:#fef2f2;color:#b91c1c}#pauth .pmsg.ok{background:#f0fdf4;color:#15803d}
-#pauth .logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+#pauth .logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:inherit;text-decoration:none;width:max-content}
 @media (max-width:820px){#pauth{grid-template-columns:1fr;overflow:auto}#pauth .pa1{padding:28px;border-radius:0}#pauth .pa1 .big{display:none}}`;
   const LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2563eb"/><path d="M10 24V8h7a5 5 0 0 1 0 10h-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 22l2.5 2.5L25 19" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -115,7 +115,7 @@
     const links = modo === 'entrar'
       ? '<a data-pm="registro">Crear cuenta</a><a data-pm="olvido">Olvidé mi contraseña</a>'
       : modo === 'nueva' ? '' : '<a data-pm="entrar">Ya tengo cuenta</a>';
-    el.innerHTML = `<div class="pa1"><div class="logo">${LOGO}<span>Perfila</span></div>
+    el.innerHTML = `<div class="pa1"><a class="logo" href="/" title="Ir a la página principal de Perfila">${LOGO}<span>Perfila</span></a>
 <div class="big"><h1>Formula y fundamenta<br><span class="hl">tu proyecto de inversión pública</span></h1><p>Respondes las preguntas clave y Perfila redacta el preinversional, calcula VAC y CAE con precios sociales y revisa el estudio como lo haría el analista del Gobierno Regional.</p></div>
 <p style="font-size:13px;color:#94a3b8;margin:0">FNDR · FRIL · Circular 33 · FNDR 8% · Sistema Nacional de Inversiones</p></div>
 <div class="pa2"><form id="pa-f" novalidate><div><h2>${tit}</h2><p class="sub">${sub}</p></div>
