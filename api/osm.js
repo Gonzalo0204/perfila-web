@@ -54,7 +54,8 @@ export default async function handler(req, res) {
     res.status(200).json(hit.d);
     return;
   }
-  const q = `[out:json][timeout:20];${FILTROS[tema]}(around:${r},${lat},${lon});out center tags 150;`;
+  // Segunda parte: calles con nombre del entorno, para ubicar los recintos sin nombre ("cerca de calle X").
+  const q = `[out:json][timeout:25];${FILTROS[tema]}(around:${r},${lat},${lon});out center tags 200;way[highway~"^(primary|secondary|tertiary|residential|living_street|unclassified|pedestrian)$"][name](around:${r + 150},${lat},${lon});out tags geom;`;
   // Cada servidor reintenta con pausas hasta el plazo total; gana el primero que entrega datos.
   // Un servidor con la base de datos caída ("No such file") se descarta de inmediato.
   const fin = Date.now() + 45000, errs = [];
@@ -76,12 +77,25 @@ export default async function handler(req, res) {
     res.status(502).json({ error: 'OpenStreetMap no respondió. Intenta de nuevo en unos minutos.', detalle: errs.slice(-6) });
     return;
   }
-  const lista = j.elements.map(e => {
+  // Calle más cercana: distancia punto-segmento en un plano local (suficiente a escala de barrio).
+  const kx = Math.cos(lat * Math.PI / 180) * 111320, ky = 110540;
+  const calles = j.elements.filter(e => e.type === 'way' && e.tags && e.tags.highway && e.geometry).map(e => ({ n: e.tags.name, g: e.geometry.map(p => [p.lon * kx, p.lat * ky]) }));
+  const calleDe = (la, lo) => {
+    const x = lo * kx, y = la * ky; let mejor = null, dm = 1e9;
+    for (const c of calles) for (let i = 1; i < c.g.length; i++) {
+      const [x1, y1] = c.g[i - 1], [x2, y2] = c.g[i], dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / L)) : 0, d = Math.hypot(x - x1 - t * dx, y - y1 - t * dy);
+      if (d < dm) { dm = d; mejor = c.n; }
+    }
+    return dm < 250 ? mejor : '';
+  };
+  const lista = j.elements.filter(e => !(e.tags && e.tags.highway)).map(e => {
     const g = e.center || e, tg = e.tags || {};
     return {
       id: e.type + '/' + e.id, lat: g.lat, lon: g.lon,
       nombre: tg.name || '', tipo: tg.leisure || tg.amenity || '', deporte: tg.sport || '',
       superficie: tg.surface || '', acceso: tg.access || '', iluminado: tg.lit || '',
+      calle: isFinite(g.lat) ? calleDe(g.lat, g.lon) : '',
     };
   }).filter(x => isFinite(x.lat) && isFinite(x.lon));
   const d = { fuente: 'OpenStreetMap', lista };
