@@ -445,12 +445,13 @@ const OSM_S={basketball:'básquetbol',soccer:'fútbol',multi:'multideporte',tenn
 const OSM_SUP={concrete:'hormigón',asphalt:'asfalto',artificial_turf:'pasto sintético',grass:'pasto',dirt:'tierra',ground:'tierra',gravel:'maicillo o ripio',sand:'arena',paving_stones:'adoquín',tartan:'tartán',wood:'madera',clay:'arcilla'};
 let OSMR=null;
 const osmTipo=x=>{const t=OSM_N[x.tipo]||x.tipo,sp=String(x.deporte||'').split(';').map(z=>OSM_S[z]||z).filter(Boolean);return x.tipo==='pitch'&&sp.length?(sp.includes('multideporte')||sp.length>1?'Multicancha':'Cancha de '+sp[0]):t};
-// Base propia de recintos por comuna (osm/<CUT>.json, armada desde OpenStreetMap vía Overture Maps): búsqueda instantánea.
+// Base propia de recintos por comuna (osm/r<región>.json con los datos por CUT, armada desde OpenStreetMap vía Overture Maps): búsqueda instantánea.
 const OSMB={};let OSMI=null;
 async function osmBase(cen,rq,tema){if(!OSMI)OSMI=fetch('osm/indice.json').then(r=>{if(!r.ok)throw new Error('sin base');return r.json()}).catch(e=>{OSMI=null;throw e});const I=await OSMI;
  const dy=rq/110540,dx=rq/(Math.cos(cen[1]*Math.PI/180)*111320),cs=Object.keys(I.b).filter(c=>{const b=I.b[c];return b[0]<=cen[0]+dx&&b[2]>=cen[0]-dx&&b[1]<=cen[1]+dy&&b[3]>=cen[1]-dy});
- const F=await Promise.all(cs.map(c=>OSMB[c]||(OSMB[c]=fetch('osm/'+c+'.json').then(r=>r.ok?r.json():{d:[]}).catch(()=>{delete OSMB[c];return{d:[]}}))));
- return {v:I.v,lista:F.flatMap(f=>f.d||[]).filter(x=>x[2]===tema).map(x=>({lat:x[0],lon:x[1],nombre:x[3],tipo:x[4],deporte:x[5],superficie:x[6],acceso:x[7],iluminado:x[8],calle:x[9],id:x[10]||(x[0]+','+x[1]),fuente:x[11]}))}}
+ const rs=[...new Set(cs.map(c=>c.slice(0,-3)))],F=await Promise.all(rs.map(g=>OSMB[g]||(OSMB[g]=fetch('osm/r'+g+'.json').then(r=>r.ok?r.json():{d:{}}).catch(()=>{delete OSMB[g];return{d:{}}}))));
+ const D={};F.forEach(f=>Object.assign(D,f.d||{}));
+ return {v:I.v,lista:cs.flatMap(c=>D[c]||[]).filter(x=>x[2]===tema).map(x=>({lat:x[0],lon:x[1],nombre:x[3],tipo:x[4],deporte:x[5],superficie:x[6],acceso:x[7],iluminado:x[8],calle:x[9],id:x[10]||(x[0]+','+x[1]),fuente:x[11]}))}}
 const osmObs=x=>[x.fuente==='ov'?'Overture Maps':'OpenStreetMap',x.superficie?'superficie de '+(OSM_SUP[x.superficie]||x.superficie):'',x.iluminado==='yes'?'iluminada':x.iluminado==='no'?'sin iluminación':'',/private|no|customers/.test(x.acceso)?'acceso restringido':''].filter(Boolean).join('; ');
 const osmPip=(x,y,rings)=>{let ins=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins};
 const osmNom=x=>x.nombre||(osmTipo(x)+(x.calle?' en '+x.calle:x.uv?' en la UV '+x.uv:' sin nombre'));

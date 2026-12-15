@@ -80,3 +80,8 @@ for c,L in por.items():
     ind[c]=len(L)
 print('comunas',len(por),'items',tot)
 json.dump(ind,open('/tmp/ov/out/indice.json','w'),separators=(',',':'))
+# Agrupa por región (prefijo del CUT) para no superar el límite de archivos del artifact
+R=collections.defaultdict(dict)
+for c,L in por.items(): R[c[:-3]][c]=L
+for r,d in R.items():
+    json.dump({'v':'2026-11-18','fuente':'OpenStreetMap (vía Overture Maps)','campos':['lat','lon','tema','nombre','tipo','deporte','superficie','acceso','iluminado','calle','osm','fuente'],'d':d},open(f'/tmp/ov/out/r{r}.json','w'),ensure_ascii=False,separators=(',',':'))

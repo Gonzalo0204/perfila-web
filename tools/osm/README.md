@@ -1,6 +1,6 @@
 # Base de recintos por comuna (app/osm/)
 
-Catastro instantáneo: `app/osm/<CUT>.json` trae los recintos de OpenStreetMap (vía la copia de Overture Maps en S3, sin credenciales) y, para sedes, bibliotecas y centros culturales, lugares de Overture Maps con confianza ≥ 0,6. `app/osm/indice.json` tiene el rectángulo de cada comuna para cargar también las vecinas.
+Catastro instantáneo: `app/osm/r<región>.json` trae, por CUT, los recintos de OpenStreetMap (vía la copia de Overture Maps en S3, sin credenciales) y, para sedes, bibliotecas y centros culturales, lugares de Overture Maps con confianza ≥ 0,6. `app/osm/indice.json` tiene el rectángulo de cada comuna para cargar también las vecinas. Va por región porque el artifact admite máximo 512 archivos.
 
 Actualizar (una o dos veces al año, con la versión nueva de Overture en `scan.py`):
 
