@@ -113,7 +113,7 @@ function equipSeccion(E,S){const {H2,P_,T:TB,CAP}=E,e=S.equip,out=[];if(!e)retur
  return out}
 
 /* Evidencia de terreno ingresada por el formulador: catastro, encuesta y conteos. */
-function evSeccion(E,S){const {H2,P_,T:TB,CAP,PEND}=E,ev=S.ev||{},out=[];const ok=r=>Array.isArray(r)&&r.some(x=>String(x||'').trim());
+function evSeccion(E,S){const {H2,P_,T:TB,CAP,PEND,FIG}=E,ev=S.ev||{},out=[];const ok=r=>Array.isArray(r)&&r.some(x=>String(x||'').trim());
  const autoSal=r=>/Verificar estado en terreno|registro DEIS/.test(r[4]||'')&&!/educ/i.test(r[1]||'');
  const cat=(ev.cat||[]).filter(ok).filter(r=>!(S.tema&&!/salud/.test(S.tema)&&autoSal(r))),enc=(ev.enc||[]).filter(ok),con=(ev.conteo||[]).filter(ok);
  out.push(H2('Evidencia levantada en terreno'));
@@ -124,7 +124,9 @@ function evSeccion(E,S){const {H2,P_,T:TB,CAP,PEND}=E,ev=S.ev||{},out=[];const o
   const fu=[cat.some(r=>/DEIS/.test(r[4]||''))?'el Ministerio de Salud (DEIS)':'',cat.some(r=>/MINEDUC/.test(r[4]||''))?'el Ministerio de Educación':'',cat.some(r=>/OpenStreetMap/.test(r[4]||''))?'OpenStreetMap':''].filter(Boolean),fuT=fu.length>1?fu.slice(0,-1).join(', ')+' y '+fu[fu.length-1]:fu[0]||'';
   if(sinVer)out.push(P_(`A partir de ${fuT?'los registros de '+fuT:'los registros disponibles'} se ${cat.length===1?'identificó 1 recinto':'identificaron '+cat.length+' recintos'} en el entorno del proyecto, que se ${cat.length===1?'detalla':'detallan'} en la tabla siguiente con su distancia al emplazamiento. Su estado y su uso efectivo se registrarán en la visita a terreno.`));else
   out.push(P_(`El catastro realizado en terreno${ev.catFecha?' ('+ev.catFecha+')':''} identificó ${cat.length} recinto${cat.length===1?'':'s'} o elemento${cat.length===1?'':'s'} de equipamiento en el entorno del proyecto${malo||reg?`, de los cuales ${malo} se encuentra${malo===1?'':'n'} en mal estado y ${reg} en estado regular`:''}. Este levantamiento permite dimensionar la oferta existente y su condición, que limita el uso por parte de la población.`));
-  out.push(TB(['Equipamiento o recinto','Tipo','Estado','Distancia (m)','Observación'],cat.map(r=>[r[0]||'',r[1]||'',r[2]||'Sin visita',r[3]!==''&&r[3]!=null?nf(r[3]):'',r[4]||'']),[2600,1500,1100,1300,2338],{num:false}));
+  // Recintos con coordenadas: van al mapa del catastro con el mismo número que en la tabla.
+  let nG=0;const conG=cat.some(r=>Array.isArray(r[5]));const fg=conG&&FIG?FIG('catastro'):[];if(fg&&fg.length){out.push(P_('La figura siguiente ubica los recintos catastrados respecto del emplazamiento del proyecto; la numeración coincide con la tabla.'));out.push(...fg)}
+  out.push(TB(['Equipamiento o recinto','Tipo','Estado','Distancia (m)','Observación'],cat.map(r=>[(fg&&fg.length&&Array.isArray(r[5])?(++nG)+'. ':'')+(r[0]||''),r[1]||'',r[2]||'Sin visita',r[3]!==''&&r[3]!=null?nf(r[3]):'',r[4]||'']),[2600,1500,1100,1300,2338],{num:false}));
   out.push(CAP('Catastro de equipamiento del sector',sinVer?[cat.some(r=>/MINEDUC/.test(r[4]||''))?'MINEDUC':'',cat.some(r=>/DEIS/.test(r[4]||''))?'DEIS':'',cat.some(r=>/OpenStreetMap/.test(r[4]||''))?'OpenStreetMap (colaboradores de OSM)':''].filter(Boolean).join(', ')+(cat.some(r=>/MINEDUC|DEIS/.test(r[4]||''))?', registros oficiales (2026)':'')+', y elaboración propia':'Levantamiento en terreno'+(ev.catFecha?', '+ev.catFecha:'')))}
  if(enc.length){out.push(P_(`Para conocer la percepción de la comunidad se aplicó una encuesta${ev.encN?' a '+nf(ev.encN)+' '+(ev.encU||'personas'):''} del área de influencia${ev.encFecha?' ('+ev.encFecha+')':''}. Los principales resultados se resumen en la tabla siguiente y respaldan la existencia del problema desde la experiencia de quienes lo viven.`));
   out.push(TB(['Pregunta o afirmación','Resultado'],enc.map(r=>[r[0]||'',(r[1]!==''&&r[1]!=null?nf(r[1])+(String(r[1]).includes('%')?'':'%'):'')]),[6838,2000],{num:false}));
