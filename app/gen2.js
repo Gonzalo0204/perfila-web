@@ -1,0 +1,374 @@
+/* Perfila · formulación genérica para cualquier tipología SNI (todas menos el SAR, que tiene generador propio).
+   Usa el catálogo catalogo_sni.json (RIS 2026 y metodologías sectoriales) y la Metodología General 2025.
+   Funciona en el navegador (window.PerfilaG2) y en Node (module.exports). */
+(function(root){
+let CAT=null;
+const setCat=c=>{CAT=c};
+const tipo=id=>CAT&&CAT.tipologias&&CAT.tipologias[id]||null;
+const esGen=P=>!!(P&&P.tipologia&&P.tipologia!=='sar'&&P.g);
+const TSD=0.055;
+// ---------- Precios sociales: estructura de la planilla de conversión del MDSF (PCPS) ----------
+// Cada partida se lleva a valor sin IVA, se separa en materiales y mano de obra, los materiales en nacionales e importados
+// y los nacionales en transables y no transables. Transables e importados se corrigen por el factor de tipo de cambio sobre (1 + arancel);
+// la mano de obra se separa en no calificada, semicalificada y calificada (índice de categoría) y se multiplica por sus factores.
+const PCPS={anio:2026,iva:0.19,ftc:1,arancel:0.0071,mo:{nc:0.91,sc:0.95,c:0.97},
+ cat:{2:[25,25,50],11:[30,50,20],13:[20,30,50],15:[10,10,80]},
+ est:{obra:{nom:'Obras civiles',mat:0.65,nac:0.60,tr:0.70,cat:2},eqm:{nom:'Equipamiento',mat:0.85,nac:0.80,tr:0.90,cat:15},eq:{nom:'Equipos',mat:0.90,nac:0.05,tr:0.95,cat:15}}};
+function pcpsDet(k,monto){const E=PCPS.est[k];monto=monto||1;const sin=monto/(1+PCPS.iva),cr=PCPS.ftc/(1+PCPS.arancel);
+ if(!E)return {k,sin,soc:sin,f:sin/monto,filas:[]};
+ const mat=sin*E.mat,mo=sin-mat,nac=mat*E.nac,imp=mat-nac,tr=nac*E.tr,nt=nac-tr,[pnc,psc,pc]=PCPS.cat[E.cat];
+ const filas=[['Materiales nacionales transables',tr,cr],['Materiales nacionales no transables',nt,1],['Materiales importados',imp,cr],
+  ['Mano de obra no calificada',mo*pnc/100,PCPS.mo.nc],['Mano de obra semicalificada',mo*psc/100,PCPS.mo.sc],['Mano de obra calificada',mo*pc/100,PCPS.mo.c]].filter(r=>r[1]>0);
+ const soc=filas.reduce((a,r)=>a+r[1]*r[2],0);return {k,nom:E.nom,sin,soc,f:soc/monto,filas,E}}
+const FSOC={obra:pcpsDet('obra').f,eqm:pcpsDet('eqm').f,eq:pcpsDet('eq').f,otros:1/1.19};
+const VIDA={obra:30,eqm:15,eq:10};
+const ETAPAS=[['perfil','Perfil'],['prefactibilidad','Prefactibilidad / factibilidad'],['diseno','Diseño'],['ejecucion','Ejecución']];
+const etapaNom=e=>(ETAPAS.find(x=>x[0]===e)||[e,e])[1];
+const num=v=>{const x=typeof v==='string'?parseFloat(v.replace(/\./g,'').replace(',','.')):v;return isFinite(x)?x:0};
+const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+const fmt=n=>(n===null||n===undefined||isNaN(n))?'–':Math.round(n).toLocaleString('de-DE');
+const fmt1=n=>(Math.round(n*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmt2=n=>String(Math.round(n*100)/100).replace('.',',');
+const pct=(n,d=1)=>(n*100).toFixed(d).replace('.',',')+'%';
+const frc=(r,n)=>r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+// Valor residual MDSF: CAE del activo en su vida útil, actualizado por los años de vida que quedan al final del horizonte.
+const vrAnios=(vu,H)=>vu>H?vu-H:(H%vu===0?0:vu-H%vu);
+const vrMDSF=(v,vu,H,r)=>{const n=vrAnios(vu,H);if(!n||!v)return 0;const c=v*frc(r,vu);return c*(1-Math.pow(1+r,-n))/r};
+const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
+
+function altVacia(n){return {nombre:n,desc:'',obra:0,eqm:0,eq:0,otros:0,ter:0,pers:0,bys:0,mant:0,ben:0}}
+function nuevoG(tid){const T=tipo(tid)||{};return {tip:tid,etapa:(T.etapas&&T.etapas.includes('ejecucion'))?'ejecucion':(T.etapas&&T.etapas[0])||'ejecucion',
+ enfoque:T.enfoque==='CB'?'CB':'CE',lugar:'',pobRef:0,pobObj:0,base:new Date().getFullYear(),crec:0.6,coef:T.coef||1,ofertaActual:0,ofertaDesc:'',demandaDesc:'',
+ situacionBase:'',terreno:'',alts:[altVacia('Alternativa 1'),altVacia('Alternativa 2')],ris:{},finOp:'',gestion:'',invEstimada:0,opEstimada:0,problemas:['deficit','deterioro'],generado:false}}
+
+// ---------- cálculo ----------
+function calc(P){
+ const g=P.g,T=tipo(g.tip)||{},H=num(T.horizonte)||20,r=TSD,cb=g.enfoque==='CB';
+ const pob=num(g.pobObj),cr=num(g.crec)/100,coef=num(g.coef)||1,b0=num(g.base)||2026;
+ const proy=[];for(let t=0;t<=H;t++){const p=pob*Math.pow(1+cr,t);proy.push([b0+t,p,p*coef])}
+ const dem1=proy[1]?proy[1][2]:0,demAvg=proy.slice(1).reduce((a,x)=>a+x[2],0)/H||0;
+ const of=num(g.ofertaActual),def1=dem1-of;
+ const alts=g.alts.map(a=>{
+  const inv={obra:num(a.obra),eqm:num(a.eqm),eq:num(a.eq),otros:num(a.otros),ter:num(a.ter)};
+  const invM=inv.obra+inv.eqm+inv.eq+inv.otros+inv.ter;
+  const invS=inv.obra*FSOC.obra+inv.eqm*FSOC.eqm+inv.eq*FSOC.eq+inv.otros*FSOC.otros+inv.ter;
+  const coS=num(a.pers)*0.97+num(a.bys)/1.19+num(a.mant)/1.19;   // PCPS 2026: MO calificada ×0,97; bienes y servicios sin IVA
+  const coM=num(a.pers)+num(a.bys)+num(a.mant);
+  // reinversiones y valor residual (método MDSF: valor presente de las anualidades que restan de la vida útil)
+  const reinv=Array(H+1).fill(0);let vr=inv.ter;
+  [['obra',inv.obra*FSOC.obra],['eqm',inv.eqm*FSOC.eqm],['eq',inv.eq*FSOC.eq]].forEach(([k,v])=>{const vu=VIDA[k];if(!v)return;for(let t=vu;t<H;t+=vu)reinv[t]+=v;vr+=vrMDSF(v,vu,H,r)});
+  const flujo=[];let vac=invS,van=-invS;
+  for(let t=1;t<=H;t++){const ben=cb?num(a.ben)*(dem1?proy[t][2]/dem1:1):0;const c=coS+reinv[t];const vrT=t===H?vr:0;const d=Math.pow(1+r,t);
+   vac+=(c-vrT)/d;van+=(ben-c+vrT)/d;flujo.push([proy[t][0],ben,c,vrT,ben-c+vrT,1/d])}
+  const cae=vac*frc(r,H),ind=demAvg?cae/demAvg:0;
+  // sensibilidad: mi multiplica inversión (y reinversiones/valor residual), mc costos de operación, md demanda y beneficios
+  const ev=(mi,mc,md)=>{let vc=invS*mi,vn=-invS*mi;for(let t=1;t<=H;t++){const ben=cb?num(a.ben)*md*(dem1?proy[t][2]/dem1:1):0;const c=coS*mc+reinv[t]*mi;const vrT=t===H?vr*mi:0;const d=Math.pow(1+r,t);vc+=(c-vrT)/d;vn+=(ben-c+vrT)/d}
+   const ce=vc*frc(r,H);return {vac:vc,cae:ce,ind:demAvg?ce/(demAvg*md):0,van:vn}};
+  let tir=null;if(cb&&van>-invS){const f=x=>{let s=-invS;for(let t=1;t<=H;t++){const fl=flujo[t-1];s+=fl[4]/Math.pow(1+x,t)}return s};let lo=-0.9,hi=1.5;if(f(lo)*f(hi)<0){for(let k=0;k<80;k++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m}tir=(lo+hi)/2}}
+  return {inv,invM,invS,coS,coM,vac,cae,ind,van,tir,flujo,vr,reinv,ev}});
+ const ok=alts.map((a,i)=>a.invM>0?i:-1).filter(i=>i>=0);
+ let best=ok.length?ok[0]:0;ok.forEach(i=>{if(cb?alts[i].van>alts[best].van:alts[i].ind<alts[best].ind)best=i});
+ return {T,H,r,cb,proy,dem1,demAvg,of,def1,alts,best,frc:frc(r,H)};
+}
+
+// ---------- observaciones ----------
+function observaciones(P,C){
+ const g=P.g,M=P.meta,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
+ if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
+ if(!M.comuna)add(0,'error','Falta la comuna.');
+ if(!M.institucion)add(0,'error','Falta la institución que postula.');
+ if(!M.idi)add(0,'aviso','La iniciativa aún no tiene código IDI (BIP).');
+ if(!String(P.textos.politica||'').trim())add(1,'aviso','Falta la política sectorial.');
+ if(!String(P.objetivos.general||'').trim())add(2,'error','Falta el objetivo general.');
+ if(!String(P.problema.central||'').trim())add(4,'error','Falta el problema central.');
+ if(lines(P.problema.causas).length<2)add(4,'aviso','El árbol de problemas debería tener al menos dos causas.');
+ if(!num(g.pobObj))add(5,'error','Falta la población objetivo.');
+ if(!num(g.ofertaActual)&&!String(g.ofertaDesc||'').trim())add(6,'aviso','Describe la oferta actual (aunque sea cero) para justificar el déficit.');
+ if(C.dem1&&C.def1<=0)add(6,'aviso','La demanda no supera la oferta actual: revisa el déficit, porque sin brecha el proyecto no se justifica.');
+ g.alts.forEach((a,i)=>{if(!C.alts[i].invM)add(7,'error',`Falta la inversión de ${a.nombre||'la alternativa '+(i+1)}.`);if(!C.alts[i].coM)add(7,'aviso',`Faltan los costos de operación y mantención de ${a.nombre||'la alternativa '+(i+1)}.`);if(C.cb&&!num(a.ben))add(7,'error',`Faltan los beneficios anuales de ${a.nombre||'la alternativa '+(i+1)} (enfoque costo-beneficio).`)});
+ if(g.alts.length<2)add(7,'aviso','La metodología exige comparar al menos dos alternativas de solución.');
+ if(!String(g.situacionBase||'').trim())add(7,'aviso','Falta la situación base optimizada.');
+ if(C.cb&&C.alts[C.best]&&C.alts[C.best].invM&&C.alts[C.best].van<0)add(8,'aviso','El VAN social de la mejor alternativa es negativo: el proyecto no sería recomendable con estos datos.');
+ if(!(P.gantt||[]).length)add(9,'aviso','Falta la carta Gantt.');
+ if(!String(g.finOp||'').trim())add(10,'aviso','Falta indicar quién financia la operación y mantención (compromiso firmado).');
+ const R=risItems(P),pend=R.filter(x=>(g.ris[x.k]||'pend')==='pend').length;
+ if(R.length&&pend)add(11,'aviso',`Quedan ${pend} antecedentes RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
+ return O;
+}
+function risItems(P){const g=P.g,T=tipo(g.tip);if(!T||!CAT)return [];const out=[];
+ T.ris.forEach(f=>{const R=CAT.ris[f];if(!R)return;R.etapas.forEach((e,ei)=>{if(e.etapa!==g.etapa)return;e.items.forEach((it,ii)=>out.push({k:f+'|'+ei+'|'+ii,req:it.req,obs:it.obs,doc:f}))})});return out}
+
+// ---------- redacción automática ----------
+const PROB={
+ deficit:{t:'La oferta actual no alcanza a cubrir la demanda',c:'Capacidad instalada insuficiente para la demanda actual y proyectada',e:'Población sin acceso oportuno al servicio o que debe desplazarse a otras comunas'},
+ deterioro:{t:'La infraestructura existente está deteriorada u obsoleta',c:'Infraestructura deteriorada, con vida útil cumplida o con daños',e:'Mayores costos de mantención y riesgo para usuarios y funcionarios'},
+ inexistencia:{t:'No existe el servicio en el territorio',c:'Inexistencia de infraestructura para prestar el servicio en el área de influencia',e:'La población no accede al servicio o lo hace con altos costos de traslado'},
+ norma:{t:'No cumple la normativa vigente',c:'Recintos que no cumplen la normativa técnica, sanitaria o de accesibilidad universal vigente',e:'Imposibilidad de obtener o mantener autorizaciones y permisos de funcionamiento'},
+ acceso:{t:'Hay barreras de acceso o distancia',c:'Distancias y tiempos de traslado elevados hacia la oferta existente',e:'Menor uso del servicio por parte de la población más vulnerable'},
+ riesgo:{t:'Hay riesgo para las personas o los bienes',c:'Exposición a amenazas naturales o condiciones inseguras',e:'Daños a personas, viviendas e infraestructura'},
+ gestion:{t:'El modelo de gestión es deficiente',c:'Ausencia de un modelo de gestión y de recursos para operar el servicio',e:'Subutilización de la infraestructura y baja calidad del servicio'}};
+// Causas y efectos desarrollados: título + párrafo con datos (formato de los preinversionales aprobados)
+const CE_SECT={
+ 'Deporte':{c:[['Bajo nivel de práctica de actividad física y deportiva','Según la Encuesta Nacional de Hábitos de Actividad Física y Deporte del Ministerio del Deporte, cerca de ocho de cada diez personas de 18 años y más en Chile son inactivas, es decir, realizan actividad física menos de tres veces por semana durante al menos 30 minutos. La falta de recintos cercanos y en buen estado es uno de los motivos más citados para no practicar deporte, por lo que la infraestructura es una causa directa del problema en {com}.'],['Baja diversificación de la oferta deportiva','La infraestructura disponible en el área de influencia se concentra en pocas disciplinas, principalmente fútbol y básquetbol, lo que impide desarrollar actividades emergentes y programas para mujeres, personas mayores y personas con discapacidad. Esto reduce la cobertura de los programas municipales y del IND.']],
+  e:[['Aumento del sedentarismo, el sobrepeso y la obesidad','La inactividad física es uno de los principales factores de riesgo de enfermedades crónicas no transmisibles. Su efecto se acumula en el tiempo y se traduce en mayor carga para la red de salud y menor calidad de vida.'],['Debilitamiento de la integración social y el uso del tiempo libre','Sin espacios deportivos adecuados disminuye la participación en clubes y organizaciones, y el tiempo libre se destina a actividades de menor valor para la salud. En sectores vulnerables, la falta de alternativas recreativas se asocia a mayor exposición a conductas de riesgo en niños y jóvenes.']]},
+ 'Educación':{c:[['Brechas de infraestructura educacional','Los establecimientos del área de influencia presentan recintos que no cumplen los estándares de superficie por alumno, accesibilidad universal o condiciones sanitarias que exige la normativa vigente (DS 548 y OGUC), lo que limita la jornada escolar completa y la atención de estudiantes con necesidades educativas especiales.'],['Matrícula concentrada en pocos establecimientos','La demanda se concentra en los establecimientos con mejores condiciones, que operan al límite de su capacidad, mientras el resto pierde matrícula. Esto obliga a traslados más largos y a cursos sobre el tamaño recomendado.']],
+  e:[['Menores resultados de aprendizaje y mayor riesgo de deserción','Las condiciones físicas del establecimiento inciden en la asistencia, la permanencia y los resultados de aprendizaje. En {com}, la asistencia y la retención escolar son indicadores que la autoridad sectorial sigue de cerca para focalizar inversión.'],['Mayor costo de traslado para las familias','Cuando la oferta cercana es insuficiente, las familias deben trasladar a sus hijos a otros sectores o comunas, con más tiempo y gasto en transporte.']]},
+ 'Salud':{c:[['Crecimiento y envejecimiento de la población inscrita','La población de {com} y su proporción de personas mayores aumentan, lo que eleva la demanda de atenciones y la complejidad de los casos que debe resolver la red asistencial.'],['Recintos que no cumplen la normativa sanitaria','Parte de la infraestructura existente no cumple las exigencias de autorización sanitaria y acreditación (DS 58 y normas técnicas MINSAL), lo que restringe la cartera de prestaciones.']],
+  e:[['Mayores tiempos de espera y congestión de la red','La demanda no resuelta se desplaza a los servicios de urgencia y a los establecimientos de mayor complejidad, aumentando tiempos de espera y costos para el sistema.'],['Deterioro de la salud de la población','La falta de acceso oportuno retrasa diagnósticos y tratamientos, con efectos en morbilidad, mortalidad evitable y ausentismo laboral.']]},
+ 'Transporte':{c:[['Aumento del parque vehicular y de los viajes','El parque automotriz y los viajes con origen o destino en {com} han crecido sostenidamente, mientras la capacidad de la vialidad se ha mantenido, lo que genera congestión en horas punta.'],['Estándar vial insuficiente','La vía no cumple los anchos de calzada y acera que la OGUC exige para su categoría, y presenta pavimentos deteriorados y falta de demarcación y señalización.']],
+  e:[['Mayores tiempos de viaje','La congestión aumenta los tiempos de desplazamiento de automovilistas, usuarios de transporte público y transporte de carga, que la metodología valoriza a precio social del tiempo.'],['Mayor riesgo de siniestros y contaminación','Las condiciones de circulación inseguras elevan la accidentabilidad, y la congestión aumenta el consumo de combustible, las emisiones y el ruido.']]},
+ 'Vivienda y Desarrollo urbano':{c:[['Déficit de espacios públicos y áreas verdes','El área de influencia tiene una dotación de áreas verdes y espacios públicos por habitante inferior a la recomendada por los indicadores de desarrollo urbano (SIEDU), especialmente en barrios de vivienda social.'],['Crecimiento urbano sin equipamiento','El desarrollo habitacional reciente no ha ido acompañado del equipamiento, la urbanización y los espacios de encuentro que requiere la población.']],
+  e:[['Deterioro de la calidad de vida urbana','La falta de espacios públicos de calidad reduce las oportunidades de recreación, encuentro y actividad física, y afecta la percepción de seguridad del barrio.'],['Pérdida de valor y abandono del espacio público','Los espacios deteriorados se subutilizan o se destinan a usos inadecuados, lo que acelera su deterioro.']]},
+ 'Recursos hídricos':{c:[['Fuentes de agua insuficientes o vulnerables','Las fuentes actuales no aseguran el caudal y la calidad requeridos, situación agravada por la disminución de las precipitaciones de la última década.'],['Redes y obras con vida útil cumplida','Las conducciones, estanques y plantas presentan fallas y pérdidas que reducen la continuidad del servicio.']],
+  e:[['Abastecimiento discontinuo o por camiones aljibe','La población depende de cortes programados o de abastecimiento de emergencia, con altos costos para el Estado y las familias.'],['Riesgos sanitarios','El agua que no cumple la NCh 409 expone a la población a enfermedades de origen hídrico.']]},
+ 'Seguridad pública':{c:[['Entornos urbanos que facilitan el delito','Sectores con baja iluminación, sitios eriazos y poca vigilancia natural concentran denuncias y aumentan la sensación de inseguridad.'],['Insuficiente equipamiento para la prevención','Las instituciones locales no cuentan con la infraestructura ni el equipamiento para coordinar la prevención y la respuesta.']],
+  e:[['Mayor victimización y temor','La población restringe su uso del espacio público y sus horarios de desplazamiento.'],['Costos sociales del delito','El delito genera pérdidas materiales, gastos en salud y deterioro de la convivencia comunitaria.']]},
+ 'Cultura y patrimonio':{c:[['Insuficiente infraestructura cultural','La comuna no cuenta con espacios adecuados para la creación, formación y difusión artística, o los existentes no cumplen estándares técnicos.'],['Deterioro del patrimonio','Los inmuebles de valor patrimonial presentan daños estructurales y riesgo de pérdida.']],
+  e:[['Bajo acceso a bienes y servicios culturales','La población, en especial la de menores ingresos, participa menos en actividades culturales.'],['Pérdida de identidad local','El deterioro del patrimonio debilita la memoria y la identidad de la comunidad.']]}};
+const CE_GEN={c:[['Recursos municipales y sectoriales insuficientes','Los recursos propios de la institución responsable no permiten financiar una inversión de esta magnitud, por lo que la brecha se ha mantenido en el tiempo.']],e:[['Deterioro de la calidad de vida de la población','En conjunto, los efectos descritos reducen el bienestar de la población del área de influencia y profundizan las brechas territoriales.']]};
+function ceTexto(k,tipo,D){
+ // k: clave de PROB; tipo 'c' o 'e'; D: {com,obj,u,C,X3}
+ const f=D.fmt,C=D.C||{},def=C.def1>0?`un déficit de ${f(C.def1)} ${D.u} en el primer año del horizonte`:'',cob=C.dem1?`la oferta actual cubre el ${D.pct(Math.min(1,C.of/C.dem1))} de la demanda`:'';
+ const pb=D.pobIng!=null?` En ${D.com} la pobreza por ingresos alcanza ${D.pobIng}, lo que limita la capacidad de las familias de acceder a alternativas privadas.`:'';
+ const T={
+  deficit:{c:`La capacidad instalada en el área de influencia es inferior a la demanda actual y proyectada. Según el balance de oferta y demanda de este estudio, ${cob||'la oferta actual no cubre la demanda'}${def?', con '+def:''}, y la brecha crece con la población. Sin inversión, esta situación se mantiene durante todo el horizonte de evaluación.`,
+   e:`Parte de la población no accede al servicio en forma oportuna o debe desplazarse a otros sectores o comunas para obtenerlo, con mayores costos de tiempo y transporte.${pb}`},
+  deterioro:{c:`La infraestructura existente presenta deterioro por uso intensivo, acción del clima y falta de mantención mayor, y una parte de ella ya cumplió su vida útil. Los recintos en mal estado no pueden considerarse oferta efectiva, porque no prestan el servicio en condiciones de seguridad y calidad.`,
+   e:`El deterioro eleva los costos de mantención correctiva, aumenta el riesgo de accidentes para usuarios y funcionarios, y desincentiva el uso de la infraestructura, que termina subutilizada o destinada a otros fines.`},
+  inexistencia:{c:`En el área de influencia no existe infraestructura que preste el servicio, por lo que la oferta efectiva es nula y toda la demanda debe resolverse fuera del territorio.`,
+   e:`La población no accede al servicio o lo hace con altos costos de traslado, lo que afecta con más fuerza a niños, personas mayores y hogares sin vehículo.${pb}`},
+  norma:{c:`Los recintos existentes no cumplen la normativa técnica, sanitaria o de accesibilidad universal vigente (Ley 20.422 y OGUC), y su regularización requiere una intervención integral, no medidas menores.`,
+   e:`Sin cumplir la normativa no es posible obtener o mantener los permisos de funcionamiento y recepción de obras, y se excluye a personas con movilidad reducida.`},
+  acceso:{c:`La oferta existente se ubica lejos de los sectores donde vive la población objetivo, con tiempos de traslado elevados y baja conectividad de transporte público.`,
+   e:`La distancia reduce el uso del servicio, especialmente entre la población más vulnerable, y concentra la demanda en los pocos recintos accesibles.${pb}`},
+  riesgo:{c:`El área presenta exposición a amenazas naturales o condiciones inseguras que no han sido mitigadas, según los antecedentes del instrumento de planificación territorial y los registros de emergencias.`,
+   e:`La exposición al riesgo puede causar daños a personas, viviendas e infraestructura, con altos costos de reposición y atención de emergencias.`},
+  gestion:{c:`No existe un modelo de gestión con recursos, dotación y horarios definidos para operar el servicio, lo que impide aprovechar la infraestructura disponible.`,
+   e:`La infraestructura se subutiliza, la calidad del servicio es baja y la comunidad pierde confianza en la institución responsable.`}};
+ return T[k]?T[k][tipo]:'';
+}
+
+const SB_DEF='Antes de definir alternativas de inversión se analizó la optimización de la situación actual mediante medidas de gestión de bajo costo (redistribución de horarios y espacios, mantención menor y uso de infraestructura cercana). Estas medidas no resuelven el déficit identificado, por lo que se requiere una solución de inversión.';
+function generar(P,soloVacios){
+ const g=P.g,T=tipo(g.tip)||{},M=P.meta,com=M.comuna||'la comuna',nom=T.nombre||'la iniciativa',u=T.unidad||'usuarios';
+ const R0=T.ris&&CAT?CAT.ris[T.ris[0]]:null;
+ const put=(o,k,v)=>{if(!soloVacios||!String(o[k]||'').trim())o[k]=v};
+ const cort=(s,n)=>{s=String(s||'');if(s.length<=n)return s;const i=s.lastIndexOf('. ',n);return s.slice(0,i>200?i+1:n)};
+ put(P.textos,'politica',R0&&R0.orientaciones?cort(R0.orientaciones,1600):`La iniciativa se enmarca en las orientaciones del sector ${T.sector||''} y en los instrumentos de planificación comunal y regional vigentes.`);
+ put(P.textos,'alcance',R0&&R0.alcance?cort(R0.alcance,900):'');
+ const obj=low(nom.split(':')[0]);
+ put(P.objetivos,'general',`Mejorar el acceso de la población de ${com} a los servicios de ${obj}, con una infraestructura que cumpla los estándares técnicos y normativos vigentes.`);
+ put(P.objetivos,'especificos',[`Resolver el déficit de capacidad estimado en el diagnóstico para los ${u}.`,`Disponer de una infraestructura que cumpla la normativa vigente y las orientaciones de la RIS 2026 del subsector ${T.sub||''}.`,`Asegurar la sostenibilidad de la operación con un modelo de gestión y el compromiso de financiamiento de la institución responsable.`].join('\n'));
+ const ps=(g.problemas||[]).map(k=>PROB[k]).filter(Boolean);
+ put(P.problema,'central',`Insuficiente e inadecuada oferta de ${obj} para la población de ${com}`+(g.lugar?`, en ${g.lugar}`:'')+'.');
+ const SX=CE_SECT[T.sector]||{c:[],e:[]};
+ put(P.problema,'causas',ps.map(p=>p.c).concat(SX.c.map(x=>x[0]),CE_GEN.c.map(x=>x[0])).join('\n'));
+ put(P.problema,'efectos',ps.map(p=>p.e).concat(SX.e.map(x=>x[0]),CE_GEN.e.map(x=>x[0])).join('\n'));
+ put(g,'situacionBase',SB_DEF);
+ put(g,'demandaDesc',`La demanda se estima a partir de la población objetivo del área de influencia y de un coeficiente de ${fmt2(num(g.coef))} ${u} por habitante al año, proyectada con la tasa de crecimiento de la región según el Censo 2024.`);
+ if(num(g.invEstimada)&&(!soloVacios||!num(g.alts[0].obra))){const I=num(g.invEstimada),O=num(g.opEstimada);
+  g.alts[0]=Object.assign(g.alts[0],{nombre:g.alts[0].nombre||'Alternativa 1',desc:g.alts[0].desc||'Construcción de nueva infraestructura',obra:Math.round(I*0.8),eqm:Math.round(I*0.08),eq:Math.round(I*0.07),otros:Math.round(I*0.05),pers:Math.round(O*0.7),bys:Math.round(O*0.2),mant:Math.round(O*0.1)});
+  g.alts[1]=Object.assign(g.alts[1],{nombre:g.alts[1].nombre||'Alternativa 2',desc:g.alts[1].desc||'Reposición o ampliación de la infraestructura existente',obra:Math.round(I*0.86),eqm:Math.round(I*0.08),eq:Math.round(I*0.07),otros:Math.round(I*0.05),pers:Math.round(O*0.7),bys:Math.round(O*0.22),mant:Math.round(O*0.12)});g.costosRef=true}
+ if(!(P.gantt||[]).length||!soloVacios)P.gantt=g.etapa==='ejecucion'?[['Licitación y adjudicación',1,4],['Ejecución de obras',5,16],['Adquisición de equipos y equipamiento',12,17],['Recepción y puesta en marcha',17,18]]:g.etapa==='diseno'?[['Licitación de la consultoría',1,3],['Anteproyecto',4,7],['Proyecto definitivo y especialidades',8,12],['Aprobaciones y permisos',12,14]]:[['Licitación del estudio',1,3],['Diagnóstico y demanda',4,6],['Alternativas y evaluación',7,9],['Informe final',10,11]];
+ g.generado=true;
+}
+
+// ---------- documento ----------
+function doc(E){
+ const {D,X,H1,H2,P_,R,T:TB,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,cap4,ganttT,W,AZ,X3,P,M,com}=E;
+ const PF=(typeof PerfilaProf!=='undefined'?PerfilaProf:(typeof require!=='undefined'?require('./prof.js'):null));
+ const TR=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:(typeof require!=='undefined'?require('./territorio.js'):null));
+ const {Paragraph,AlignmentType,TableOfContents,BorderStyle}=D;
+ const g=P.g,C=calc(P),Tp=C.T,u=Tp.unidad||'usuarios',A=C.alts[C.best],an=g.alts[C.best],$=v=>'$'+fmt(v),cb=C.cb;
+ const reg=(M.region||'').replace(/^Región\s+(de\s+)?/i,'');
+ const K=P.claves||{},tema=PF?PF.temaDe(g.tip,Tp.nombre,Tp.sector):'general';
+ const alt2=C.alts.filter((a,i)=>i!==C.best&&a.invM).sort((a,b)=>(cb?b.van-a.van:a.vac-b.vac))[0];
+ const S={tema,com,reg,uvInfo:(K&&K.uvInfo)||[],nombre:M.nombre||Tp.nombre,lugar:g.lugar,direccion:K.direccion,terreno:K.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:g.tip,erdCat:TR?TR.erdDe(reg||M.region):null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},etapa:g.etapa,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
+  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',kind:'obra',X3,
+  pobComuna:X3&&X3.com?X3.com.pob:0,pobAfect:num(g.pobRef),pobObj:num(g.pobObj),benefDir:num(g.pobObj),inst:M.institucion,bip:M.idi,fecha:M.fecha,
+  mantResp:M.institucion,opAnual:A?A.coM:0,alt:an?an.nombre:'',difPct:(A&&alt2)?(cb?null:(A.vac-alt2.vac)/alt2.vac):null,deficit:C.def1>0?C.def1:0,
+  causa:'la falta de capacidad y de estándar de la infraestructura',prcZona:(()=>{try{const q=X3&&X3.prc&&X3.prc.q;if(q&&q.zona&&typeof PerfilaPRC!=='undefined'){const z=PerfilaPRC.propZona(q.zona);return z.cod+(z.nom?' ('+z.nom+')':'')}}catch(e){}return K.prcZona||''})()};
+ if(S.equip&&TR&&TR.equipFicha)S.fuentes=(S.fuentes||[]).concat(TR.equipFicha(S.equip));
+ if(PF){const pk=PF.procesoDe(S.accion,S.nombre);S.accion=pk}
+ // Portada
+ ['GOBIERNO REGIONAL'+(reg?' DE '+reg.toUpperCase():''),(M.institucion||'').toUpperCase(),(M.unidadTecnica||'').toUpperCase()].filter(Boolean).forEach((t,i)=>X.push(new Paragraph({spacing:{before:i?0:200,after:0},children:[R(t,{size:15,bold:true,color:'808080'})]})));
+ X.push(new Paragraph({spacing:{before:3000,after:0},alignment:AlignmentType.CENTER,children:[R('ESTUDIO PREINVERSIONAL',{bold:true,size:20,color:'808080'})]}));
+ X.push(new Paragraph({spacing:{before:240},alignment:AlignmentType.CENTER,children:[R(String(M.nombre||Tp.nombre||'Iniciativa de inversión').toUpperCase(),{bold:true,size:24,color:AZ})]}));
+ X.push(new Paragraph({spacing:{before:300},alignment:AlignmentType.CENTER,children:[R('COMUNA DE '+String(com).toUpperCase(),{bold:true,size:22,color:AZ})]}));
+ X.push(new Paragraph({spacing:{before:240},alignment:AlignmentType.CENTER,children:[R('CÓDIGO BIP '+(M.idi||'[POR ASIGNAR]')+' · ETAPA '+etapaNom(g.etapa).toUpperCase(),{bold:true,size:20,color:AZ})]}));
+ X.push(new Paragraph({spacing:{before:2400},alignment:AlignmentType.CENTER,children:[R(com+', '+(M.fecha||'[mes y año]'))]}));
+ X.push(new Paragraph({pageBreakBefore:true,spacing:{after:240},border:{bottom:{style:BorderStyle.SINGLE,size:8,color:AZ,space:4}},children:[R('ÍNDICE',{bold:true})]}));
+ X.push(new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2'}));
+ X.push(new Paragraph({pageBreakBefore:true,children:[]}));
+ // 1. Antecedentes generales
+ X.push(H1('Antecedentes generales de la iniciativa'));
+ X.push(H2('Identificación'));
+ X.push(TB(['Campo','Detalle'],[['Nombre',M.nombre||'[por definir]'],['Código BIP',M.idi||'Por asignar'],['Sector / subsector',(Tp.sector||'')+' / '+(Tp.sub||'')],['Tipología',Tp.nombre||''],['Etapa a la que postula',etapaNom(g.etapa)],['Institución responsable',M.institucion||'[por definir]'],['Unidad técnica',M.unidadTecnica||'[por definir]'],['Fuente de financiamiento',M.fuente||'[por definir]'],['Localización','Comuna de '+com+(reg?', Región '+reg:'')]],[3000,5838],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));
+ X.push(H2('Marco metodológico'));
+ const mets=(Tp.met||[]).map(m=>m.archivo.replace(/\.pdf$/i,'').replace(/^[\d_]+(wpdm_)?/,'').replace(/[-_]+/g,' ').trim());
+ X.push(P_(`El presente estudio se formula de acuerdo con las Normas, Instrucciones y Procedimientos (NIP) del Sistema Nacional de Inversiones vigentes, los Requisitos de Información Sectorial (RIS) 2026 del subsector ${Tp.sub||''} y ${mets.length?'las siguientes metodologías del Ministerio de Desarrollo Social y Familia: '+mets.join('; '):'la Metodología General de Preparación y Evaluación de Proyectos'}.`));
+ X.push(P_(cb?`El enfoque de evaluación es costo-beneficio: se identifican, cuantifican y valoran los beneficios y costos sociales de cada alternativa, y se calculan el Valor Actual Neto social (VAN) y la Tasa Interna de Retorno social (TIR). Se recomienda la alternativa con VAN mayor o igual a cero y de mayor VAN.`:`El enfoque de evaluación es costo-eficiencia: las alternativas entregan beneficios similares, por lo que se selecciona la de menor costo para la sociedad mediante el Valor Actual de Costos (VAC), el Costo Anual Equivalente (CAE) y el indicador ${Tp.indicador||'CAE por unidad de demanda'}.`));
+ X.push(TB(['Parámetro','Valor'],[['Enfoque',cb?'Costo-beneficio':'Costo-eficiencia'],['Indicador',cb?'VAN y TIR social':(Tp.indicador||'CAE por unidad')],['Criterio de decisión',Tp.criterio||''],['Horizonte de evaluación',C.H+' años'],['Tasa social de descuento','5,5% (precios sociales 2026)'],['Unidad de demanda',u]],[3000,5838],{num:false}));X.push(CAP('Parámetros de evaluación','MDSF, metodologías sectoriales y precios sociales 2026'));
+ if(PF){X.push(H2('Proceso de inversión'));X.push(...PF.proceso(E,S))}
+ // 2. Presentación
+ X.push(H1('Presentación y orientaciones sectoriales'));
+ if(PF)X.push(...PF.marcoConceptual(E,S));
+ X.push(H2('Política sectorial'));X.push(...txt(P.textos.politica,'política sectorial'));
+ X.push(H2('Alcance de la iniciativa'));X.push(...txt(P.textos.alcance,'alcance de la iniciativa'));
+ if(PF){X.push(...PF.coherencia(E,S));if(TR)X.push(...TR.erdSeccion(E,S));X.push(...PF.marcoNormativo(E,S));X.push(...PF.clasificacionVial(E,S))}
+ if((Tp.claves||[]).length){X.push(H2('Consideraciones de la metodología y la RIS'));Tp.claves.forEach(c=>X.push(LI(c)))}
+ X.push(H2('Exigencias transversales'));
+ X.push(P_('De acuerdo con las NIP y la RIS, la iniciativa incorpora la reducción del riesgo de desastres mediante la Metodología Complementaria para la evaluación de riesgo de desastres en proyectos de infraestructura pública, y el enfoque de género según las orientaciones del Ministerio de Desarrollo Social y Familia.'));
+ X.push(PEND('análisis de amenazas del terreno (inundación, remoción en masa, tsunami u otras) y medidas de mitigación'));
+ // 3. Objetivos
+ X.push(H1('Objetivos'));X.push(H2('Objetivo general'));X.push(...txt(P.objetivos.general,'objetivo general'));
+ X.push(H2('Objetivos específicos'));X.push(...LIS(P.objetivos.especificos,'objetivos específicos'));X.push(...FIG('objetivos'));
+ // 4. Antecedentes comunales
+ X.push(H1('Antecedentes comunales'));cap4(k=>FUG(k));
+ // 5. Problema
+ X.push(H1('Identificación del problema'));
+ X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),R(P.problema.central)]):PEND('problema central'));
+ {const SX=CE_SECT[Tp.sector]||{c:[],e:[]},pobIng=X3&&X3.nivel&&X3.nivel.com.pobIng!=null?(X3.nivel.com.pobIng<1?pct(X3.nivel.com.pobIng):fmt1(X3.nivel.com.pobIng)+'%'):null;
+  const Dce={com,u,C,fmt,pct,pobIng};
+  const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>x.t===l);if(dd)return P_([R(l+'. ',{bold:true}),R(dd.d)]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
+   if(!t){const m=SX[tipoCE].concat(CE_GEN[tipoCE]).find(x=>x[0]===l);if(m)t=m[1].replace(/\{com\}/g,com)}
+   return t?P_([R(l+'. ',{bold:true}),R(t)]):LI(l)};
+  X.push(P_(`El problema central se origina en un conjunto de causas directas e indirectas y produce efectos sobre la población del área de influencia. A continuación se describe cada una con los antecedentes que la respaldan.`));
+  X.push(P_([R('Causas',{bold:true})]));const cs=lines(P.problema.causas);if(cs.length)cs.forEach(l=>X.push(par(l,'c')));else X.push(PEND('causas'));
+  X.push(P_([R('Efectos',{bold:true})]));const es=lines(P.problema.efectos);if(es.length)es.forEach(l=>X.push(par(l,'e')));else X.push(PEND('efectos'));}X.push(...FIG('arbol'));
+ X.push(P_('El árbol de problemas ordena las causas que originan el problema central y los efectos que este produce sobre la población. A partir de él se construye el árbol de objetivos, que transforma cada causa en un medio y cada efecto en un fin, y orienta la definición de las alternativas de solución.'));
+ // 6. Población
+ X.push(H1('Área de influencia y población objetivo'));
+ X.push(H2('Área de estudio y de influencia'));X.push(...txt(P.diag.influencia,'área de influencia (sectores, localidades o comunas que atiende el proyecto)'));X.push(...FIG('zona'));
+ if(PF)X.push(...PF.poblacion(E,S,{crec:num(g.crec),base:num(g.base)||2026,H:C.H}));
+ else{X.push(H2('Población de referencia, potencial y objetivo'));
+ X.push(TB(['Población','Personas','Criterio'],[['Población de referencia',num(g.pobRef)?fmt(num(g.pobRef)):'–','Habitantes del área de influencia (Censo 2024)'],['Población objetivo',num(g.pobObj)?fmt(num(g.pobObj)):'–','Población que el proyecto atenderá']],[3000,2000,3838],{num:false}));X.push(CAP('Población de referencia y objetivo','INE, Censo 2024 y elaboración propia'));
+ if(!num(g.pobObj))X.push(PEND('población objetivo y su respaldo'));}
+ if(PF)X.push(...PF.evolucion(E,Object.assign({},S,{H:C.H,crecUsada:num(g.crec)})));if(TR){X.push(...TR.vulnSeccion(E,S));X.push(...TR.uvSeccion(E,S));X.push(...TR.evSeccion(E,S));X.push(...TR.fuentesSeccion(E,S))}
+ X.push(H2('Proyección de la población objetivo'));
+ X.push(P_(`La población objetivo se proyecta con una tasa de crecimiento anual de ${fmt2(num(g.crec))}%, obtenida de la variación intercensal de la región entre los censos 2017 y 2024 (INE), durante el horizonte de evaluación de ${C.H} años. Se usa el crecimiento geométrico, que supone una tasa constante sobre la población de cada año:`));
+ X.push(P_([R('Pₜ = P₀ × (1 + r)ᵗ',{bold:true})],{al:AlignmentType.CENTER}));
+ X.push(P_(`Donde P₀ es la población objetivo del año base (${fmt(num(g.pobObj))} personas en ${C.proy[0][0]}), r la tasa de crecimiento anual y t el año del horizonte. La demanda de cada año se obtiene multiplicando la población proyectada por el coeficiente de demanda de la tipología (${fmt2(num(g.coef)||1)} ${u.replace(/ anuales?$/,'')} por persona al año).`));
+ const yrs=[];for(let t=1;t<=C.H;t++)yrs.push(t);
+ X.push(TB(['Año','t','Población objetivo','Demanda ('+u+')'],[0].concat(yrs).map(t=>[String(C.proy[t][0]),String(t),fmt(C.proy[t][1]),fmt(C.proy[t][2])]),[1838,1000,3000,3000]));X.push(CAP('Proyección de población y demanda en el horizonte de evaluación','elaboración propia en base a INE, Censo 2024'));
+ X.push(P_(`En el horizonte la población objetivo pasa de ${fmt(C.proy[0][1])} a ${fmt(C.proy[C.H][1])} personas, un ${num(C.proy[0][1])?pct(C.proy[C.H][1]/C.proy[0][1]-1):'–'} de aumento, y la demanda de ${fmt(C.proy[0][2])} a ${fmt(C.proy[C.H][2])} ${u}.`));
+ if(PF)X.push(...PF.beneficios(E,S));
+ // 7. Oferta, demanda y déficit
+ X.push(H1('Oferta, demanda y déficit'));
+ X.push(H2('Oferta actual'));X.push(...txt(g.ofertaDesc,'descripción de la oferta actual (infraestructura existente, capacidad y estado)'));
+ X.push(P_(`La capacidad actual se estima en ${fmt(C.of)} ${u} al año.`));X.push(...FIG('oferta'));
+ X.push(H2('Demanda'));X.push(...txt(g.demandaDesc,'método de estimación de la demanda'));
+ X.push(H2('Déficit'));
+ X.push(P_(`En el primer año del horizonte la demanda alcanza ${fmt(C.dem1)} ${u}, frente a una oferta de ${fmt(C.of)}, lo que representa un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`));
+ X.push(P_(`La oferta se mantiene constante en la situación sin proyecto, porque no hay inversiones comprometidas que la aumenten en el área de influencia. Por eso el déficit crece al mismo ritmo que la demanda, como muestra la tabla siguiente.`));
+ X.push(TB(['Año','Demanda ('+u+')','Oferta ('+u+')','Déficit ('+u+')','Cobertura'],yrs.map(t=>[String(C.proy[t][0]),fmt(C.proy[t][2]),fmt(C.of),fmt(C.proy[t][2]-C.of),C.proy[t][2]?pct(Math.min(1,C.of/C.proy[t][2])):'–']),[1638,1800,1800,1800,1800]));X.push(CAP('Balance oferta-demanda actual y proyectado','elaboración propia'));
+ if(C.proy[C.H])X.push(P_(`Al final del horizonte (${C.proy[C.H][0]}) el déficit alcanza ${fmt(Math.max(0,C.proy[C.H][2]-C.of))} ${u}${C.proy[C.H][2]?', y la oferta actual cubre solo el '+pct(Math.min(1,C.of/C.proy[C.H][2]))+' de la demanda':''}. Este déficit es el que dimensiona la solución propuesta.`));
+ // 8. Alternativas
+ X.push(H1('Alternativas de solución'));
+ if(PF){X.push(...PF.optimizacion(E,Object.assign({},S,{titOpt:'Situación base optimizada'})));if(g.situacionBase&&g.situacionBase.trim()&&g.situacionBase.trim()!==SB_DEF)X.push(...txt(g.situacionBase,''))}
+ else{X.push(H2('Situación base optimizada'));X.push(...txt(g.situacionBase,'situación base optimizada'))}
+ X.push(H2('Alternativas analizadas'));
+ X.push(TB(['Alternativa','Descripción','Inversión $'],g.alts.map((a,i)=>[a.nombre||'Alternativa '+(i+1),a.desc||'–',fmt(C.alts[i].invM)]),[1800,5038,2000],{num:false}));X.push(CAP('Alternativas de solución','elaboración propia'));
+ X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
+ // 9. Evaluación social
+ X.push(H1('Evaluación social'));
+ X.push(H2('Precios sociales'));
+ X.push(P_('Los costos se expresan a precios sociales con la estructura de la planilla de conversión a precios sociales (PCPS) del MDSF y los parámetros 2026: cada partida de inversión se lleva a valor sin IVA, se separa en materiales y mano de obra, los materiales en nacionales e importados y los nacionales en transables y no transables. Los bienes transables e importados se corrigen por el factor de tipo de cambio y el arancel; la mano de obra, por sus factores según calificación. Los costos de operación se expresan sin IVA y la mano de obra calificada se corrige con el factor 0,97.'));
+ X.push(TB(['Parámetro','Valor'],[['Tasa social de descuento','5,5%'],['Factor de tipo de cambio','1,00'],['Arancel medio','0,71%'],['IVA','19%'],['Mano de obra no calificada / semicalificada / calificada','0,91 / 0,95 / 0,97'],['Factor social obras civiles',fmt2(FSOC.obra)],['Factor social equipamiento',fmt2(FSOC.eqm)],['Factor social equipos',fmt2(FSOC.eq)],['Factor mano de obra calificada','0,97'],['Factor de recuperación de capital ('+C.H+' años)',String(C.frc.toFixed(5)).replace('.',',')]],[5838,3000]));X.push(CAP('Parámetros sociales','MDSF, precios sociales 2026 y estructura de la planilla PCPS'));
+ X.push(H2('Costos de inversión y de operación por alternativa'));
+ const aw=Math.floor(4400/g.alts.length),cws=[W-aw*g.alts.length].concat(Array(g.alts.length).fill(aw)),rr=(n,f)=>[n].concat(C.alts.map(f));
+ X.push(TB(['Ítem ($)'].concat(g.alts.map(a=>a.nombre)),[rr('Inversión a precios de mercado',a=>fmt(a.invM)),rr('Inversión a precios sociales',a=>fmt(a.invS)),rr('Operación y mantención anual (mercado)',a=>fmt(a.coM)),rr('Operación y mantención anual (social)',a=>fmt(a.coS)),rr('Valor residual al final del horizonte',a=>fmt(a.vr))],cws));X.push(CAP('Costos por alternativa','elaboración propia'));
+ if(A&&A.invM){const f4=n=>n.toFixed(4).replace('.',',');X.push(H2('Conversión a precios sociales de '+an.nombre));
+  X.push(P_(`Los costos a precios de mercado se transforman a precios sociales con los factores de la planilla de precios sociales 2026 del Ministerio de Desarrollo Social y Familia. Los factores de inversión descuentan el IVA (19%) y corrigen el valor de la mano de obra y de los bienes transables según su costo de oportunidad para el país; la mano de obra de operación se corrige con el factor 0,97 de mano de obra calificada, y los bienes y servicios se expresan sin IVA.`));
+  const iv=[['Obras civiles',A.inv.obra,FSOC.obra],['Equipamiento',A.inv.eqm,FSOC.eqm],['Equipos',A.inv.eq,FSOC.eq],['Consultorías, gastos administrativos y otros',A.inv.otros,FSOC.otros],['Terreno',A.inv.ter,1]].filter(r=>r[1]);
+  X.push(TB(['Partida de inversión','Precio de mercado $','Factor','Precio social $'],iv.map(r=>[r[0],fmt(r[1]),f4(r[2]),fmt(r[1]*r[2])]).concat([bold(['Total inversión',fmt(A.invM),f4(A.invS/A.invM),fmt(A.invS)])]),[3838,1900,1100,2000]));X.push(CAP('Conversión de la inversión a precios sociales','elaboración propia en base a MDSF, precios sociales 2026'));
+  const dets=['obra','eqm','eq'].filter(k=>A.inv[k]).map(k=>pcpsDet(k,A.inv[k]));
+  if(dets.length){X.push(P_('El detalle de la conversión de cada partida sigue la estructura de la planilla PCPS del MDSF. Los porcentajes de materiales, mano de obra, origen nacional o importado y transabilidad son los de referencia de la planilla para cada tipo de partida y deben ajustarse si el presupuesto detallado muestra una composición distinta.'));
+   const rows=[];dets.forEach(d=>{rows.push(bold([d.nom+' (sin IVA: $'+fmt(d.sin)+')','','','']));d.filas.forEach(r=>rows.push([r[0],fmt(r[1]),f4(r[2]),fmt(r[1]*r[2])]));rows.push(bold(['Total '+low(d.nom)+' a precio social',fmt(d.sin),f4(d.soc/d.sin),fmt(d.soc)]))});
+   X.push(TB(['Componente','Precio privado sin IVA $','Factor','Precio social $'],rows,[3838,1900,1100,2000]));X.push(CAP('Desglose de la conversión de la inversión a precios sociales','elaboración propia con la estructura de la planilla PCPS del MDSF y parámetros 2026'));
+   X.push(TB(['Partida','% materiales','% nacional','% transable','Mano de obra (NC / SC / C)'],dets.map(d=>[d.nom,pct(d.E.mat,0),pct(d.E.nac,0),pct(d.E.tr,0),PCPS.cat[d.E.cat].join(' / ')+' %']),[2638,1300,1300,1300,2300]));X.push(CAP('Estructura de costos usada en la conversión','planilla PCPS del MDSF, valores de referencia'))}
+  const op=[['Remuneraciones del personal',num(an.pers),0.97],['Bienes y servicios',num(an.bys),1/1.19],['Mantención',num(an.mant),1/1.19]].filter(r=>r[1]);
+  if(op.length){X.push(TB(['Costo anual de operación y mantención','Precio de mercado $','Factor','Precio social $'],op.map(r=>[r[0],fmt(r[1]),f4(r[2]),fmt(r[1]*r[2])]).concat([bold(['Total anual',fmt(A.coM),f4(A.coS/(A.coM||1)),fmt(A.coS)])]),[3838,1900,1100,2000]));X.push(CAP('Conversión de los costos anuales a precios sociales','elaboración propia en base a MDSF, precios sociales 2026'))}
+  X.push(P_(`A precios sociales la inversión equivale al ${pct(A.invS/A.invM)} de su valor de mercado${A.coM?' y los costos anuales al '+pct(A.coS/A.coM):''}. Estos valores son los que se usan en el flujo y en los indicadores.`))}
+ X.push(H2('Indicadores'));
+ if(PF)X.push(...PF.indicadores(E,cb));
+ if(cb){X.push(P_([R('VAN = −I₀ + Σ (Bₜ − Cₜ) / (1 + r)ᵗ + VR / (1 + r)ⁿ',{bold:true})],{al:AlignmentType.CENTER}));
+  X.push(TB(['Indicador'].concat(g.alts.map(a=>a.nombre)),[rr('Beneficio anual año 1 ($)',(a,i)=>fmt(num(g.alts[i].ben))),rr('VAN social ($)',a=>fmt(a.van)),rr('TIR social',a=>a.tir==null?'–':pct(a.tir))],cws));X.push(CAP('Indicadores de rentabilidad social','elaboración propia'));
+  X.push(P_(A&&A.invM?`La alternativa de mayor VAN social es ${an.nombre}, con un VAN de ${$(A.van)}`+(A.tir!=null?` y una TIR de ${pct(A.tir)}`:'')+`. ${A.van>=0?'Como el VAN es mayor o igual a cero, el proyecto es socialmente rentable.':'Como el VAN es negativo, con los antecedentes actuales el proyecto no resulta socialmente rentable.'}`:'[Completar: inversión y beneficios de las alternativas]'));}
+ else{X.push(P_([R('VAC = I₀ + Σ Cₜ / (1 + r)ᵗ − VR / (1 + r)ⁿ        CAE = VAC × r(1 + r)ⁿ / ((1 + r)ⁿ − 1)',{bold:true})],{al:AlignmentType.CENTER}));
+  X.push(TB(['Indicador'].concat(g.alts.map(a=>a.nombre)),[rr('VAC ($)',a=>fmt(a.vac)),rr('CAE ($)',a=>fmt(a.cae)),rr('Demanda promedio ('+u+')',()=>fmt(C.demAvg)),rr((Tp.indicador||'CAE por unidad')+' ($)',a=>fmt(a.ind))],cws));X.push(CAP('Indicadores de costo-eficiencia','elaboración propia'));
+  X.push(P_(A&&A.invM?`La alternativa de menor costo por unidad de demanda es ${an.nombre}, con un CAE de ${$(A.cae)} y un indicador de ${$(A.ind)} por ${u.replace(/s\b/g,'').replace(/ anuales?$/,'')} al año.`:'[Completar: inversión y costos de las alternativas]'));}
+ if(A&&A.invM){X.push(H2('Flujo de la alternativa seleccionada'));
+  X.push(P_(`La tabla muestra el flujo a precios sociales de ${an.nombre} en cada año del horizonte, con el factor de descuento 1/(1 + r)ᵗ a la tasa social de 5,5% y el flujo actualizado. La suma de los flujos actualizados es el ${cb?'VAN':'VAC'} de la alternativa.`));
+  const fl=A.flujo;
+  const rows=[[String(C.proy[0][0]),'0',...(cb?['0']:[]),fmt(A.invS),'0','0',fmt(cb?-A.invS:A.invS),'1,00000',fmt(cb?-A.invS:A.invS)]].concat(fl.map((x,i)=>{const net=cb?x[4]:x[2]-x[3];return [String(x[0]),String(i+1),...(cb?[fmt(x[1])]:[]),'0',fmt(x[2]),fmt(x[3]),fmt(net),String(x[5].toFixed(5)).replace('.',','),fmt(net*x[5])]}));
+  rows.push(bold(['Total','',...(cb?['']:[]),'','','','',cb?'VAN':'VAC',fmt(cb?A.van:A.vac)]));
+  X.push(TB(['Año','t'].concat(cb?['Beneficios $']:[]).concat(['Inversión $','Costos O&M y reinversión $','Valor residual $','Flujo neto $','Factor','Flujo actualizado $']),rows,cb?[650,350,1200,1250,1200,1050,1150,750,1188]:[700,350,1450,1450,1250,1450,850,1338]));X.push(CAP('Flujo social de '+an.nombre,'elaboración propia, precios sociales 2026'));
+  // sensibilidad
+  X.push(H2('Análisis de sensibilidad'));
+  X.push(P_(`Se mide cómo cambia el indicador de la alternativa seleccionada si la inversión, los costos de operación o la demanda difieren de lo estimado en ±10% y ±20%, y si la selección de la alternativa se mantiene.`));
+  const vs=[-0.2,-0.1,0.1,0.2],esc=[['Inversión',v=>[1+v,1,1]],['Costos de operación y mantención',v=>[1,1+v,1]],[cb?'Beneficios':'Demanda',v=>[1,1,1+v]]];
+  const ind=o=>cb?o.van:o.ind,mejor=m=>{let b=-1,bv=null;C.alts.forEach((a,i)=>{if(!a.invM)return;const o=a.ev(...m),v=ind(o);if(bv==null||(cb?v>bv:v<bv)){bv=v;b=i}});return b};
+  const srows=[];let cambia=[];esc.forEach(([n,f])=>vs.forEach(v=>{const m=f(v),o=A.ev(...m),b=mejor(m);if(b!==C.best)cambia.push(n+' '+(v>0?'+':'')+Math.round(v*100)+'%');srows.push([n,(v>0?'+':'')+Math.round(v*100)+'%',fmt(cb?o.van:o.cae),cb?(o.van>=0?'Rentable':'No rentable'):fmt(o.ind),(g.alts[b]||{}).nombre||'–'])}));
+  X.push(TB(['Variable','Variación',cb?'VAN social $':'CAE $',cb?'Resultado':'Indicador $','Alternativa elegida'],srows,[2400,1100,1900,1700,1738],{num:false}));X.push(CAP('Sensibilidad del indicador de '+an.nombre,'elaboración propia'));
+  if(cb){const v0=A.van,v1=A.ev(1.1,1,1).van,b1=A.ev(1,1,0.9).van,ci=(v0-v1)?v0/(v0-v1)*10:null,cbn=(v0-b1)?v0/(v0-b1)*10:null;
+   X.push(P_(`El VAN social se hace cero si la inversión sube ${ci!=null&&ci>0?fmt2(ci)+'%':'(no aplica)'} o si los beneficios bajan ${cbn!=null&&cbn>0?fmt2(cbn)+'%':'(no aplica)'}. ${ci!=null&&ci>20?'Ese margen es amplio, por lo que la rentabilidad del proyecto es robusta frente a errores razonables de estimación.':'El margen es acotado, por lo que conviene respaldar bien el presupuesto y la estimación de beneficios.'}`))}
+  else X.push(P_(cambia.length?`La selección cambia en los escenarios ${cambia.join(', ')}. En esos casos conviene revisar el presupuesto y los costos de la alternativa seleccionada.`:`En todos los escenarios ${an.nombre} se mantiene como la alternativa de menor costo por unidad de demanda, por lo que la selección es robusta.`));}
+ if(PF&&A&&A.invM)X.push(...PF.justificacion(E,S));
+ // 10. Presupuesto y cronograma
+ X.push(H1('Presupuesto y cronograma'));
+ X.push(H2('Presupuesto de la alternativa seleccionada'));
+ if(A&&A.invM){X.push(TB(['Ítem','Monto $','%'],[['Obras civiles',A.inv.obra],['Equipamiento',A.inv.eqm],['Equipos',A.inv.eq],['Consultorías, gastos administrativos y otros',A.inv.otros],['Terreno',A.inv.ter]].filter(r=>r[1]).map(r=>[r[0],fmt(r[1]),pct(r[1]/A.invM)]).concat([bold(['Total',fmt(A.invM),'100,0%'])]),[4838,2500,1500]));X.push(CAP('Presupuesto de inversión','elaboración propia, valores con IVA'));}
+ else X.push(PEND('presupuesto por asignación'));
+ X.push(H2('Carta Gantt'));ganttT();
+ // 11. Operación
+ X.push(H1('Operación y sostenibilidad'));
+ X.push(H2('Costos anuales de operación y mantención'));
+ if(A&&A.coM){X.push(TB(['Ítem','Costo anual $'],[['Recursos humanos',fmt(num(an.pers))],['Bienes y servicios de consumo',fmt(num(an.bys))],['Mantención',fmt(num(an.mant))],bold(['Total',fmt(A.coM)])],[5838,3000]));X.push(CAP('Costos de operación y mantención','elaboración propia'));}
+ else X.push(PEND('costos anuales de operación y mantención'));
+ X.push(H2('Modelo de gestión'));X.push(...txt(g.gestion,'modelo de gestión: quién opera, horarios, dotación y tarifas si corresponde'));
+ X.push(H2('Financiamiento de la operación'));X.push(...txt(g.finOp,'institución que financia la operación y mantención, y respaldo del compromiso'));
+ if(PF&&PF.climaSeccion)X.push(...PF.climaSeccion(E,S));
+ // Resumen de la alternativa seleccionada (observación MDSF: El Volcán, 2026)
+ X.push(H1('Resumen de la alternativa seleccionada'));
+ if(A&&an){X.push(P_(`La alternativa recomendada es ${an.nombre}. El cuadro resume lo que el analista revisa para emitir el resultado: población objetivo, impacto en el déficit, costos e indicadores.`));
+  const rs=[['Alternativa',an.nombre||''],['Descripción',String(an.desc||'[Completar: descripción acotada]').slice(0,400)],['Población objetivo (usuarios de la alternativa)',fmt(num(g.pobObj))+' personas'],['Demanda año 1',fmt(C.dem1)+' '+u],['Oferta actual',fmt(C.of)+' '+u],['Déficit año 1',fmt(Math.max(0,C.def1))+' '+u],['Inversión total (precios de mercado)',$(A.invM)],['Costo anual de operación y mantención',$(A.coM)]];
+  if(cb){rs.push(['VAN social',$(A.van)]);rs.push(['TIR social',A.tir==null?'–':pct(A.tir)])}else{rs.push(['Costo anual equivalente (CAE)',$(A.cae)]);rs.push([Tp.indicador||'CAE por unidad',$(A.ind)])}
+  X.push(TB(['Concepto','Valor'],rs,[3800,5038],{num:false}));X.push(CAP('Resumen de la alternativa seleccionada','elaboración propia'));
+  X.push(PEND('planta general de la alternativa, población postergada (demanda que la alternativa no alcanza a cubrir) y cronograma físico y de inversión firmados y coherentes con la ficha IDI'))}
+ else X.push(PEND('resumen de la alternativa seleccionada'));
+ // 12. RIS
+ X.push(H1('Requisitos de información sectorial (RIS 2026)'));
+ const RI=risItems(P),ST={ok:'Incluido / adjunto',pend:'Por adjuntar',na:'No aplica'};
+ X.push(P_(`Para la etapa de ${etapaNom(g.etapa).toLowerCase()}, la RIS 2026 del subsector ${Tp.sub||''} exige los siguientes antecedentes. El estado indica si se adjuntan con esta postulación.`));
+ if(RI.length){X.push(TB(['Antecedente requerido','Observación de la RIS','Estado'],RI.map(x=>[x.req.slice(0,260),String(x.obs||'').replace(/\n/g,' ').slice(0,260)||'–',ST[g.ris[x.k]||'pend']]),[3600,3838,1400],{num:false}));X.push(CAP('Antecedentes RIS de la etapa','MDSF, '+((Tp.ris||[]).map(f=>f.replace(/\.pdf$/i,'')).join(', '))));}
+ else X.push(PEND('la RIS del subsector no detalla requisitos para esta etapa: aplicar los requisitos genéricos de las NIP'));
+ // Conclusiones
+ if(PF&&PF.postulacionSNI){X.push(...PF.postulacionSNI(E,S));X.push(...PF.tdrDiseno(E,S));X.push(...PF.involucrados(E,S))}
+ X.push(new Paragraph({heading:E.D.HeadingLevel.HEADING_1,children:[R('Conclusiones',{bold:true,size:22})]}));
+ X.push(P_(`El estudio identifica en la comuna de ${com} el problema de ${low(String(P.problema.central||'oferta insuficiente').replace(/\.$/,''))}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}.`));
+ if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)} y un ${Tp.indicador||'costo por unidad'} de ${$(A.ind)}.`));
+ X.push(P_(`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
+
+
+ // fundamentación comunal neutral (no sectorial)
+ function FUG(k){const out=[],X=X3;if(!X)return out;const N=X.nivel||{},C3=X.com,Rg=X.reg;
+  const cmp=(a,b,t=0.05)=>!b?'':a>b*(1+t)?'superior al':a<b*(1-t)?'inferior al':'';
+  if(k==='loc'&&X.km2&&N.reg&&N.reg.km2){const dR=N.reg.pob/N.reg.km2;out.push(P_(`La densidad comunal es ${cmp(X.dens,dR)||'similar al'} promedio regional (${fmt1(dR)} habitantes por km²). ${X.dens>2000?'Es un territorio urbano denso, donde la localización del proyecto debe privilegiar la cercanía a la población y al transporte público.':X.dens>100?'La comuna combina áreas urbanas consolidadas con sectores de menor densidad, por lo que la localización debe privilegiar la accesibilidad desde los principales ejes.':'Es un territorio extenso y de baja densidad, donde la distancia y el tiempo de traslado son determinantes para el acceso al servicio.'}`))}
+  if(k==='pobreza'&&X.pobz&&X.pobz.ing&&N.reg)out.push(P_(`La pobreza por ingresos de ${com} (${fmt1(X.pobz.ing[1])}%) es ${cmp(X.pobz.ing[1],N.reg.pobIng,0.1)||'similar al'} promedio regional (${fmt1(N.reg.pobIng)}%). La población en situación de pobreza depende en mayor medida de los servicios públicos, lo que refuerza la pertinencia de una inversión pública en el territorio.`));
+  if(k==='urbano'&&X.perm&&X.perm.length){const t=X.perm.reduce((a,r)=>a+r[1],0),h=X.c0.hog||0;out.push(P_(`Las viviendas autorizadas en el período equivalen al ${h?pct(t/h):'–'} de los hogares censados en 2024, lo que da cuenta de ${h&&t/h>0.05?'un crecimiento habitacional relevante que aumentará la población del área de influencia y la demanda del servicio':'un crecimiento habitacional moderado'}.`))}
+  if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
+  return out}
+}
+function mkFUG(E){const {P_,X3,com}=E;
+ function FUG(k){const out=[],X=X3;if(!X)return out;const N=X.nivel||{},C3=X.com,Rg=X.reg;
+  const cmp=(a,b,t=0.05)=>!b?'':a>b*(1+t)?'superior al':a<b*(1-t)?'inferior al':'';
+  if(k==='loc'&&X.km2&&N.reg&&N.reg.km2){const dR=N.reg.pob/N.reg.km2;out.push(P_(`La densidad comunal es ${cmp(X.dens,dR)||'similar al'} promedio regional (${fmt1(dR)} habitantes por km²). ${X.dens>2000?'Es un territorio urbano denso, donde la localización del proyecto debe privilegiar la cercanía a la población y al transporte público.':X.dens>100?'La comuna combina áreas urbanas consolidadas con sectores de menor densidad, por lo que la localización debe privilegiar la accesibilidad desde los principales ejes.':'Es un territorio extenso y de baja densidad, donde la distancia y el tiempo de traslado son determinantes para el acceso al servicio.'}`))}
+  if(k==='pobreza'&&X.pobz&&X.pobz.ing&&N.reg)out.push(P_(`La pobreza por ingresos de ${com} (${fmt1(X.pobz.ing[1])}%) es ${cmp(X.pobz.ing[1],N.reg.pobIng,0.1)||'similar al'} promedio regional (${fmt1(N.reg.pobIng)}%). La población en situación de pobreza depende en mayor medida de los servicios públicos, lo que refuerza la pertinencia de una inversión pública en el territorio.`));
+  if(k==='urbano'&&X.perm&&X.perm.length){const t=X.perm.reduce((a,r)=>a+r[1],0),h=X.c0.hog||0;out.push(P_(`Las viviendas autorizadas en el período equivalen al ${h?pct(t/h):'–'} de los hogares censados en 2024, lo que da cuenta de ${h&&t/h>0.05?'un crecimiento habitacional relevante que aumentará la población del área de influencia y la demanda del servicio':'un crecimiento habitacional moderado'}.`))}
+  if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
+  return out}
+ return FUG}
+const API={VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
+})(typeof window!=='undefined'?window:globalThis);
