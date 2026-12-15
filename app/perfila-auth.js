@@ -7,8 +7,14 @@
   // Oculta la app hasta saber si hay sesión (evita ver la pantalla antigua un instante).
   const raiz = document.documentElement; raiz.classList.add('pa-esp');
   const st0 = document.createElement('style'); st0.textContent = '.pa-esp #shell,.pa-esp #loginv{visibility:hidden}'; document.head.appendChild(st0);
+  // Aviso de carga mientras bajan los scripts de la app (tardan unos segundos la primera vez).
+  const carga = document.createElement('div'); carga.id = 'pcarga';
+  carga.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;font:600 15px Inter,system-ui,sans-serif;color:#475569';
+  carga.innerHTML = '<span style="width:18px;height:18px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:pgira .8s linear infinite"></span>Cargando Perfila…<style>@keyframes pgira{to{transform:rotate(360deg)}}</style>';
+  (document.body || document.documentElement).appendChild(carga);
+  const sinCarga = () => { const c = document.getElementById('pcarga'); if (c) c.remove(); };
   let listo0; window.PERFILA_LISTO = new Promise((r) => { listo0 = r; });
-  const listo = () => { raiz.classList.remove('pa-esp'); listo0(); };
+  const listo = () => { sinCarga(); raiz.classList.remove('pa-esp'); listo0(); };
   let sb = null, sesion = null, entregado = false;
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -100,6 +106,7 @@
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
       el = document.createElement('div'); el.id = 'pauth'; document.body.appendChild(el);
     }
+    sinCarga();
     const [tit, sub, btn] = TXT[modo];
     const campos = [];
     if (modo === 'registro') campos.push('<div><label for="pa-n">Nombre</label><input id="pa-n" required autocomplete="name" placeholder="Tu nombre"></div>');
