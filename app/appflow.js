@@ -81,6 +81,10 @@ const PROBX=()=>PerfilaV.PROB;
 function kqAccion(P){const T=PerfilaV.tipo(P.v.tip)||{};if(!['obra','cons','vial','emerg'].includes(T.kind))return '';const a0=PerfilaV.accDe(Object.assign({},P,{v:Object.assign({},P.v,{accion:''})}));
  const ops=PerfilaV.ACCS.filter(a=>a!=='Adquisición'&&(T.kind==='obra'||!['Construcción','Ampliación'].includes(a)));
  return `<div class="grid" style="margin-bottom:14px">${F('v.accion','Tipo de intervención',{sel:[['','Según el nombre: '+a0]].concat(ops.map(a=>[a,a])),h:'Mejoramiento, reposición o ampliación significan que la obra ya existe: el diagnóstico no dirá que "no existe".'})}</div>`}
+// Tipo de intervención en el SNI genérico (igual que en las vías): mejoramiento, reposición, etc. significan que ya existe.
+function accGen(P){const g=P.g||{};if(g.accion&&PerfilaV.ACCS.includes(g.accion))return g.accion;const n=String((P.meta||{}).nombre||'').trim().toLowerCase();return PerfilaV.ACCS.find(a=>n.startsWith(a.toLowerCase()))||'Construcción'}
+function kqAccionGen(P){const a0=accGen(Object.assign({},P,{g:Object.assign({},P.g,{accion:''})}));
+ return `<div class="grid" style="margin-bottom:14px">${F('g.accion','Tipo de intervención',{sel:[['','Según el nombre: '+a0]].concat(PerfilaV.ACCS.map(a=>[a,a])),h:'Mejoramiento, reposición, ampliación o normalización significan que la infraestructura ya existe: el diagnóstico no dirá que "no existe".'})}</div>`}
 function chipsV(P){const T=PerfilaV.tipo(P.v.tip)||{},ex=PerfilaV.existeDe&&PerfilaV.existeDe(P),ks=[...new Set((T.prob||[]).concat(P.v.problemas||[]))].filter(k=>!(ex&&k==='inexistente'));return `<div class="chips">${ks.map(k=>`<label><input type="checkbox" data-probv="${k}"${(P.v.problemas||[]).includes(k)?' checked':''}> ${esc(PROBX()[k].t)}</label>`).join('')}</div>`}
 function fondoSel(K){const f=FONDOS.find(x=>x.f===K.fondo)||{t:K.fondo,via:'sni',d:''};
  if(K.fondo&&!kqAbrir.fondo)return `<div class="selrow"><div><span>Fondo</span><b>${vtag(viaDe({claves:K,meta:{}}))} ${esc(K.fondo)}</b></div><button class="btn sm sec" type="button" data-kqopen="fondo">Cambiar</button></div>`;
@@ -157,7 +161,7 @@ function kqBody(P,t){const K=P.claves;if(!K)return '';if(t===3&&K.tipo&&PerfilaV
   return ''}
  if(PerfilaG2.esGen(P)){const g=P.g,T=PerfilaG2.tipo(g.tip)||{},u=T.unidad||'usuarios';
   if(t===1)return kqPlan(P)+kqVial(P);
-  if(t===3)return `<h3>¿Qué problemas tiene hoy la situación actual?</h3><div class="chips">${Object.entries(PerfilaG2.PROB).map(([k,v])=>`<label><input type="checkbox" data-probg="${k}"${(g.problemas||[]).includes(k)?' checked':''}> ${esc(v.t)}</label>`).join('')}</div>`;
+  if(t===3){const ex=accGen(P)!=='Construcción';return `${kqAccionGen(P)}<h3>¿Qué problemas tiene hoy la situación actual?</h3><div class="chips">${Object.entries(PerfilaG2.PROB).filter(([k])=>!(ex&&k==='inexistencia')).map(([k,v])=>`<label><input type="checkbox" data-probg="${k}"${(g.problemas||[]).includes(k)?' checked':''}> ${esc(v.t)}</label>`).join('')}</div>`}
   if(t===4)return `<div class="grid">${pobUIGen(P)}${F('g.ofertaActual','Capacidad actual ('+u+' al año)',{n:'',h:'0 si hoy no existe el servicio'})}</div>`;
   if(t===5)return `<div class="grid">${qk('terreno','¿Dónde se construye?',{sel:[['propio','En terreno propio'],['concesion','En terreno en concesión o comodato'],['compra','En un terreno que hay que comprar'],['bnup','En un bien nacional de uso público']]})}${qk('direccion','Dirección o ubicación *',{ph:'Calle y número, o sector'})}${qk('rol','Rol de avalúo')}${qk('supTerreno','Superficie del terreno',{n:'m²'})}${K.terreno==='compra'?qk('valorTerreno','Valor del terreno',{n:'$'}):''}${F('g.invEstimada','Inversión total estimada',{n:'$',h:'Con IVA. Se reparte en obras, equipamiento, equipos y otros'})}${F('g.opEstimada','Costo anual de operación y mantención',{n:'$'})}${T.enfoque==='MIX'?F('g.enfoque','Enfoque de evaluación',{sel:[['CE','Costo-eficiencia (VAC, CAE)'],['CB','Costo-beneficio (VAN, TIR)']]}):''}</div>`;
   return ''}
@@ -198,7 +202,7 @@ function setPath(o,p,v){const ks=p.split('.');let x=o;ks.slice(0,-1).forEach((k,
 function genPrep(P){const K=P.claves,g=P.g,T=PerfilaG2.tipo(g.tip)||{};
  Object.assign(P.meta,{comuna:K.comuna||P.meta.comuna,region:K.region||P.meta.region,institucion:K.institucion||P.meta.institucion,fuente:K.fondo||P.meta.fuente});
  if(K.comuna)P.meta.unidadTecnica='SECPLA, Municipalidad de '+K.comuna;
- P.meta.nombre=((g.etapa==='diseno'?'Diseño ':'Construcción ')+T.nombre.split(':')[0].split(' (')[0].replace(/^./,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
+ P.meta.nombre=((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+T.nombre.split(':')[0].split(' (')[0].replace(/^./,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
  g.pobObj=num(K.pobObj)||g.pobObj;g.pobRef=num(K.pobArea)||num(K.pobObj)||g.pobRef;
  {const cr=crecReg(K.region||P.meta.region||'');if(cr)g.crec=cr[1]}
  P.diag.influencia=K.alcance==='intercomunal'?'El área de influencia es intercomunal y comprende las comunas de '+(K.zonaPob||[]).map(r=>r[0]).join(', ')+'.':K.alcance==='regional'?'El área de influencia es regional.':K.alcance==='comunal'?'El área de influencia corresponde a toda la comuna de '+K.comuna+'.':P.diag.influencia;
@@ -251,7 +255,7 @@ function secVia(i,P,C){const v=P.v,T=C.T||{},k=T.kind,u=T.unidad||'';
   if(k==='f8')return card('Presupuesto por ítem',TB('v.items',[{t:'Ítem',w:240},{t:'Categoría',sel:[['equip','Equipamiento'],['gestion','Gestión y producción'],['honor','Honorarios'],['difusion','Difusión']]},{t:'Cantidad',n:1},{t:'Precio unitario ($)',n:1}])+`<div class="kp" id="live-v" style="margin-top:14px"></div>`,'Respalda cada ítem con cotizaciones. Los topes por ítem los fija cada región en sus bases.');
   return card('Presupuesto por partida',TB('v.partidas',[{t:'Partida',w:260},{t:'Unidad',w:70},{t:'Cantidad',n:1},{t:'Precio unitario ($)',n:1}])+`<div class="kp" id="live-v" style="margin-top:14px"></div>`,k==='estudio'?'Honorarios y gastos del estudio (gastos administrativos hasta 5%).':'Costo directo + gastos generales y utilidades + IVA 19%.')}
  case 4:return card('Cronograma',TB('gantt',[{t:'Actividad',w:260},{t:'Mes inicio',n:1},{t:'Mes término',n:1}]))+(k!=='f8'&&k!=='estudio'?card('Operación y mantención',`<div class="grid">${F('v.mantTxt','Compromiso de operación y mantención',{area:1,rows:3})}</div>`):'');
- case 5:{const D=PerfilaV.docsDe(P);return card('Antecedentes que se adjuntan',docsTabla(P,D),v.via==='f8'?'Lista basada en las bases 2026 de fondos concursables del 8% FNDR. Revisa las bases de tu región, que pueden pedir más.':'Lista basada en los instructivos regionales vigentes. El analista del Gobierno Regional puede pedir antecedentes adicionales.')}
+ case 5:{return card('Antecedentes que se adjuntan',docsTabla(P),v.via==='f8'?'Lista basada en las bases 2026 de fondos concursables del 8% FNDR. Revisa las bases de tu región, que pueden pedir más.':'Lista basada en los instructivos regionales vigentes. El analista del Gobierno Regional puede pedir antecedentes adicionales.')}
  case 6:return revisionVia(P,C)}}
 function cotTable(C){const rows=C.cot.map((c,j)=>`<tr${j===C.best?' style="font-weight:700"':''}><td>${esc(c.prov||'Proveedor '+(j+1))}${j===C.best?' <span class="tag ok">Elegida</span>':''}</td><td class="n">$${fmt(c.precio)}</td><td class="n">${c.vida}</td><td class="n">$${fmt(c.vac)}</td><td class="n">$${fmt(c.cae)}</td></tr>`).join('');
  return `<h3 style="margin:16px 0 8px;font-size:14px">Resultado (${C.igual?'VAC, vidas útiles iguales':'CAE, vidas útiles distintas'}, tasa social ${String(PerfilaV.TSD*100).replace('.',',')}%)</h3><div class="scroll"><table><thead><tr><th>Proveedor</th><th class="n">Precio</th><th class="n">Vida útil</th><th class="n">VAC</th><th class="n">CAE</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="st">Ingresa los precios de las cotizaciones.</td></tr>'}</tbody></table></div>`}
@@ -345,7 +349,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!cur||!projs[cur])ret
 const ORQ_VER=3;let ORQRUN=false,ORQMSG='',ORQEST=0,ORQT0=0,ORQPROM=null;
 const orqResta=()=>{if(!ORQEST)return '';const q=Math.max(5,Math.round(ORQEST-(Date.now()-ORQT0)/1000));return q>=60?` · quedan ~${Math.round(q/60)} min`:` · quedan ~${q} s`};
 async function orqOpts(P){const K=P.claves||{};let ficha=[];try{const ctx=typeof DCDATA!=='undefined'&&DCDATA&&K.comuna?PreinvGen.contexto(P,DCDATA):null;if(ctx&&window.PerfilaTerr){ficha=PerfilaTerr.ficha(ctx,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:PerfilaTerr.UVF,anio:'2026'}]:[]);if((K.uv||[]).length){const D=await PerfilaTerr.uv(ctx.cut);ficha=ficha.concat(PerfilaTerr.equipFicha(PerfilaTerr.equipUV(ctx.c0,D,K.uv)))}}}catch(e){}
- let docs=[];if(PerfilaV.esVia(P)){const d=P.v.docs||{};docs=PerfilaV.docsDe(P).map(([k,t])=>({t,ok:d[k]==='ok'||d[k]==='na'}))}
+ let docs=docsItems(P).map(x=>({t:x.t,ok:x.st!=='pend'}));
  return {tema:temaDeP(P),ficha,docs,onEdit:k=>markEdit(P,k)}}
 async function orqRun(P,onMsg){if(ORQRUN)return ORQPROM;ORQRUN=true;ORQT0=Date.now();ORQEST=40;useP(P);let fin;ORQPROM=new Promise(r=>fin=r);const sm=(typeof SAMPLE!=='undefined'&&SAMPLE)||null;
  try{const rep=await PerfilaAg.orquestar(sm,P,G,Object.assign(await orqOpts(P),{onEst:e=>{ORQEST=e+(Date.now()-ORQT0)/1000},onStep:m=>{ORQMSG=m;onMsg&&onMsg(m)}}));
@@ -366,7 +370,7 @@ const AGIC={'Investigador territorial':'pin','Normativo':'layers','Motor de cál
 function orqFaltas(P){const out=[];let red=0;try{useP(P);const det=PerfilaAg.auditar(P,G);const MAP=PerfilaV.esVia(P)?AG_PASO_V:AG_PASO;
   const ids=new Set(det.items.filter(x=>x.ok===false).map(x=>x.id));const vac=[];try{PerfilaAg.campos(P).forEach(([k,l])=>{if(!String(get(P,k)||'').trim())vac.push([k,l])})}catch(e){}
   det.items.filter(x=>x.ok===false).forEach(x=>{if(x.quien==='redactor'){red++;return}if(x.id==='textos'&&vac.length){vac.forEach(([k,l])=>out.push({ag:'Auditor',t:`Falta el texto "${l}". Escríbelo en su paso o pulsa "Auditar y corregir".`,paso:pasoDeCampo(P,k),k,nivel:x.nivel}));return}if(/^obs/.test(x.id)&&((/instituci|comuna/i.test(x.t)&&ids.has('inst'))||(/presupuesto|monto|costo/i.test(x.t)&&ids.has('monto'))||(/beneficiari/i.test(x.t)&&ids.has('benef'))))return;const kc=campoDe(x),pc=kc?pasoDeCampo(P,kc):null;out.push({ag:'Auditor',t:x.accion||x.t,paso:pc!=null?pc:MAP[x.id],k:pc!=null?kc:'',nivel:x.nivel})});
-  if(PerfilaV.esVia(P)){const d=P.v.docs||{},D=PerfilaV.docsDe(P),f=D.filter(([k])=>!(d[k]==='ok'||d[k]==='na'));if(f.length)out.unshift({ag:'Normativo',t:`Marca los antecedentes que ya tienes: falta${f.length>1?'n':''} ${f.length} de ${D.length} (${f.slice(0,2).map(x=>x[1]).join('; ')}${f.length>2?'…':''})`,paso:5,k:'@docs',nivel:'aviso'})}}catch(e){console.warn('faltas',e)}
+  {const D=docsItems(P),f=D.filter(x=>x.st==='pend'),pd=PerfilaV.esVia(P)?5:SECS.length-2;if(f.length)out.unshift({ag:'Normativo',t:`Marca los antecedentes que ya tienes: falta${f.length>1?'n':''} ${f.length} de ${D.length} (${f.slice(0,2).map(x=>x.t).join('; ')}${f.length>2?'…':''})`,paso:pd,k:'@docs',nivel:'aviso'})}}catch(e){console.warn('faltas',e)}
  return {out,red}}
 function orqCard(P){if(typeof PerfilaAg==='undefined')return '';const R=P.orq;const {out,red}=orqFaltas(P);
  const n=out.length,ok=!n;
@@ -426,7 +430,7 @@ function obsCard(O){return card('Observaciones antes de postular',O.length?`<ul 
 
 
 // ---------- Evidencia de terreno (catastro, encuesta, conteos) ----------
-function evStep(P,i){if(PerfilaV.esVia(P))return i===1;if(PerfilaG2.esGen(P))return i===4;return false}
+function evStep(P,i){if(PerfilaV.esVia(P))return i===1;if(PerfilaG2.esGen(P))return i===4;return i===2}
 // El catastro es de la oferta del MISMO servicio en el área de influencia (no de todo el equipamiento): define la brecha oferta-demanda.
 const CATX={deporte:'Recintos deportivos del área de influencia: multicanchas, canchas, gimnasios y plazas activas, con su estado y distancia al proyecto. Los colegios solo cuentan si su cancha es de uso comunitario (indícalo en Observación).',
  espacio:'Plazas, áreas verdes y parques del área de influencia, con su superficie, estado y distancia al proyecto.',
@@ -642,6 +646,8 @@ document.addEventListener('input',e=>{const el=e.target;if(!cur||!projs[cur])ret
  if(el.closest('.kq'))setTimeout(()=>kqChanged(false),0);
  else if(PerfilaV.esVia(P)&&(el.dataset.tk||'').startsWith('v.'))setTimeout(()=>{liveVia(P);const hk=$('hd-k');if(hk)hk.innerHTML=hdKpis(P)},0)});
 document.addEventListener('change',e=>{const el=e.target;if(!cur||!projs[cur])return;const P=projs[cur];
+ if(el.dataset.k==='g.accion'&&P.g){P.g.accion=el.value;const a=accGen(P),n=String(P.meta.nombre||'');const w=PerfilaV.ACCS.concat(['Diseño']).find(x=>n.toLowerCase().startsWith(x.toLowerCase()+' '));if(w&&w!==a)P.meta.nombre=a+n.slice(w.length);
+  if(a!=='Construcción'){P.g.problemas=(P.g.problemas||[]).filter(x=>x!=='inexistencia');P.g.alts.forEach((x,i)=>{if(/^Construcción de nueva infraestructura$/.test(x.desc||''))x.desc=a+' de la infraestructura existente'})}touch();setTimeout(rerenderSec,0)}
  if(el.dataset.k==='v.accion'){P.v.accion=el.value;if(PerfilaV.existeDe(P))P.v.problemas=(P.v.problemas||[]).filter(x=>x!=='inexistente');touch();setTimeout(rerenderSec,0)}
  if(el.dataset.probv){const v=P.v;v.problemas=(v.problemas||[]).filter(x=>x!==el.dataset.probv);if(el.checked)v.problemas.push(el.dataset.probv);touch()}
  if(el.dataset.vdoc){P.v.docs[el.dataset.vdoc]=el.value;touch();refreshLive();return}
@@ -691,11 +697,17 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-plaset]');
 
 // Antecedentes: un clic por fila (botones segmentados) y acciones masivas, en vez de un menú por fila.
 const DOCST=[['pend','Por adjuntar'],['ok','Adjunto'],['na','No aplica']];
-function docsTabla(P,D){const v=P.v;v.docs=v.docs||{};const n=D.filter(([k])=>v.docs[k]==='ok'||v.docs[k]==='na').length;
+// Las tres familias guardan el estado distinto: vías en P.v.docs, SNI genérico en P.g.ris (RIS por etapa), SAR en P.ris (filas [antecedente, estado]).
+const DOCSAR={pend:'Por adjuntar',ok:'Adjunto',na:'No aplica'};
+function docsItems(P){if(PerfilaV.esVia(P)){const d=P.v.docs||{};return PerfilaV.docsDe(P).map(([k,t])=>({k,t,st:d[k]||'pend'}))}
+ if(PerfilaG2.esGen(P)){const r=(P.g&&P.g.ris)||{};return PerfilaG2.risItems(P).map(x=>({k:x.k,t:x.req,obs:x.obs,st:r[x.k]||'pend'}))}
+ return (P.ris||[]).filter(r=>r&&String(r[0]||'').trim()).map((r,i)=>{const e=String(r[1]||'');return {k:String(i),t:r[0],st:!e.trim()||/adjuntar|pendiente/i.test(e)?'pend':/no aplica/i.test(e)?'na':'ok',det:/^(adjunto|por adjuntar|no aplica)$/i.test(e.trim())?'':e}})}
+function docSet(P,k,a){if(PerfilaV.esVia(P)){P.v.docs=P.v.docs||{};P.v.docs[k]=a;return}if(PerfilaG2.esGen(P)){P.g.ris=P.g.ris||{};P.g.ris[k]=a;return}const r=(P.ris||[])[+k];if(r)r[1]=DOCSAR[a]}
+function docsTabla(P){const D=docsItems(P),n=D.filter(x=>x.st!=='pend').length;if(!D.length)return '<p class="st">No hay antecedentes requeridos para esta etapa.</p>';
  return `<div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><span class="st"><b>${n} de ${D.length}</b> listos</span><span class="row" style="gap:8px"><button type="button" class="btn sec sm" data-vdocall="ok">${ic('check')} Marcar todos como adjuntos</button><button type="button" class="btn ghost sm" data-vdocall="pend">Desmarcar todos</button></span></div>
- <div class="scroll"><table><thead><tr><th>Antecedente</th><th style="width:300px">Estado</th></tr></thead><tbody>${D.map(([key,t])=>{const cur=v.docs[key]||'pend';return `<tr><td>${esc(t)}</td><td><div class="segc" role="radiogroup" aria-label="Estado de ${esc(t)}">${DOCST.map(([a,b])=>`<button type="button" role="radio" aria-checked="${cur===a}" class="${cur===a?'on '+a:''}" data-vdocset="${key}|${a}">${b}</button>`).join('')}</div></td></tr>`}).join('')}</tbody></table></div>`}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-vdocset],[data-vdocall]');if(!t||!cur)return;const P=projs[cur];if(!P||!P.v)return;P.v.docs=P.v.docs||{};
- if(t.dataset.vdocset){const [k,a]=t.dataset.vdocset.split('|');P.v.docs[k]=a}else{PerfilaV.docsDe(P).forEach(([k])=>{if(t.dataset.vdocall==='pend'||P.v.docs[k]!=='na')P.v.docs[k]=t.dataset.vdocall})}
+ <div class="scroll"><table><thead><tr><th>Antecedente</th><th style="width:300px">Estado</th></tr></thead><tbody>${D.map(x=>`<tr><td>${esc(x.t)}${x.obs?`<details class="st" style="margin-top:4px"><summary>Lo que pide la RIS</summary><div style="white-space:pre-line">${esc(x.obs)}</div></details>`:''}${x.det?`<div class="st" style="font-size:12px">${esc(x.det)}</div>`:''}</td><td><div class="segc" role="radiogroup" aria-label="Estado de ${esc(x.t)}">${DOCST.map(([a,b])=>`<button type="button" role="radio" aria-checked="${x.st===a}" class="${x.st===a?'on '+a:''}" data-vdocset="${esc(x.k)}|${a}">${b}</button>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-vdocset],[data-vdocall]');if(!t||!cur)return;const P=projs[cur];if(!P)return;useP(P);
+ if(t.dataset.vdocset){const i=t.dataset.vdocset.lastIndexOf('|');docSet(P,t.dataset.vdocset.slice(0,i),t.dataset.vdocset.slice(i+1))}else docsItems(P).forEach(x=>{if(t.dataset.vdocall==='pend'||x.st!=='na')docSet(P,x.k,t.dataset.vdocall)});
  touch();const y=window.scrollY,sc=$('sec');if(sc)pintaSec(sc);window.scrollTo(0,y)});
 
 document.addEventListener('click',e=>{const t=e.target.closest('[data-mkok],[data-mkdel]');if(!t)return;const P=projs[cur];if(!P)return;const j=+(t.dataset.mkok??t.dataset.mkdel);const mk=PerfilaAg.marcadores(P)[j];if(!mk)return;
@@ -713,9 +725,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.
 let IRK=null;const CPASO={sig:'',m:{}};
 // Pendientes del auditor sin campo propio → elemento del formulario ('@' = tabla, mapa u otro control)
 const ID_CAMPO={inst:'meta.institucion',benef:'v.benefDir',benefRef:'v.benefDir',benefTxt:'v.benefDir',monto:'@presupuesto',montoTxt:'@presupuesto',pladeco:'@pladeco',zona:'@zona',evid:'@evid'};
-const SEL_ESP={'@presupuesto':'[data-tk^="v.partidas|"],[data-tk^="v.cotiz|"],[data-tk^="v.items|"],[data-add="v.partidas"],[data-add="v.cotiz"],[data-add="v.items"]','@docs':'[data-vdocall],[data-vdocset]','@pladeco':'[data-plaset]','@zona':'#uv-map','@evid':'[data-tk^="ev.cat|"],[data-osm]'};
+const SEL_ESP={'@presupuesto':'[data-tk^="v.partidas|"],[data-tk^="v.cotiz|"],[data-tk^="v.items|"],[data-add="v.partidas"],[data-add="v.cotiz"],[data-add="v.items"],[data-tk^="inv|"],[data-k="g.alts.0.obra"]','@docs':'[data-vdocall],[data-vdocset]','@pladeco':'[data-plaset]','@zona':'#uv-map','@evid':'[data-tk^="ev.cat|"],[data-osm],[data-evauto],[data-add="ev.cat"]'};
 const selCampo=k=>k[0]==='@'?SEL_ESP[k]:`[data-k="${CSS.escape(k)}"],[data-tk^="${CSS.escape(k)}|"]`;
-const campoDe=x=>x.campo||ID_CAMPO[x.id]||'';
+const ID_NOVIA={benef:['claves.pobObj','g.pobObj','demanda.pobObj'],benefRef:['g.pobRef','claves.pobObj','demanda.pobObj'],benefTxt:['claves.pobObj','g.pobObj','demanda.pobObj'],idi:['meta.idi'],pladeco:['@pladeco','claves.pladeco'],pladecoVig:['claves.pladecoAnio','@pladeco'],zona:['@zona'],evid:['@evid'],monto:['@presupuesto'],montoTxt:['@presupuesto'],altJust:['g.altJust','textos.altJust'],inst:['meta.institucion','claves.institucion']};
+const campoDe=x=>{if(x.campo)return x.campo;const P=cur&&projs[cur];if(P&&!PerfilaV.esVia(P)){const L=(ID_NOVIA[x.id]||[]).slice();if(!L.length){const q=KQK.find(([re])=>re.test(x.t||'')||re.test(x.accion||''));if(q)L.push(...q[1])}for(const k of L){if(pasoDeCampo(P,k)!=null)return k}return ''}const k=ID_CAMPO[x.id]||'';if(P&&/^pladeco/.test(x.id||'')&&(!k||pasoDeCampo(P,k)==null)){for(const c of (x.id==='pladecoVig'?['claves.pladecoAnio','claves.pladeco']:['claves.pladeco']))if(pasoDeCampo(P,c)!=null)return c}return k};
 function pasoDeCampo(P,k){const sig=cur+'|'+viaDe(P)+'|'+((P.v&&P.v.tip)||'')+'|'+((P.claves&&P.claves.tipo)||'');if(CPASO.sig!==sig){CPASO.sig=sig;CPASO.m={}}
  if(k in CPASO.m)return CPASO.m[k];if(CPASO.busy)return null;CPASO.busy=1;let r=null;const sl=selCampo(k),tp=document.createElement('template');try{for(let i=0;i<SECS.length-1;i++){tp.innerHTML=sec(i);if(tp.content.querySelector(sl)){r=i;break}}}catch(e){}finally{CPASO.busy=0}CPASO.m[k]=r;return r}
 // Preguntas clave (kqErr) → campo del formulario
@@ -747,3 +760,15 @@ function benefJustCalc(P){const v=P.v||{},K=P.claves||{},com=P.meta.comuna||K.co
  const cat=((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el entorno; su distancia, estado y capacidad no permiten cubrir la demanda del área de influencia, lo que justifica la intervención.`);
  return p.join('\n\n')}
 document.addEventListener('click',e=>{const t=e.target.closest('#benefcalc');if(!t||!cur)return;const P=projs[cur];P.v.benefJust=benefJustCalc(P);P.edit=P.edit||{};P.edit['v.benefJust']=Date.now();if(P.redactado)delete P.redactado['v.benefJust'];touch();pintaSec($('sec'));setTimeout(()=>focoCampo('v.benefJust'),30)});
+
+/* SNI genérico y SAR: justificación de alternativas y fundamento del área de influencia, sin IA (mismas reglas que las vías). */
+function inflGenCalc(P){const g=P.g||{},K=P.claves||{},com=P.meta.comuna||K.comuna||'la comuna',uv=(K.uv||[]).map(String),ref=num(g.pobRef),obj=num(g.pobObj),T=(typeof PerfilaG2!=='undefined'&&PerfilaG2.tipo(g.tip))||{},u=T.unidad||'usuarios';
+ const zona=uv.length?`la${uv.length>1?'s':''} unidad${uv.length>1?'es':''} vecinal${uv.length>1?'es':''} ${uv.length>1?uv.slice(0,-1).join(', ')+' y '+uv[uv.length-1]:uv[0]} de la comuna de ${com}`:`la comuna de ${com}`;
+ const p=[`El área de estudio corresponde a la comuna de ${com} y el área de influencia del proyecto a ${zona}${g.lugar?', en torno a '+String(g.lugar).replace(/\.$/,''):''}. Se define a partir de la localización del proyecto${uv.length?', marcada en el mapa de unidades vecinales,':''} y de la distancia que la población está dispuesta a recorrer para acceder al servicio, sin barreras urbanas ni geográficas relevantes dentro de ella.`];
+ if(ref)p.push(`La población de referencia es de ${fmt(ref)} personas, que corresponden a los habitantes del área de influencia según el Censo de Población y Vivienda 2024 (INE).`+(obj?` La población objetivo es de ${fmt(obj)} personas, la parte de la población de referencia que presenta el problema y que el proyecto atenderá${obj<ref?' ('+Math.round(obj/ref*100)+'% de la población de referencia)':''}.`:''));
+ const cat=((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el área; su capacidad, estado y distancia no permiten atender a la población objetivo, lo que justifica la intervención.`);
+ return p.join('\n\n')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-altcalc],#inflcalc');if(!t||!cur)return;const P=projs[cur];let k,val='';
+ if(t.id==='inflcalc'){k='diag.influencia';P.diag=P.diag||{};val=inflGenCalc(P)}
+ else{k=t.dataset.altcalc;val=k==='g.altJust'?PerfilaAg.altJustGen(P):PerfilaAg.altJustSar(P);if(!val){let m=t.parentNode.querySelector('.altmsg');if(!m){m=document.createElement('span');m.className='st altmsg';m.style.color='#b42318';t.parentNode.appendChild(m)}m.textContent='Faltan los costos de al menos dos alternativas para calcular la comparación.';return}}
+ const ks=k.split('.');let o=P;ks.slice(0,-1).forEach(z=>{o[z]=o[z]||{};o=o[z]});o[ks[ks.length-1]]=val;P.edit=P.edit||{};P.edit[k]=Date.now();if(P.redactado)delete P.redactado[k];touch();pintaSec($('sec'));setTimeout(()=>focoCampo(k),30)});
