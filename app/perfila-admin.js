@@ -2,7 +2,7 @@
 // Aparece como "Usuarios" en el menú; lista cuentas, plan, estado, uso de IA y permite activar, suspender o cambiar el plan.
 (function () {
   if (!window.PERFILA_WEB) return;
-  const PLANES = [['prueba', 'Prueba'], ['basico', 'Básico'], ['profesional', 'Profesional'], ['municipal', 'Municipal'], ['administrador', 'Administrador']];
+  const PLANES = [['prueba', 'Prueba'], ['basico', 'Inicial'], ['profesional', 'Profesional'], ['municipal', 'Municipal'], ['administrador', 'Administrador']];
   const PRECIO = { in: 4, out: 20 }; // US$ por millón de tokens (claude-opus-5-5)
   let datos = null, filtro = '', cargando = false, msg = '';
   const e = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,6 +15,7 @@
   const estadoDe = (u) => (u.estado === 'suspendido' ? ['Suspendida', 'error'] : vencido(u) ? ['Vencida', 'aviso'] : ['Activa', 'ok']);
 
   // Modo Administrar: selector "Formular | Administrar" arriba del menú; en modo admin el menú y el fondo cambian.
+  const PRECIOS = { prueba: ['Gratis, 7 días', '1'], basico: ['$29.990 + IVA', '2'], profesional: ['$49.990 + IVA', '4'], municipal: ['UF 10 + IVA', '25 (5 usuarios)'], administrador: ['—', 'Sin límite'] };
   const VISTAS = { '#usuarios': 'Usuarios', '#adm-ia': 'Uso de IA', '#adm-planes': 'Planes' };
   const esAdm = () => location.hash in VISTAS;
   const ICO = {
@@ -113,9 +114,9 @@ body.madm main .card,body.madm main .kp>div{background:#fff;border-color:#d3dce8
 <section class="card"><h2>Por cuenta</h2><div class="scroll"><table><thead><tr><th>Usuario</th><th>Plan</th><th class="n">Hoy</th><th class="n">30 días</th><th class="n">Tokens 30 días (entrada / salida)</th><th class="n">Costo 30 días</th></tr></thead><tbody>${L.map(({ u, c }) => `<tr><td><b>${e(u.nombre || '(sin nombre)')}</b><br><span class="st">${e(u.email)}</span></td><td>${e((PLANES.find(([k]) => k === u.plan) || [0, u.plan])[1])}</td><td class="n">${n(u.llamadas_hoy)}</td><td class="n">${n(u.llamadas_30d)}</td><td class="n">${n(u.tok_in_30d)} / ${n(u.tok_out_30d)}</td><td class="n">US$ ${c.toFixed(2).replace('.', ',')}</td></tr>`).join('') || '<tr><td colspan="6" class="st">Sin cuentas</td></tr>'}</tbody></table></div></section>`;
       return;
     }
-    const filas = PLANES.map(([k, t]) => { const U = T.filter((u) => u.plan === k); return `<tr><td><b>${t}</b></td><td class="n">${U.length}</td><td class="n">${U.filter((u) => u.estado !== 'suspendido' && !vencido(u)).length}</td><td class="n">${U.filter((u) => vencido(u)).length}</td><td class="n">${U.filter((u) => u.estado === 'suspendido').length}</td></tr>`; }).join('');
-    main.innerHTML = cab('Planes', 'Cuántas cuentas hay en cada plan. Los planes por ahora son etiquetas: todavía no hay cobro automático. El plan y el vencimiento de cada cuenta se cambian en Usuarios.') +
-      `<section class="card"><div class="scroll"><table><thead><tr><th>Plan</th><th class="n">Cuentas</th><th class="n">Activas</th><th class="n">Vencidas</th><th class="n">Suspendidas</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
+    const filas = PLANES.map(([k, t]) => { const U = T.filter((u) => u.plan === k); const P = PRECIOS[k] || ['—', '—']; return `<tr><td><b>${t}</b></td><td>${P[0]}</td><td class="n">${P[1]}</td><td class="n">${U.length}</td><td class="n">${U.filter((u) => u.estado !== 'suspendido' && !vencido(u)).length}</td><td class="n">${U.filter((u) => vencido(u)).length}</td><td class="n">${U.filter((u) => u.estado === 'suspendido').length}</td></tr>`; }).join('');
+    main.innerHTML = cab('Planes', 'Cuántas cuentas hay en cada plan. Precios publicados en la página de inicio. Todavía no hay cobro automático ni límite por plan: el plan es una etiqueta. El plan y el vencimiento de cada cuenta se cambian en Usuarios.') +
+      `<section class="card"><div class="scroll"><table><thead><tr><th>Plan</th><th>Precio mensual</th><th class="n">Preinversionales con IA al mes</th><th class="n">Cuentas</th><th class="n">Activas</th><th class="n">Vencidas</th><th class="n">Suspendidas</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
   }
 
   async function guardar(tr, estado) {
