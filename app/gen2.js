@@ -43,7 +43,7 @@ function nuevoG(tid){const T=tipo(tid)||{};return {tip:tid,etapa:(T.etapas&&T.et
 
 // ---------- cálculo ----------
 function calc(P){
- const g=P.g,T=tipo(g.tip)||{},H=num(T.horizonte)||20,r=TSD,cb=g.enfoque==='CB';
+ const g=P.g,T=tipo(g.tip)||{},S31=(typeof PerfilaS31!=='undefined'?PerfilaS31:null),H=(S31&&S31.es(P)&&num(S31.reglas(P).horizonte))||num(T.horizonte)||20,r=TSD,cb=g.enfoque==='CB';
  const pob=num(g.pobObj),cr=num(g.crec)/100,coef=num(g.coef)||1,b0=num(g.base)||2026;
  const proy=[];for(let t=0;t<=H;t++){const p=pob*Math.pow(1+cr,t);proy.push([b0+t,p,p*coef])}
  const dem1=proy[1]?proy[1][2]:0,demAvg=proy.slice(1).reduce((a,x)=>a+x[2],0)/H||0;
@@ -92,7 +92,9 @@ function observaciones(P,C){
  if(!(P.gantt||[]).length)add(9,'aviso','Falta la carta Gantt.');
  if(!String(g.finOp||'').trim())add(10,'aviso','Falta indicar quién financia la operación y mantención (compromiso firmado).');
  const R=risItems(P),pend=R.filter(x=>(g.ris[x.k]||'pend')==='pend').length;
- if(R.length&&pend)add(11,'aviso',`Quedan ${pend} antecedentes RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
+ if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)){const D=PerfilaS31.docs(P),dd=(P.s31&&P.s31.docs)||{},np=D.filter(([k])=>(dd[k]||'pend')==='pend').length;if(np)add(11,'aviso',`Quedan ${np} antecedentes de la carpeta digital del BIP por adjuntar.`)}
+ else if(R.length&&pend)add(11,'aviso',`Quedan ${pend} antecedentes RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
+ if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))O.push(...PerfilaS31.observaciones(P));
  return O;
 }
 function risItems(P){const g=P.g,T=tipo(g.tip);if(!T||!CAT)return [];const out=[];
@@ -184,7 +186,7 @@ function doc(E){
  const K=P.claves||{},tema=PF?PF.temaDe(g.tip,Tp.nombre,Tp.sector):'general';
  const alt2=C.alts.filter((a,i)=>i!==C.best&&a.invM).sort((a,b)=>(cb?b.van-a.van:a.vac-b.vac))[0];
  const S={tema,com,reg,uvInfo:(K&&K.uvInfo)||[],nombre:M.nombre||Tp.nombre,lugar:g.lugar,direccion:K.direccion,terreno:K.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:g.tip,erdCat:TR?TR.erdDe(reg||M.region):null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},etapa:g.etapa,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
-  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',kind:'obra',X3,
+  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',s31:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s31docs:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?PerfilaS31.docs(P).map(([k,t])=>[t,({ok:'Adjunto',na:'No aplica'})[((P.s31||{}).docs||{})[k]]||'Por adjuntar']):null,kind:'obra',X3,
   pobComuna:X3&&X3.com?X3.com.pob:0,pobAfect:num(g.pobRef),pobObj:num(g.pobObj),benefDir:num(g.pobObj),inst:M.institucion,bip:M.idi,fecha:M.fecha,
   mantResp:M.institucion,opAnual:A?A.coM:0,alt:an?an.nombre:'',difPct:(A&&alt2)?(cb?null:(A.vac-alt2.vac)/alt2.vac):null,deficit:C.def1>0?C.def1:0,
   causa:'la falta de capacidad y de estándar de la infraestructura',prcZona:(()=>{try{const q=X3&&X3.prc&&X3.prc.q;if(q&&q.zona&&typeof PerfilaPRC!=='undefined'){const z=PerfilaPRC.propZona(q.zona);return z.cod+(z.nom?' ('+z.nom+')':'')}}catch(e){}return K.prcZona||''})()};
@@ -212,6 +214,7 @@ function doc(E){
  X.push(P_(cb?`El enfoque de evaluación es costo-beneficio: se identifican, cuantifican y valoran los beneficios y costos sociales de cada alternativa, y se calculan el Valor Actual Neto social (VAN) y la Tasa Interna de Retorno social (TIR). Se recomienda la alternativa con VAN mayor o igual a cero y de mayor VAN.`:`El enfoque de evaluación es costo-eficiencia: las alternativas entregan beneficios similares, por lo que se selecciona la de menor costo para la sociedad mediante el Valor Actual de Costos (VAC), el Costo Anual Equivalente (CAE) y el indicador ${Tp.indicador||'CAE por unidad de demanda'}.`));
  X.push(TB(['Parámetro','Valor'],[['Enfoque',cb?'Costo-beneficio':'Costo-eficiencia'],['Indicador',cb?'VAN y TIR social':(Tp.indicador||'CAE por unidad')],['Criterio de decisión',Tp.criterio||''],['Horizonte de evaluación',C.H+' años'],['Tasa social de descuento','5,5% (precios sociales 2026)'],['Unidad de demanda',u]],[3000,5838],{num:false}));X.push(CAP('Parámetros de evaluación','MDSF, metodologías sectoriales y precios sociales 2026'));
  if(PF){X.push(H2('Proceso de inversión'));X.push(...PF.proceso(E,S))}
+ if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))X.push(...PerfilaS31.word(E,P));
  // 2. Presentación
  X.push(H1('Presentación y orientaciones sectoriales'));
  if(PF)X.push(...PF.marcoConceptual(E,S));
@@ -346,7 +349,7 @@ function doc(E){
  X.push(new Paragraph({heading:E.D.HeadingLevel.HEADING_1,children:[R('Conclusiones',{bold:true,size:22})]}));
  X.push(P_(`El estudio identifica en la comuna de ${com} el problema de ${low(String(P.problema.central||'oferta insuficiente').replace(/\.$/,''))}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}.`));
  if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)} y un ${Tp.indicador||'costo por unidad'} de ${$(A.ind)}.`));
- X.push(P_(`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
+ X.push(P_(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?`Por tratarse de un proyecto menor a 5.000 UTM, exento del informe del Ministerio de Desarrollo Social y Familia, se solicita al Gobierno Regional su revisión técnica y su declaración de admisibilidad para financiar la etapa de ${etapaNom(g.etapa).toLowerCase()} con cargo al Subtítulo 31.`:`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
 
 
  // fundamentación comunal neutral (no sectorial)
