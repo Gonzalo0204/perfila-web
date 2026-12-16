@@ -26,7 +26,8 @@
     const t = token(); if (t) headers.Authorization = 'Bearer ' + t;
     const r = await fetch('/api/claude', { method: 'POST', headers, body: JSON.stringify({ prompt, modelTier: opts.modelTier || 'default' }) });
     if (!r.ok) {
-      const e = new Error('No se pudo usar Claude (' + r.status + ')');
+      let m = ''; try { m = (await r.json()).error || ''; } catch (x) {}
+      const e = new Error(m || ('No se pudo usar Claude (' + r.status + ')'));
       e.code = r.status === 429 ? 'rate_limited' : (r.status === 401 || r.status === 403) ? 'not_granted' : 'error';
       throw e;
     }

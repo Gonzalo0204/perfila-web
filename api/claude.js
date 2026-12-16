@@ -21,11 +21,19 @@ export default async function handler(req, res) {
   if (!process.env.ANTHROPIC_API_KEY) { res.status(503).json({ error: 'Claude no está configurado en el servidor' }); return; }
   const u = await usuario(req);
   if (!u) { res.status(401).json({ error: 'Inicia sesión para usar los agentes' }); return; }
-  const cupo = await fetch(process.env.SUPABASE_URL + '/rest/v1/rpc/consumir_llamada', {
-    method: 'POST', body: '{}',
+  const rpc = (fn, body) => fetch(process.env.SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST', body: JSON.stringify(body || {}),
     headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: req.headers.authorization, 'Content-Type': 'application/json' },
-  }).then((r) => (r.ok ? r.json() : false)).catch(() => false);
-  if (cupo !== true) { res.status(429).json({ error: 'Llegaste al límite diario de uso de los agentes' }); return; }
+  });
+  // Permiso según la cuenta (admin.sql); si esa función aún no existe, se usa el cupo diario simple.
+  let permiso = await rpc('permiso_llamada').then(async (r) => (r.ok ? r.json() : r.status === 404 ? null : 'error')).catch(() => 'error');
+  if (permiso === null) permiso = await rpc('consumir_llamada').then((r) => (r.ok ? r.json() : false)).then((x) => (x === true ? 'ok' : 'limite')).catch(() => 'error');
+  const NO = {
+    suspendido: [403, 'Tu cuenta está suspendida. Escribe al administrador de Perfila.'],
+    vencido: [402, 'Tu plan venció. Renuévalo para seguir usando los agentes.'],
+    limite: [429, 'Llegaste al límite diario de uso de los agentes'],
+  };
+  if (permiso !== 'ok') { const [c, m] = NO[permiso] || [503, 'No se pudo verificar tu cuenta']; res.status(c).json({ error: m, motivo: permiso }); return; }
   const prompt = req.body && req.body.prompt;
   if (typeof prompt !== 'string' || !prompt || prompt.length > MAX_PROMPT) { res.status(400).json({ error: 'Solicitud inválida' }); return; }
 
@@ -42,6 +50,8 @@ export default async function handler(req, res) {
     });
     stream.on('text', (d) => res.write(d));
     const msg = await stream.finalMessage();
+    const us = msg.usage || {};
+    await rpc('registrar_tokens', { t_in: (us.input_tokens || 0) + (us.cache_read_input_tokens || 0) + (us.cache_creation_input_tokens || 0), t_out: us.output_tokens || 0 }).catch(() => {});
     if (msg.stop_reason === 'refusal') res.write('\u0000ERROR:Claude no pudo responder esta solicitud');
     res.end();
   } catch (e) {
