@@ -32,11 +32,17 @@
 .admsw a.on{background:#0f172a;color:#fff;font-weight:600}
 .admsw a:focus-visible{outline:2px solid #0369a1;outline-offset:1px}
 .side .adm{display:none}
-body.madm .side{background:#f8fafc}
+body.madm .side{background:#1e3a5f;border-right-color:#1e3a5f;color:#dbe4f0}
+body.madm .side .brand,body.madm .side .brand small,body.madm .side h3.adm{color:#c7d3e3}body.madm #bname{color:#fff}
 body.madm .side .adm{display:flex}body.madm .side h3.adm{display:block}
 body.madm .side>h3:not(.adm),body.madm .side>.navl:not(.adm),body.madm #nuevo,body.madm #lista{display:none}
-body.madm .side .navl.adm.on{background:#0f172a}
-body.madm main{background:#fff;border-top:4px solid #0f172a;min-height:100vh;max-width:none}`;
+body.madm .admsw{background:#ffffff26}body.madm .admsw a{color:#dbe4f0}body.madm .admsw a.on{background:#fff;color:#1e3a5f}
+body.madm .admsw a:focus-visible,body.madm .side .navl.adm:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.madm .side .navl.adm{color:#e6edf6}body.madm .side .navl.adm:hover{background:#ffffff1a}
+body.madm .side .navl.adm.on{background:#fff;color:#1e3a5f;font-weight:600}
+body.madm .me{background:#ffffff14;border-color:#ffffff33;color:#fff}body.madm .me *{color:#fff}body.madm #almac{color:#c7d3e3}
+body.madm main{background:#e8eef6;border-top:4px solid #1e3a5f;min-height:100vh;max-width:none}
+body.madm main .card,body.madm main .kp>div{background:#fff;border-color:#d3dce8}`;
     document.head.appendChild(st);
     const sw = document.createElement('div'); sw.className = 'admsw'; sw.id = 'adm-modo'; sw.setAttribute('role', 'tablist'); sw.setAttribute('aria-label', 'Modo');
     sw.innerHTML = '<a href="#inicio" id="adm-m-f" role="tab">Formular</a><a href="#usuarios" id="adm-m-a" role="tab">Administrar</a>';
