@@ -194,6 +194,9 @@ function textos(P){const o={};campos(P).forEach(([k,l])=>{o[k]={titulo:l,texto:t
 const OBS_MDSF={general:['Numerar tablas e imágenes y cuidar la presentación','Presentar la política nacional y la ERD actualizadas','Definir bien el proceso (mejoramiento, reposición, ampliación)','Árbol de problemas sin cuadros vacíos ni frases incompletas','Proyectar la población desde el año en curso; la pirámide debe corresponder al área de estudio','Acotar el área de influencia; no sobredimensionar el polígono','La población objetivo corresponde a los usuarios de la alternativa','Oferta con ficha de cada recinto del área de influencia: conservación, programación, uso y oferta efectiva','Optimizar la brecha y presentar el programa como respuesta al déficit','Tabla comparativa entre alternativas y costos bien determinados','Tasa social de descuento vigente, planillas adjuntas, sensibilización y separabilidad si corresponde','Resumen de la alternativa: población objetivo y postergada, impacto en el déficit, costos, indicadores y cronograma','Documentos del terreno (dominio, hipotecas y gravámenes, CIP, factibilidades) con menos de 6 meses y roles coherentes','Comodatos por todo el horizonte de evaluación','TDR y presupuesto de diseño con gestión de RCD (NCh 3562), aprobaciones SERVIU, Vialidad, IMIV y permiso de anteproyecto','Indicar si mitiga o se adapta al cambio climático','Certificado de operación y mantención aprobado por el concejo, con monto','Ficha IDI coherente con el estudio: subsector, indicador y beneficiarios por sexo','Costos de operación y mantención diferenciales: solo lo que agrega el proyecto respecto de la situación base','El costo de obras civiles debe cubrir toda la iniciativa','Justificar el porcentaje de reposición anual y las diferencias de dotación entre alternativas','Flujo coherente con los precios sociales y con los beneficiarios declarados','Adjuntar las tablas de cálculo de demanda, la planilla PCPS y el flujo VAC-CAE','Planimetría firmada o listado de planos firmado por la unidad técnica, y presupuesto de obras firmado por el directivo','Factibilidad de agua potable y alcantarillado cuando corresponda','Montos de la ficha IDI iguales a los del presupuesto y la planilla','El mes de inicio de las obras debe considerar el tiempo de licitación y contratación','Imágenes del área de influencia coherentes con los datos del estudio'],
  deporte:['Usar la ENHAFD 2024 para estimar la población activa y parcialmente activa','Presentar resultados de la encuesta comunal de preferencias deportivas por tramos de edad','Estimar la demanda por frecuencia semanal, con duración, participantes y superficie por actividad','Presentar la visación del IND y unidades equivalentes (UE) y horas por superficie y actividad']};
 const obsGuia=P=>{const via=!!(P.v&&P.v.via),t=String((P.g&&P.g.tip)||'');return OBS_MDSF.general.filter(x=>!via||!/IDI|\bRS\b|RATE|SEREMI|MDSF|SNI/.test(x)).concat(!via&&/deport|cancha|multicancha/i.test(t)?OBS_MDSF.deporte:[])};
+/* Pedido a Claude con la tarea indicada (el servidor elige modelo y esfuerzo). CORTE separa la parte común del pedido, que se guarda en caché. */
+const CORTE='\u0001';
+function pide(sample,prompt,tarea){const web=typeof window!=='undefined'&&window.PERFILA_WEB;return sample(web?prompt:prompt.split(CORTE).join(''),{modelTier:'default',tarea})}
 async function auditorIA(sample,P,eng,det,ficha){const C=eng.calc(P);
  const fall=det.items.filter(x=>x.ok===false).map(x=>x.t+(x.det?' ('+x.det+')':''));
  const prompt=`Actúas como analista del Gobierno Regional y de la SEREMI de Desarrollo Social y Familia que revisa un estudio preinversional chileno antes de recomendarlo (RATE). Revisa el borrador como un analista exigente que busca motivos para objetarlo, en cinco dimensiones: (1) pertinencia: el problema es real, relevante y está bien planteado, y el árbol de causas, efectos y objetivos es coherente; (2) claridad: cada párrafo tiene un mensaje, las siglas están definidas y los términos son los mismos en todo el estudio; (3) respaldo: arma mentalmente un mapa afirmación-evidencia y observa toda cifra o afirmación de los textos que no esté en DATOS o FICHA, o que los contradiga (beneficiarios, montos, población, años); (4) evaluación: alternativas comparables, indicador y horizonte correctos, coherencia con la ERD y el PLADECO, descriptor SNI; (5) diseño de la solución: el tamaño responde a la demanda y la operación y mantención están aseguradas.
@@ -203,7 +206,7 @@ Responde SOLO un JSON válido: un arreglo de hasta 8 objetos {"campo": una de la
 DATOS: ${JSON.stringify(resumen(P,C))}
 FICHA: ${JSON.stringify(ficha||[])}
 TEXTOS: ${JSON.stringify(textos(P))}`;
- const r=await sample(prompt,{modelTier:'default'});const s=String(r&&r.text||'');const j=s.slice(s.indexOf('['),s.lastIndexOf(']')+1);
+ const r=await pide(sample,prompt,'auditor');const s=String(r&&r.text||'');const j=s.slice(s.indexOf('['),s.lastIndexOf(']')+1);
  let arr=[];try{arr=JSON.parse(j)}catch(e){arr=[]}
  const keys=new Set(campos(P).map(x=>x[0]));
  return (Array.isArray(arr)?arr:[]).filter(o=>o&&o.observacion).slice(0,8).map(o=>({campo:keys.has(o.campo)?o.campo:'',nivel:o.gravedad==='error'?'error':'aviso',t:String(o.observacion),sug:String(o.sugerencia||'')}))}
@@ -219,7 +222,7 @@ Un solo mensaje por párrafo, expresado en su primera oración; define las sigla
 ${forma}
 ${PROSA[campo]&&campo!=='problema.central'?planPara(P,campo)+'\n':''}DATOS: ${JSON.stringify(resumenPara(P,C,campo))}
 TEXTO ACTUAL: ${cur||'(vacío)'}`;
- const r=await sample(prompt,{modelTier:'default'});let s=String(r&&r.text||'').trim().replace(/^```\w*\n?|```$/g,'').trim();
+ const r=await pide(sample,prompt,'corregir');let s=String(r&&r.text||'').trim().replace(/^```\w*\n?|```$/g,'').trim();
  if(campo==='meta.nombre')s=s.split('\n')[0].replace(/^["“]|["”]$/g,'');else if(/causas|efectos/.test(campo))s=limpio(s).split('\n').map(l=>l.trim()).filter(l=>l&&!(/causas/.test(campo)?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>pulir(l,P,campo)).join('\n');else s=pulir(sinAutocritica(limpio(s),P,campo),P,campo);
  return s}
 
@@ -284,20 +287,24 @@ function yaEscrito(P,k,hechos){const L=Object.fromEntries(campos(P)),o={};(hecho
 const limpio=t=>String(t||'').replace(/^```\w*\n?|```$/g,'').replace(/\*\*|__|^#+\s*/gm,'').trim();
 async function redactarCampo(sample,P,eng,k,ctxData){const C=eng.calc(P),V=vista(P,C),cur=txt(get(P,k));
  const reg=REGLAS.replace('{B}',V.benef?fmt(V.benef):'[DATO PENDIENTE]').replace('{M}',V.monto?'$'+fmt(V.monto):'[DATO PENDIENTE]');
- const prompt=`Eres el redactor experto de estudios preinversionales del Sistema Nacional de Inversiones de Chile y de postulaciones al Gobierno Regional (FNDR, FRIL, Circular 33, FNDR 8%). Redacta ${PROSA[k]} para el documento, con la profundidad de un formulador profesional: fundamenta cada afirmación con los datos entregados y cita la fuente y el año de cada cifra entre paréntesis, por ejemplo (INE, Censo 2024).
+ // Parte común a todas las secciones (va primero y se reutiliza desde la caché de la API); lo propio de la sección va después del corte.
+ const base=resumen(P,C),extra={};if(base.alternativas){if(/altJust|alts\.\d+\.desc/.test(k))extra.alternativas=base.alternativas;else extra.alternativas_nota='La comparación de alternativas (inversión, mantención, vida útil, VAC y CAE) se desarrolla solo en el capítulo de evaluación de alternativas. En esta sección no la repitas; como máximo, remítete a ese capítulo en una oración.'}
+ if(base.zona_area_influencia&&/benefJust|situacion|demanda|alcance|poblacion/.test(k))extra.zona_area_influencia=base.zona_area_influencia;delete base.alternativas;delete base.zona_area_influencia;
+ const prompt=`Eres el redactor experto de estudios preinversionales del Sistema Nacional de Inversiones de Chile y de postulaciones al Gobierno Regional (FNDR, FRIL, Circular 33, FNDR 8%). Redactarás una sección del documento (se indica al final), con la profundidad de un formulador profesional: fundamenta cada afirmación con los datos entregados y cita la fuente y el año de cada cifra entre paréntesis, por ejemplo (INE, Censo 2024).
 ${reg}
-${ESTDE(k)}
 Reglas de claridad: un solo mensaje por párrafo y ese mensaje en la primera oración; define cada sigla la primera vez (por ejemplo, Estrategia Regional de Desarrollo, ERD); une las oraciones con conectores de causa, contraste o consecuencia; usa los mismos términos que el resto del estudio. Cada afirmación debe tener respaldo en los datos entregados: si no lo tiene, suavízala o elimínala. Antes de responder, haz mentalmente un esquema inverso (idea de cada párrafo y su evidencia) y corrige el párrafo que no se conecte con el problema central.
 Evita lo que la SEREMI observa con frecuencia: ${obsGuia(P).join('; ')}.
 No uses títulos, viñetas ni markdown. Párrafos separados por una línea en blanco. Si el texto actual trae datos correctos, consérvalos y amplíalos.
-${P.v&&P.v.via?'Esta postulación es '+({fril:'un FRIL',c33:'una Circular 33',f8:'un concurso FNDR 8%'}[P.v.via]||'una postulación al Gobierno Regional')+': no requiere evaluación del Ministerio de Desarrollo Social ni ficha IDI ni recomendación RS; no los menciones.\n':''}DATOS DEL PROYECTO: ${JSON.stringify(resumenPara(P,C,k))}
+${P.v&&P.v.via?'Esta postulación es '+({fril:'un FRIL',c33:'una Circular 33',f8:'un concurso FNDR 8%'}[P.v.via]||'una postulación al Gobierno Regional')+': no requiere evaluación del Ministerio de Desarrollo Social ni ficha IDI ni recomendación RS; no los menciones.\n':''}DATOS DEL PROYECTO: ${JSON.stringify(base)}
 FICHA TERRITORIAL (dato, valor, fuente, año): ${JSON.stringify((ctxData&&ctxData.ficha)||[])}
 ${P.ev?'EVIDENCIA DE TERRENO (catastro [recinto, tipo, estado, distancia m, obs], encuesta [pregunta, %], conteos [lugar, fecha, valor, unidad]): '+JSON.stringify(P.ev):''}
-${ctxData&&ctxData.erd?'ESTRATEGIA REGIONAL: '+JSON.stringify(ctxData.erd):''}
-${planPara(P,k,ctxData&&ctxData.plan)}
+${ctxData&&ctxData.erd?'ESTRATEGIA REGIONAL: '+JSON.stringify(ctxData.erd):''}${CORTE}
+SECCIÓN QUE DEBES REDACTAR: ${PROSA[k]}.
+${ESTDE(k)}
+${Object.keys(extra).length?'DATOS PROPIOS DE ESTA SECCIÓN: '+JSON.stringify(extra)+'\n':''}${planPara(P,k,ctxData&&ctxData.plan)}
 LO QUE YA DICEN LAS OTRAS SECCIONES (idea de cada párrafo; no lo repitas, remite a ellas): ${JSON.stringify(yaEscrito(P,k,(ctxData&&ctxData.hechos)||campos(P).map(x=>x[0]).filter(x=>PROSA[x])))}
 TEXTO ACTUAL: ${cur||'(vacío)'}`;
- const r=await sample(prompt,{modelTier:'default'});return pulir(sinAutocritica(limpio(r&&r.text),P,k),P,k)}
+ const r=await pide(sample,prompt,'redactar');return pulir(sinAutocritica(limpio(r&&r.text),P,k),P,k)}
 
 
 /* Árbol desarrollado: 8 a 12 causas y efectos, cada uno con un párrafo con evidencia (como los preinversionales de Puente Alto). */
@@ -312,7 +319,7 @@ Responde solo JSON válido, sin markdown: {"c":[{"t":"…","d":"…"}],"e":[{"t"
 DATOS DEL PROYECTO: ${JSON.stringify(resumenPara(P,C,'arbol'))}
 FICHA TERRITORIAL: ${JSON.stringify((ctxData&&ctxData.ficha)||[])}
 EVIDENCIA DE TERRENO: ${JSON.stringify(P.ev||{})}`;
- const r=await sample(prompt,{modelTier:'default'});let t=limpio(r&&r.text);const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('json');
+ const r=await pide(sample,prompt,'arbol');let t=limpio(r&&r.text);const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('json');
  const o=JSON.parse(t.slice(i,j+1)),ok=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.t&&x.d).map(x=>Object.assign({t:String(x.t).trim(),d:limpio(x.d)},x.f?{f:String(x.f).trim()}:{}));
  const det={c:ok(o.c).slice(0,12),e:ok(o.e).slice(0,12)};if(det.c.length<3||det.e.length<3)throw new Error('pocas');return det}
 
@@ -339,7 +346,7 @@ CIFRAS OFICIALES: ${JSON.stringify(cifras)}
 Responde SOLO JSON válido: un arreglo de hasta 15 objetos {"seccion": título exacto de la sección, "buscar": la oración exacta copiada del texto, "reemplazo": texto nuevo o "" para eliminarla, "motivo": "repetición" | "cifra fuera de su sección" | "contradicción" | "autocrítica"}. Si el informe está bien, responde [].
 INFORME:
 ${doc}`;
- const r=await sample(prompt,{modelTier:'default'});let t=limpio(r&&r.text);const i=t.indexOf('['),j=t.lastIndexOf(']');if(i<0||j<i)return [];
+ const r=await pide(sample,prompt,'coherencia');let t=limpio(r&&r.text);const i=t.indexOf('['),j=t.lastIndexOf(']');if(i<0||j<i)return [];
  let arr;try{arr=JSON.parse(t.slice(i,j+1))}catch(e){return []}
  const cambios=[];(Array.isArray(arr)?arr:[]).slice(0,15).forEach(c=>{const k=inv[c&&c.seccion]||ks.find(x=>txt(get(P,x)).includes(c&&c.buscar||'\u0000'));if(!k||!c.buscar||String(c.buscar).length<15)return;
   if(plan.due.alternativas&&k===plan.due.alternativas.campo&&!/contradic/i.test(c.motivo||''))return;const cur=txt(get(P,k));if(!cur.includes(c.buscar))return;const rp=String(c.reemplazo||'').trim();let nuevo=cur.replace(c.buscar,()=>rp).replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').replace(/\n\s*\n\s*$/,'').trim();

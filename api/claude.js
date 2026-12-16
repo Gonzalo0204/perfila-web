@@ -5,6 +5,17 @@ import Anthropic from '@anthropic-ai/sdk';
 export const config = { maxDuration: 300 };
 
 const MODELO = process.env.PERFILA_MODEL || 'claude-opus-5-5';
+// Revisiones y ajustes mecánicos (auditor, correcciones puntuales, pasada de coherencia) van a un modelo más económico.
+// La redacción del documento y el árbol de problemas siguen en Opus. PERFILA_MODEL_REVISION=opus vuelve todo a Opus.
+const REVISION = process.env.PERFILA_MODEL_REVISION === 'opus' ? null : (process.env.PERFILA_MODEL_REVISION || 'claude-sonnet-5-5');
+const TAREAS = {
+  redactar: { model: MODELO },
+  arbol: { model: MODELO },
+  auditor: { model: REVISION, effort: 'medium' },
+  corregir: { model: REVISION, effort: 'medium' },
+  coherencia: { model: REVISION, effort: 'low' },
+};
+const CORTE = '\u0001'; // separa la parte común del pedido (se guarda en caché) de la parte propia
 const MAX_PROMPT = 400000; // caracteres
 
 async function usuario(req) {
@@ -41,17 +52,28 @@ export default async function handler(req, res) {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   try {
+    const t = TAREAS[req.body.tarea] || {};
+    const model = t.model || MODELO;
+    const i = prompt.indexOf(CORTE);
+    const content = i > 0
+      ? [{ type: 'text', text: prompt.slice(0, i), cache_control: { type: 'ephemeral' } }, { type: 'text', text: prompt.slice(i + 1).split(CORTE).join('') }]
+      : prompt.split(CORTE).join('');
     const stream = client.beta.messages.stream({
-      model: MODELO,
+      model,
       max_tokens: 32000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      messages: [{ role: 'user', content: prompt }],
+      ...(t.model && t.effort ? { output_config: { effort: t.effort } } : {}),
+      messages: [{ role: 'user', content }],
     });
     stream.on('text', (d) => res.write(d));
     const msg = await stream.finalMessage();
     const us = msg.usage || {};
-    await rpc('registrar_tokens', { t_in: (us.input_tokens || 0) + (us.cache_read_input_tokens || 0) + (us.cache_creation_input_tokens || 0), t_out: us.output_tokens || 0 }).catch(() => {});
+    // El panel de administración calcula el costo con el precio de Opus (US$ 4 / 20 por millón): se registran tokens
+    // equivalentes a ese precio, para que el costo mostrado sea el real aunque se use otro modelo o la caché.
+    const P = /sonnet/.test(model) ? { in: 2, out: 10 } : /haiku/.test(model) ? { in: 0.1, out: 0.5 } : { in: 4, out: 20 };
+    const usdIn = ((us.input_tokens || 0) * P.in + (us.cache_creation_input_tokens || 0) * P.in * 1.25 + (us.cache_read_input_tokens || 0) * P.in * 0.05) / 1e6;
+    await rpc('registrar_tokens', { t_in: Math.round(usdIn * 1e6 / 4), t_out: Math.round((us.output_tokens || 0) * P.out / 20) }).catch(() => {});
     if (msg.stop_reason === 'refusal') res.write('\u0000ERROR:Claude no pudo responder esta solicitud');
     res.end();
   } catch (e) {

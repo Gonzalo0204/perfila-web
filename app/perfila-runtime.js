@@ -19,12 +19,12 @@
     }
   };
 
-  // sample(prompt, {modelTier, onText}) -> {text}; errores con .code como en el artifact
+  // sample(prompt, {modelTier, tarea, onText}) -> {text}; tarea le dice al servidor qué modelo usar; errores con .code como en el artifact
   async function sample(prompt, opts) {
     opts = opts || {};
     const headers = { 'Content-Type': 'application/json' };
     const t = token(); if (t) headers.Authorization = 'Bearer ' + t;
-    const r = await fetch('/api/claude', { method: 'POST', headers, body: JSON.stringify({ prompt, modelTier: opts.modelTier || 'default' }) });
+    const r = await fetch('/api/claude', { method: 'POST', headers, body: JSON.stringify({ prompt, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '' }) });
     if (!r.ok) {
       let m = ''; try { m = (await r.json()).error || ''; } catch (x) {}
       const e = new Error(m || ('No se pudo usar Claude (' + r.status + ')'));
