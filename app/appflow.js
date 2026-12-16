@@ -73,11 +73,11 @@ function elegirFondo(P,f){const K=P.claves;const prev=viaDe(P),via=PerfilaV.viaD
  if(via!==prev||(via==='sni'&&PerfilaV.esVia(P))||(PerfilaS31.es(P)&&K.tipo==='sar')){K.tipo='';P.tipologia='';delete P.g;delete P.v}
  s31Fix(P);
  kqAbrir.fondo=false;kqAbrir.tipo=!K.tipo}
-function elegirTipoX(P,id){const K=P.claves;
+function elegirTipoX(P,id){const K=P.claves;if(P.s31){delete P.s31.cat;delete P.s31.sub}
  if(id.startsWith('v:')){const tid=id.slice(2);if(!P.v||P.v.tip!==tid)P.v=PerfilaV.nuevoV(tid);P.tipologia=id;K.tipo=id;delete P.g}
  else{delete P.v;elegirTipo(P,id)}
  kqAbrir.tipo=false}
-function tipoNom(P){if(!P)return '';if(PerfilaV.esVia(P)){const T=PerfilaV.tipo(P.v.tip);return T?T.nombre:''}if(!P.tipologia||P.tipologia==='sar')return P.claves&&!P.claves.tipo&&!P.claves.generado?'Tipología por definir':'SAR';const T=PerfilaG2.tipo(P.tipologia);return T?T.nombre.split(':')[0].split(' (')[0]:P.tipologia}
+function tipoNom(P){if(!P)return '';if(P.s31&&P.s31.cat&&PerfilaS31.es(P))return P.s31.cat+' · '+P.s31.sub;if(PerfilaV.esVia(P)){const T=PerfilaV.tipo(P.v.tip);return T?T.nombre:''}if(!P.tipologia||P.tipologia==='sar')return P.claves&&!P.claves.tipo&&!P.claves.generado?'Tipología por definir':'SAR';const T=PerfilaG2.tipo(P.tipologia);return T?T.nombre.split(':')[0].split(' (')[0]:P.tipologia}
 
 // ---------- preguntas clave por paso ----------
 const PROBX=()=>PerfilaV.PROB;
@@ -96,8 +96,17 @@ function fondoSel(K){const f=FONDOS.find(x=>x.f===K.fondo)||{t:K.fondo,via:'sni'
  <p class="st" style="margin-top:8px">Salud también puede postular por ${FONDOS_SNI2.map(([a,b])=>`<button type="button" class="lnk" data-fondo="${esc(a)}">${esc(b)}</button>`).join(' o ')}.</p>`}
 function tipoSel(P){const K=P.claves,via=viaDe(P);if(!K.fondo)return '';
  if(K.tipo&&!kqAbrir.tipo)return `<div class="selrow"><div><span>Tipología</span><b>${esc(tipoNom(P))}</b></div><button class="btn sm sec" type="button" data-kqopen="tipo">Cambiar</button></div>`;
+ if(PerfilaS31.es(P))return s31Picker(P);
  if(via==='sni')return `<h3>¿Qué tipo de proyecto es?</h3>`+tipoPicker(K);
  const L=PerfilaV.tiposDe(via);return `<h3>¿Qué tipo de iniciativa es?</h3><div class="opt">${L.map(t=>`<button type="button" class="oc${K.tipo==='v:'+t.id?' on':''}" data-tipo="v:${t.id}"><b>${esc(t.nombre)}</b><span>${esc({obra:'Obra',cons:'Conservación',vial:'Conservación vial',anf:'Activo no financiero',estudio:'Estudio',emerg:'Emergencia',f8:'Línea concursable'}[t.kind])}</span></button>`).join('')}</div>`}
+// Tipología en la vía menor a 5.000 UTM: primero las categorías del instructivo regional; el catálogo completo solo como interés regional.
+const CATS_GEN=()=>PerfilaS31.CATS_RM;
+function s31Picker(P){const K=P.claves,R=PerfilaS31.reglas(P),S=P.s31||{},cats=R.cats||CATS_GEN(),reg=!!R.cats;
+ if(kqAbrir.s31all)return `<h3>Otra tipología</h3><p class="st" style="margin:0 0 8px">${reg?'Fuera de las categorías del instructivo solo se puede postular si la iniciativa es de interés regional, validada por el Gobernador.':'Cualquier tipología del SNI, si tu Gobierno Regional la financia en esta modalidad.'} <button type="button" class="lnk" data-s31all="0">Volver a las categorías</button></p>`+tipoPicker(K);
+ return `<h3>¿Qué tipo de proyecto es?</h3><p class="st" style="margin:0 0 10px">${reg?'Categorías que financia '+esc(R.nombre.split(',')[0])+' en esta modalidad (instructivo, punto 5.2.1).':'Las categorías más usadas por los municipios en esta modalidad. Revisa cuáles financia tu Gobierno Regional.'}</p>
+ <div class="cat31">${cats.map(c=>`<section><b>${esc(c.t)}</b><span class="st">${esc(c.d)}</span><div class="chips31">${c.items.map(([n,id])=>{const on=S.cat===c.t&&S.sub===n;return `<button type="button" class="${on?'on':''}" aria-pressed="${on}" data-s31tip="${esc(c.t+'|'+n+'|'+id)}">${esc(n)}</button>`}).join('')}</div></section>`).join('')}</div>
+ <p class="st" style="margin-top:10px">¿No está en la lista? <button type="button" class="lnk" data-s31all="1">${reg?'Elegir otra tipología (interés regional)':'Ver todas las tipologías del SNI'}</button></p>`}
+function elegirS31(P,v){const [c,n,id]=v.split('|');elegirTipoX(P,id);const S=PerfilaS31.asegurar(P);S.cat=c;S.sub=n;S.tipoOK='si';S.interes=false;kqAbrir.s31all=false;s31Fix(P)}
 // Vía menor a 5.000 UTM: filtro de admisibilidad en el paso 1 (exclusiones del Ord. N° 40, etapa, tipologías regionales) y reglas regionales editables.
 function s31Fix(P){if(!PerfilaS31.es(P))return;PerfilaS31.asegurar(P);if(P.g&&!['ejecucion','diseno'].includes(P.g.etapa))P.g.etapa='ejecucion'}
 function kqS31(P){if(!PerfilaS31.es(P)||!P.claves.tipo||!P.g)return '';const S=PerfilaS31.asegurar(P),C=PerfilaS31.calc(P),R=C.R,f$=x=>'$'+Math.round(x).toLocaleString('es-CL'),u1=x=>(Math.round(x*10)/10).toLocaleString('es-CL');
@@ -108,7 +117,7 @@ function kqS31(P){if(!PerfilaS31.es(P)||!P.claves.tipo||!P.g)return '';const S=P
  const yn=[['','Elige'],['no','No'],['si','Sí']];
  const ex=PerfilaS31.EXCL.map(([k,q,h])=>F('s31.excl.'+k,q,{sel:yn,h})).join('');
  const dis=C.etapa==='diseno'?F('s31.preinv','¿Tiene preinversión aprobada (prefactibilidad o factibilidad RS) o un estudio básico de los últimos 5 años?',{sel:yn,h:'Sin eso, un diseño no queda exento del MDSF'}):'';
- const tip=R.tipos?`<div class="f wide"><label>Tipologías que financia tu Gobierno Regional en esta modalidad</label><p class="st" style="margin:2px 0 6px">${esc(R.tipos)}</p></div>${F('s31.tipoOK','¿Tu proyecto está entre esas tipologías?',{sel:yn})}${S.tipoOK==='no'?F('s31.interes','',{chk:'Es de interés regional y está validado por el Gobernador'}):''}${R.depPlaza&&/deporte|cancha/i.test(P.g.tip+' '+tipoNom(P))?`<p class="st wide" style="grid-column:1/-1">En plazas, la parte deportiva debe ser al menos el 50% del presupuesto (regla regional).</p>`:''}`:'';
+ const tip=R.tipos&&!S.cat?`<div class="f wide"><label>Tipologías que financia tu Gobierno Regional en esta modalidad</label><p class="st" style="margin:2px 0 6px">${esc(R.tipos)}</p></div>${F('s31.tipoOK','¿Tu proyecto está entre esas tipologías?',{sel:yn})}${S.tipoOK==='no'?F('s31.interes','',{chk:'Es de interés regional y está validado por el Gobernador'}):''}`:'';const dep=R.depPlaza&&S.sub==='Espacios deportivos en plazas'?`<p class="st" style="grid-column:1/-1">En plazas, al menos el 50% del presupuesto debe tener enfoque deportivo (regla regional).</p>`:'';const sbn=R.sbn&&S.cat==='Áreas verdes'?`<p class="st" style="grid-column:1/-1">Áreas verdes y paisajismo: deben cumplir la Guía de Diseño con Soluciones basadas en la Naturaleza (SbN).</p>`:'';
  const reg=`<details style="margin-top:12px"><summary class="st"><b>Reglas de tu Gobierno Regional</b> (editables): ${esc(R.nombre)}</summary><p class="st" style="margin:6px 0 10px">${esc(R.instructivo||'')} Cambian por región y año: ajústalas a tu instructivo.</p><div class="grid">
   ${F('s31.preset','Instructivo base',{sel:[['','Según la región'+(P.claves.region?' ('+P.claves.region+')':'')],['def','Regla nacional'],['rm','Gobierno de Santiago (RM) 2026']]})}
   ${F('s31.reg.utm','Valor UTM de referencia',{n:'$',h:'Por defecto '+f$(R.utm)+' ('+(R.utmRef||'')+')'})}
@@ -118,7 +127,7 @@ function kqS31(P){if(!PerfilaS31.es(P)||!P.claves.tipo||!P.g)return '';const S=P
   ${F('s31.reg.plazoObs','Plazo para responder observaciones',{n:'días',h:'Días corridos; en blanco si el instructivo no lo fija'})}
   ${F('s31.reg.sbn','¿Exige la guía de Soluciones basadas en la Naturaleza?',{sel:[['','Según el instructivo ('+(R.sbn?'sí':'no')+')'],['si','Sí'],['no','No']]})}
   ${F('s31.reg.tipos','Tipologías que financia',{area:1,rows:3,h:'En blanco: no hay lista regional y se acepta cualquier tipología'})}</div></details>`;
- return `<h3 style="margin-top:16px">¿Calza como proyecto menor a 5.000 UTM?</h3>${est}<div class="grid">${ex}${dis}${tip}</div>${reg}`}
+ return `<h3 style="margin-top:16px">¿Calza como proyecto menor a 5.000 UTM?</h3>${est}<div class="grid">${ex}${dis}${tip}${dep}${sbn}</div>${reg}`}
 const qk=(k,l,o)=>F('claves.'+k,l,o);
 function kqLoc(P){const K=P.claves,via=viaDe(P),com=`${qk('comuna','¿En qué comuna? *',{list:'dl-com',ph:'Escribe y elige de la lista'})}${qk('region','Región',{sel:[['','Se completa con la comuna']].concat(REGIONES.map(r=>[r,r]))})}`,dls=dl('dl-com',COMUNAS.map(c=>c[0]))+dl('dl-inst',sugInst({meta:{comuna:K.comuna,region:K.region}}))+dl('dl-lugar',lugaresDe(K.comuna,P))+(K.lugarAviso?`<p class="st" style="color:#b45309;margin-top:6px">${esc(K.lugarAviso)}</p>`:'');
  if(!K.tipo)return '';
@@ -227,7 +236,7 @@ function setPath(o,p,v){const ks=p.split('.');let x=o;ks.slice(0,-1).forEach((k,
 function genPrep(P){const K=P.claves,g=P.g,T=PerfilaG2.tipo(g.tip)||{};
  Object.assign(P.meta,{comuna:K.comuna||P.meta.comuna,region:K.region||P.meta.region,institucion:K.institucion||P.meta.institucion,fuente:K.fondo||P.meta.fuente});
  if(K.comuna)P.meta.unidadTecnica='SECPLA, Municipalidad de '+K.comuna;
- P.meta.nombre=((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+T.nombre.split(':')[0].split(' (')[0].replace(/^./,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
+ P.meta.nombre=((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+(P.s31&&P.s31.sub&&P.s31.sub!=='Otros'&&PerfilaS31.es(P)?P.s31.sub:T.nombre.split(':')[0].split(' (')[0]).replace(/^./,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
  g.pobObj=num(K.pobObj)||g.pobObj;g.pobRef=num(K.pobArea)||num(K.pobObj)||g.pobRef;
  {const cr=crecReg(K.region||P.meta.region||'');if(cr)g.crec=cr[1]}
  P.diag.influencia=K.alcance==='intercomunal'?'El área de influencia es intercomunal y comprende las comunas de '+(K.zonaPob||[]).map(r=>r[0]).join(', ')+'.':K.alcance==='regional'?'El área de influencia es regional.':K.alcance==='comunal'?'El área de influencia corresponde a toda la comuna de '+K.comuna+'.':P.diag.influencia;
@@ -689,6 +698,8 @@ document.addEventListener('change',e=>{const el=e.target;if(!cur||!projs[cur])re
 });
 document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;
  if(t.dataset.kqopen){kqAbrir[t.dataset.kqopen]=true;rerenderSec();return}
+ if(t.dataset.s31tip){const P=projs[cur];elegirS31(P,t.dataset.s31tip);touch();syncAuto(P);renderProj();return}
+ if(t.dataset.s31all){kqAbrir.s31all=t.dataset.s31all==='1';rerenderSec();return}
  if(t.dataset.calm){const h=new Date();const b=calMes||new Date(h.getFullYear(),h.getMonth(),1);calMes=new Date(b.getFullYear(),b.getMonth()+(+t.dataset.calm),1);renderHome();return}
  if(t.dataset.cald){const f=$('rem-f');if(f){f.value=t.dataset.cald;$('rem-t').focus()}return}
  if(t.dataset.catvia){catVia=t.dataset.catvia;if(location.hash!=='#catalogo')location.hash='#catalogo';else renderCatalogo();return}

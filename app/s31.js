@@ -13,12 +13,21 @@ const fmt=n=>Math.round(num(n)).toLocaleString('es-CL');
 const fmt1=n=>(Math.round(num(n)*10)/10).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1});
 const TOPE=5000;
 
+// Categorías del instructivo regional (RM, punto 5.2.1) y la tipología SNI con que se formula cada una.
+const V='vial-local',A='rutas-peatonales',D='deporte',E='espacio-publico';
+const CATS_RM=[
+ {t:'Calzadas',d:'Movilidad vehicular y seguridad vial',items:[['Ciclovías','ciclovias'],['Demarcación vial',V],['Luminarias viales',V],['Señalética',V],['Calzadas',V],['Elementos de seguridad vial',V],['Semaforización',V],['Bandejones',V],['Otros',V]]},
+ {t:'Aceras',d:'Movilidad peatonal',items:[['Platabanda',A],['Veredas',A],['Luminarias peatonales',A],['Paraderos',A],['Otros',A]]},
+ {t:'Deporte',d:'Recintos y espacios deportivos',items:[['Canchas',D],['Multicanchas',D],['Luminarias',D],['Polideportivos',D],['Espacios deportivos en plazas',D],['Otros',D]]},
+ {t:'Áreas verdes',d:'Plazas y espacios públicos',items:[['Plazas',E],['Platabanda',E],['Bandejones',E],['Espacios públicos',E],['Otros',E]]}];
+
 // Reglas por región. 'def' es lo nacional; un preset regional reemplaza lo que su instructivo fija.
 const PRESETS={
  def:{nombre:'Regla nacional (Ord. N° 40/2024 de Hacienda y MDSF)',utm:69542,utmRef:'UTM de diciembre de 2025',diseno:true,horizonte:0,tipos:'',plazoObs:0,sbn:false,depPlaza:false,
   instructivo:'Revisa el instructivo de proyectos menores a 5.000 UTM de tu Gobierno Regional: fija las tipologías que financia, la UTM de referencia y los plazos.'},
  rm:{nombre:'Gobierno de Santiago, Res. Ex. N° 453 de 31-03-2026',utm:69751,utmRef:'UTM de enero de 2026',diseno:false,horizonte:10,plazoObs:120,sbn:true,depPlaza:true,
   tipos:'Calzadas (ciclovías, demarcación, luminarias viales, señalética, seguridad vial, semaforización, bandejones); Aceras (platabandas, veredas, luminarias peatonales, paraderos); Deporte (canchas, multicanchas, luminarias, polideportivos, espacios deportivos en plazas); Áreas verdes (plazas, espacios públicos)',
+  cats:CATS_RM,
   instructivo:'Manual de iniciativas de inversión Subtítulo 31 menor a 5.000 UTM, Gobierno de Santiago 2026. Otras tipologías solo como iniciativa de interés regional validada por la Administración Regional y el Gobernador.'}};
 const presetDe=reg=>/metropolitana|santiago/i.test(reg||'')?'rm':'def';
 // Lo que el usuario edita en P.s31.reg reemplaza al preset; los campos vacíos no cuentan. 'si'/'no' de los selectores pasan a booleano.
@@ -50,7 +59,7 @@ function observaciones(P){if(!es(P))return [];const C=calc(P),O=[],add=(cap,nive
  if(C.etapaMal)add(0,'error','Esta modalidad solo financia las etapas de ejecución o diseño.');
  if(C.etapa==='diseno'&&!C.R.diseno)add(0,'error','Tu Gobierno Regional no financia la etapa de diseño en esta modalidad (regla regional). Postula la ejecución con diseño terminado.');
  else if(C.etapa==='diseno'&&(P.s31||{}).preinv!=='si')add(0,'error','Un diseño menor a 5.000 UTM solo es exento si tiene preinversión aprobada en el SNI (prefactibilidad o factibilidad) o un estudio básico de los últimos 5 años.');
- if(C.R.tipos&&!(P.s31||{}).interes&&(P.s31||{}).tipoOK==='no')add(0,'error','La tipología no está entre las que financia tu Gobierno Regional en esta modalidad. Solo puede postular si es de interés regional validada por el Gobernador.');
+ if(C.R.tipos&&!(P.s31||{}).cat&&!(P.s31||{}).interes&&(P.s31||{}).tipoOK==='no')add(0,'error','La tipología no está entre las que financia tu Gobierno Regional en esta modalidad. Solo puede postular si es de interés regional validada por el Gobernador.');
  return O}
 
 // Antecedentes mínimos para la carpeta digital del BIP (Ord. N° 40 y requisitos de admisibilidad del GORE).
@@ -84,7 +93,7 @@ const RUTA=['Ficha IDI en el BIP con el descriptor y los antecedentes en la carp
 function word(E,P){const {H2,P_,T:TB,CAP}=E,out=[],C=calc(P),R=C.R,s=P.s31||{};
  out.push(H2('Admisibilidad como proyecto menor a 5.000 UTM'));
  out.push(P_(`La iniciativa postula al Subtítulo 31 del Fondo Nacional de Desarrollo Regional como proyecto menor a 5.000 UTM. Según el artículo 19 bis del D.L. N° 1.263 y los Oficios Ordinarios N° 2 y N° 40 de 2024 de los Ministerios de Hacienda y de Desarrollo Social y Familia, los proyectos de inversión de este monto ${C.etapa==='diseno'?'en etapa de diseño con preinversión aprobada':'en etapa de ejecución'} quedan exentos del informe del Ministerio de Desarrollo Social y Familia, y su revisión técnica la realiza el Gobierno Regional. La iniciativa se registra en el Banco Integrado de Proyectos con el descriptor "Proyecto menor a 5.000 UTM".`));
- const rows=[['Costo total de la iniciativa','$'+fmt(C.monto)],['UTM de referencia',`$${fmt(C.utm)} (${R.utmRef||'según el instructivo regional'})`],['Costo en UTM',fmt1(C.utmMonto)+' UTM'],['Límite de la modalidad','5.000 UTM ($'+fmt(C.tope)+')'],['Etapa',C.etapa==='diseno'?'Diseño':'Ejecución'],['Descriptor BIP','Proyecto menor a 5.000 UTM']];
+ const rows=[['Costo total de la iniciativa','$'+fmt(C.monto)],['UTM de referencia',`$${fmt(C.utm)} (${R.utmRef||'según el instructivo regional'})`],['Costo en UTM',fmt1(C.utmMonto)+' UTM'],['Límite de la modalidad','5.000 UTM ($'+fmt(C.tope)+')'],['Etapa',C.etapa==='diseno'?'Diseño':'Ejecución'],...(s.cat?[['Tipología del instructivo regional',s.cat+' · '+s.sub]]:s.interes?[['Tipología del instructivo regional','Fuera de la lista: iniciativa de interés regional validada por el Gobernador']]:[]),['Descriptor BIP','Proyecto menor a 5.000 UTM']];
  EXCL.forEach(([k,q])=>rows.push([q.replace(/^¿|\?$/g,''),(s.excl||{})[k]==='si'?'Sí':(s.excl||{})[k]==='no'?'No':'[POR CONFIRMAR]']));
  out.push(TB(['Criterio','Situación de la iniciativa'],rows,[5200,3638],{num:false}));out.push(CAP('Criterios de admisibilidad de la modalidad menor a 5.000 UTM','Ord. N° 40/2024 Hacienda y MDSF'+(R.preset==='rm'?'; '+R.nombre:'')));
  out.push(P_('Si al licitar, adjudicar o reevaluar el costo de la iniciativa alcanza o supera las 5.000 UTM, deberá someterse al Ministerio de Desarrollo Social y Familia para obtener el Resultado del Análisis Técnico Económico (RATE) antes de continuar su ejecución presupuestaria.'));
@@ -93,6 +102,6 @@ function word(E,P){const {H2,P_,T:TB,CAP}=E,out=[],C=calc(P),R=C.R,s=P.s31||{};
  out.push(TB(['Paso','Descripción'],RUTA.map((t,i)=>[String(i+1),t]),[900,7938],{num:false}));out.push(CAP('Ruta de tramitación de la iniciativa',R.preset==='rm'?R.nombre:'instructivo regional de proyectos menores a 5.000 UTM'));
  return out}
 
-const API={FONDO,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,word,monto};
+const API={FONDO,CATS_RM,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,word,monto};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaS31=API;
 })(typeof window!=='undefined'?window:this);

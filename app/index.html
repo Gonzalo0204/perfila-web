@@ -137,6 +137,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .legend{display:grid;gap:8px;font-size:13.5px}.legend div{display:flex;align-items:center;gap:8px}.legend i{width:10px;height:10px;border-radius:3px;flex:none}.legend b{margin-left:auto;font-variant-numeric:tabular-nums}
 .hbars{display:grid;gap:10px}.hbars div{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:13px}.hbars .bar{height:10px}
 .vias{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.cat31{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.cat31 section{border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px 14px;background:#fff}.cat31 section>b{display:block}.cat31 .st{font-size:12px}.chips31{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips31 button{border:1px solid #d6dae1;background:#f8fafc;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;color:#1f2937}.chips31 button:hover{border-color:#94a3b8}.chips31 button.on{background:#1e3a5f;border-color:#1e3a5f;color:#fff}
 .guia{margin:14px 0 0;padding:12px 16px}.guia summary{cursor:pointer}.gv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:10px}.gv .vh{display:flex;gap:8px;align-items:center}.gv .vh i{width:8px;height:8px;border-radius:50%;display:inline-block}.gv p{margin:4px 0 0}
 .via{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .via:hover{border-color:#cbd5e1;box-shadow:var(--sh)}.via .vh{display:flex;align-items:center;gap:8px;font-weight:700}.via .vh i{width:10px;height:10px;border-radius:50%}.via span{font-size:13px;color:var(--mute)}
@@ -235,23 +236,23 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261216f"></script>
+<script src="perfila-runtime.js?v=20261216g"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261216f"></script>
-<script src="docx.js?v=20261216f"></script>
-<script src="fund.js?v=20261216f"></script>
-<script src="gen.js?v=20261216f"></script>
-<script src="prof.js?v=20261216f"></script>
-<script src="gen2.js?v=20261216f"></script>
-<script src="planillas.js?v=20261216f"></script>
-<script src="gen3.js?v=20261216f"></script>
-<script src="s31.js?v=20261216f"></script>
-<script src="appgen.js?v=20261216f"></script>
-<script src="appflow.js?v=20261216f"></script>
-<script src="prc.js?v=20261216f"></script>
-<script src="territorio.js?v=20261216f"></script>
-<script src="agentes.js?v=20261216f"></script>
-<script src="figs.js?v=20261216f"></script>
+<script src="perfila-auth.js?v=20261216g"></script>
+<script src="docx.js?v=20261216g"></script>
+<script src="fund.js?v=20261216g"></script>
+<script src="gen.js?v=20261216g"></script>
+<script src="prof.js?v=20261216g"></script>
+<script src="gen2.js?v=20261216g"></script>
+<script src="planillas.js?v=20261216g"></script>
+<script src="gen3.js?v=20261216g"></script>
+<script src="s31.js?v=20261216g"></script>
+<script src="appgen.js?v=20261216g"></script>
+<script src="appflow.js?v=20261216g"></script>
+<script src="prc.js?v=20261216g"></script>
+<script src="territorio.js?v=20261216g"></script>
+<script src="agentes.js?v=20261216g"></script>
+<script src="figs.js?v=20261216g"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -761,6 +762,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261216f"></script>
+<script src="perfila-admin.js?v=20261216g"></script>
 </body>
 </html>
