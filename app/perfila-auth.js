@@ -165,6 +165,19 @@ ${campos.join('')}<button class="pbtn" type="submit">${btn}</button><div class="
     entregado = true;
     window.PERFILA_SERVICIOS = { db, user };
     listo();
+    window.PERFILA_SB = sb;
+    // Estado de la cuenta (admin.sql): bloquea si está suspendida y avisa al panel de administración.
+    if (typeof sb.rpc === 'function') sb.rpc('mi_cuenta').then(({ data, error }) => {
+      if (error || !data) return;
+      window.PERFILA_CUENTA = data;
+      document.dispatchEvent(new CustomEvent('perfila-cuenta', { detail: data }));
+      if (data.estado === 'suspendido') {
+        const d = document.createElement('div'); d.id = 'pbloq';
+        d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font:15px Inter,system-ui,sans-serif;padding:24px';
+        d.innerHTML = '<div style="max-width:440px"><h1 style="font-size:24px;margin:0 0 10px">Tu cuenta está suspendida</h1><p style="color:#cbd5e1;line-height:1.5">Tus proyectos siguen guardados. Para reactivar la cuenta, escribe al administrador de Perfila.</p><button id="salir" type="button" style="margin-top:14px;padding:10px 18px;border-radius:10px;border:0;background:#fff;color:#0f172a;font-weight:600;cursor:pointer">Salir</button></div>';
+        document.body.appendChild(d);
+      }
+    });
     // El ingreso real ya ocurrió: la app no debe pedir el nombre de nuevo si ya existe perfil.
     try { sessionStorage.setItem('formuladorSNI.sesion', 'dentro'); } catch (e) {}
   }
