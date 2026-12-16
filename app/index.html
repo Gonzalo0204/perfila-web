@@ -234,22 +234,22 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261216d"></script>
+<script src="perfila-runtime.js?v=20261216e"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261216d"></script>
-<script src="docx.js?v=20261216d"></script>
-<script src="fund.js?v=20261216d"></script>
-<script src="gen.js?v=20261216d"></script>
-<script src="prof.js?v=20261216d"></script>
-<script src="gen2.js?v=20261216d"></script>
-<script src="planillas.js?v=20261216d"></script>
-<script src="gen3.js?v=20261216d"></script>
-<script src="appgen.js?v=20261216d"></script>
-<script src="appflow.js?v=20261216d"></script>
-<script src="prc.js?v=20261216d"></script>
-<script src="territorio.js?v=20261216d"></script>
-<script src="agentes.js?v=20261216d"></script>
-<script src="figs.js?v=20261216d"></script>
+<script src="perfila-auth.js?v=20261216e"></script>
+<script src="docx.js?v=20261216e"></script>
+<script src="fund.js?v=20261216e"></script>
+<script src="gen.js?v=20261216e"></script>
+<script src="prof.js?v=20261216e"></script>
+<script src="gen2.js?v=20261216e"></script>
+<script src="planillas.js?v=20261216e"></script>
+<script src="gen3.js?v=20261216e"></script>
+<script src="appgen.js?v=20261216e"></script>
+<script src="appflow.js?v=20261216e"></script>
+<script src="prc.js?v=20261216e"></script>
+<script src="territorio.js?v=20261216e"></script>
+<script src="agentes.js?v=20261216e"></script>
+<script src="figs.js?v=20261216e"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -759,6 +759,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261216d"></script>
+<script src="perfila-admin.js?v=20261216e"></script>
 </body>
 </html>
