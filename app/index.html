@@ -234,22 +234,22 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261215l"></script>
+<script src="perfila-runtime.js?v=20261215m"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261215l"></script>
-<script src="docx.js?v=20261215l"></script>
-<script src="fund.js?v=20261215l"></script>
-<script src="gen.js?v=20261215l"></script>
-<script src="prof.js?v=20261215l"></script>
-<script src="gen2.js?v=20261215l"></script>
-<script src="planillas.js?v=20261215l"></script>
-<script src="gen3.js?v=20261215l"></script>
-<script src="appgen.js?v=20261215l"></script>
-<script src="appflow.js?v=20261215l"></script>
-<script src="prc.js?v=20261215l"></script>
-<script src="territorio.js?v=20261215l"></script>
-<script src="agentes.js?v=20261215l"></script>
-<script src="figs.js?v=20261215l"></script>
+<script src="perfila-auth.js?v=20261215m"></script>
+<script src="docx.js?v=20261215m"></script>
+<script src="fund.js?v=20261215m"></script>
+<script src="gen.js?v=20261215m"></script>
+<script src="prof.js?v=20261215m"></script>
+<script src="gen2.js?v=20261215m"></script>
+<script src="planillas.js?v=20261215m"></script>
+<script src="gen3.js?v=20261215m"></script>
+<script src="appgen.js?v=20261215m"></script>
+<script src="appflow.js?v=20261215m"></script>
+<script src="prc.js?v=20261215m"></script>
+<script src="territorio.js?v=20261215m"></script>
+<script src="agentes.js?v=20261215m"></script>
+<script src="figs.js?v=20261215m"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -697,6 +697,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.anext){const P=projs[cur],n=+t.dataset.anext,e=asistErr(P,n);if(e){$('bloq').innerHTML=`<div class="bloq" role="alert">${esc(e)}</div>`;$('bloq').scrollIntoView({block:'center'});return}P.claves.sub=n+1;touch();$('sec').innerHTML=asist(P);window.scrollTo(0,0);return}
  if(t.dataset.next!==undefined){const P=projs[cur],tb=+t.dataset.next,es=erroresPaso(P,tb);if(es.length){$('bloq').innerHTML=`<div class="bloq" role="alert"><b>Para seguir, completa esto:</b><ul>${es.map(o=>`<li>${esc(o.t)}</li>`).join('')}</ul></div>`;$('bloq').scrollIntoView({block:'center'});return}P.paso=Math.max(pasoDe(P),stepIdx(tb)+1);touch();location.hash='#p/'+cur+'/'+(tb+1);return}
  if(t.id==='dl'){descargar(t);return}
+ if(t.id==='dlsin'){descargar(t,true);return}
  if(t.id==='dlrev'){descargarRev(t);return}
  if(t.id==='dlxl'){descargarXL(t);return}
  if(t.id==='dlof'){descargarXL(t,true);return}
@@ -705,10 +706,10 @@ document.addEventListener('click',async e=>{
 window.addEventListener('hashchange',()=>{route();$('main').focus({preventScroll:true});window.scrollTo(0,0)});
 
 // ---------- Word ----------
-async function descargar(btn){
+async function descargar(btn,sinIA){
  const P=projs[cur],st=$('dl-st');btn.disabled=true;st.textContent='Generando…';
  try{
-  if(typeof orqAntesDeDescargar==='function')await orqAntesDeDescargar(P,st);
+  if(!sinIA&&typeof orqAntesDeDescargar==='function')await orqAntesDeDescargar(P,st);
   st.textContent='Generando mapas y gráficos…';const [ctx]=await figurasDe(P);st.textContent='Armando el Word…';const {doc}=G.buildDoc(P,window.docx,ctx);const blob=await window.docx.Packer.toBlob(doc);
   const name=(PerfilaV.esVia(P)?{fril:'FRIL_',c33:'Circular33_',f8:'FNDR8_'}[P.v.via]:'Preinversional_')+(P.meta.nombre||'SAR').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').slice(0,60)+'.docx';
   DL=DL||await window.claude?.use('downloads');
