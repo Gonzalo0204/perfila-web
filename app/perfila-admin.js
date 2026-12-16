@@ -14,15 +14,49 @@
   const vencido = (u) => u.vence && u.vence < hoy();
   const estadoDe = (u) => (u.estado === 'suspendido' ? ['Suspendida', 'error'] : vencido(u) ? ['Vencida', 'aviso'] : ['Activa', 'ok']);
 
+  // Modo Administrar: selector "Formular | Administrar" arriba del menú; en modo admin el menú y el fondo cambian.
+  const VISTAS = { '#usuarios': 'Usuarios', '#adm-ia': 'Uso de IA', '#adm-planes': 'Planes' };
+  const esAdm = () => location.hash in VISTAS;
+  const ICO = {
+    '#usuarios': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c2 .6 3.2 2.4 3.5 5.3"/>',
+    '#adm-ia': '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    '#adm-planes': '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/>',
+  };
   function nav() {
-    if (document.getElementById('nav-usr')) return;
-    const ref = document.getElementById('nav-adm') || document.querySelector('.navl');
-    if (!ref) return;
-    const a = document.createElement('a'); a.className = 'navl'; a.href = '#usuarios'; a.id = 'nav-usr';
-    a.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c2 .6 3.2 2.4 3.5 5.3"/></svg>Usuarios';
-    ref.parentNode.insertBefore(a, ref.nextSibling);
+    if (document.getElementById('adm-modo')) return;
+    const side = document.querySelector('aside.side'), brand = side && side.querySelector('.brand');
+    if (!brand) return;
+    const st = document.createElement('style'); st.textContent = `
+.admsw{display:grid;grid-template-columns:1fr 1fr;background:#e2e8f0;border-radius:10px;padding:4px;margin:10px 0 4px}
+.admsw a{text-align:center;padding:7px 4px;border-radius:8px;color:#475569;text-decoration:none;font-weight:500;font-size:14px}
+.admsw a.on{background:#0f172a;color:#fff;font-weight:600}
+.admsw a:focus-visible{outline:2px solid #0369a1;outline-offset:1px}
+.side .adm{display:none}
+body.madm .side{background:#f8fafc}
+body.madm .side .adm{display:flex}body.madm .side h3.adm{display:block}
+body.madm .side>h3:not(.adm),body.madm .side>.navl:not(.adm),body.madm #nuevo,body.madm #lista{display:none}
+body.madm .side .navl.adm.on{background:#0f172a}
+body.madm main{background:#fff;border-top:4px solid #0f172a;min-height:100vh;max-width:none}`;
+    document.head.appendChild(st);
+    const sw = document.createElement('div'); sw.className = 'admsw'; sw.id = 'adm-modo'; sw.setAttribute('role', 'tablist'); sw.setAttribute('aria-label', 'Modo');
+    sw.innerHTML = '<a href="#inicio" id="adm-m-f" role="tab">Formular</a><a href="#usuarios" id="adm-m-a" role="tab">Administrar</a>';
+    brand.parentNode.insertBefore(sw, brand.nextSibling);
+    let ref = sw;
+    const h = document.createElement('h3'); h.className = 'adm'; h.textContent = 'Administración'; ref.parentNode.insertBefore(h, ref.nextSibling); ref = h;
+    for (const k in VISTAS) {
+      const a = document.createElement('a'); a.className = 'navl adm'; a.href = k; a.dataset.v = k;
+      a.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICO[k] + '</svg>' + VISTAS[k];
+      ref.parentNode.insertBefore(a, ref.nextSibling); ref = a;
+    }
   }
-  function marcar() { const a = document.getElementById('nav-usr'); if (a) a.classList.toggle('on', location.hash === '#usuarios'); }
+  function marcar() {
+    const m = esAdm() && window.PERFILA_CUENTA && window.PERFILA_CUENTA.admin;
+    document.body.classList.toggle('madm', !!m);
+    const f = document.getElementById('adm-m-f'), a = document.getElementById('adm-m-a');
+    if (f) { f.classList.toggle('on', !m); f.setAttribute('aria-selected', !m); }
+    if (a) { a.classList.toggle('on', !!m); a.setAttribute('aria-selected', !!m); }
+    document.querySelectorAll('.side .navl.adm').forEach((x) => x.classList.toggle('on', x.dataset.v === location.hash));
+  }
 
   async function cargar() {
     cargando = true; pintar();
@@ -32,7 +66,8 @@
   }
 
   function pintar() {
-    const main = document.getElementById('main'); if (!main || location.hash !== '#usuarios') return;
+    const main = document.getElementById('main'); if (!main || !esAdm()) return;
+    if (location.hash !== '#usuarios') return pintarOtra(main);
     const L = (datos || []).filter((u) => !filtro || [u.nombre, u.email, u.institucion, u.region, u.plan].join(' ').toLowerCase().includes(filtro));
     const T = datos || [], d7 = Date.now() - 7 * 864e5;
     const act7 = T.filter((u) => u.ultimo_ingreso && new Date(u.ultimo_ingreso) > d7).length;
@@ -56,9 +91,25 @@
     const tabla = cargando && !datos ? '<p class="st">Cargando usuarios…</p>' : msg ? `<p style="color:#b42318">${e(msg)}</p>` :
       `<div class="scroll"><table style="min-width:1000px"><thead><tr><th>Usuario</th><th>Institución</th><th>Registro</th><th class="n">Proyectos</th><th class="n">Uso de IA</th><th>Plan</th><th>Vence</th><th>Estado</th></tr></thead><tbody>${L.map(fila).join('') || '<tr><td colspan="8" class="st">Sin resultados</td></tr>'}</tbody></table></div>`;
     const foco = document.activeElement && document.activeElement.id === 'adm-q';
-    main.innerHTML = `<div class="shd"><div><div class="st">Administración</div><h2>Usuarios</h2></div><div class="row" style="gap:8px"><input id="adm-q" type="search" placeholder="Buscar por nombre, correo o institución" value="${e(filtro)}" style="width:300px"><button class="btn sec sm" type="button" data-adm="recargar">${cargando ? 'Actualizando…' : 'Actualizar'}</button></div></div>${kp}
+    main.innerHTML = `<div class="shd"><div><div class="st">Consola de administración</div><h2>Usuarios</h2></div><div class="row" style="gap:8px"><input id="adm-q" type="search" placeholder="Buscar por nombre, correo o institución" value="${e(filtro)}" style="width:300px"><button class="btn sec sm" type="button" data-adm="recargar">${cargando ? 'Actualizando…' : 'Actualizar'}</button></div></div>${kp}
 <section class="card"><h2>Cuentas</h2><p class="sub">Suspender corta el acceso a la app y a los agentes; los proyectos quedan guardados. Una cuenta con fecha de vencimiento pasada no puede usar los agentes hasta que la renueves. El costo es aproximado (tokens × precio de Claude Opus 5.5).</p>${tabla}</section>`;
     if (foco) { const q = document.getElementById('adm-q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  }
+
+  function pintarOtra(main) {
+    const T = datos || [], cab = (t, sub) => `<div class="shd"><div><div class="st">Consola de administración</div><h2>${t}</h2></div><button class="btn sec sm" type="button" data-adm="recargar">${cargando ? 'Actualizando…' : 'Actualizar'}</button></div>${sub ? `<p class="sub" style="margin-bottom:12px">${sub}</p>` : ''}`;
+    if (cargando && !datos) { main.innerHTML = cab(VISTAS[location.hash]) + '<p class="st">Cargando…</p>'; return; }
+    if (location.hash === '#adm-ia') {
+      const L = T.map((u) => ({ u, c: usd(u.tok_in_30d, u.tok_out_30d), ct: usd(u.tok_in_total, u.tok_out_total) })).sort((a, b) => b.c - a.c || (+b.u.llamadas_30d || 0) - (+a.u.llamadas_30d || 0));
+      const s = (k) => T.reduce((a, u) => a + (+u[k] || 0), 0), c30 = L.reduce((a, x) => a + x.c, 0), ct = L.reduce((a, x) => a + x.ct, 0);
+      main.innerHTML = cab('Uso de IA', 'Llamadas a los agentes y costo aproximado por cuenta (tokens × precio de Claude Opus 5.5: US$ 4 por millón de entrada y US$ 20 por millón de salida). Tope diario por cuenta: 400 llamadas.') +
+        `<div class="kp"><div><span class="sub">Llamadas hoy</span><b>${n(s('llamadas_hoy'))}</b></div><div><span class="sub">Llamadas en 30 días</span><b>${n(s('llamadas_30d'))}</b></div><div><span class="sub">Costo en 30 días</span><b>≈ US$ ${c30.toFixed(2).replace('.', ',')}</b></div><div><span class="sub">Costo total registrado</span><b>≈ US$ ${ct.toFixed(2).replace('.', ',')}</b></div></div>
+<section class="card"><h2>Por cuenta</h2><div class="scroll"><table><thead><tr><th>Usuario</th><th>Plan</th><th class="n">Hoy</th><th class="n">30 días</th><th class="n">Tokens 30 días (entrada / salida)</th><th class="n">Costo 30 días</th></tr></thead><tbody>${L.map(({ u, c }) => `<tr><td><b>${e(u.nombre || '(sin nombre)')}</b><br><span class="st">${e(u.email)}</span></td><td>${e((PLANES.find(([k]) => k === u.plan) || [0, u.plan])[1])}</td><td class="n">${n(u.llamadas_hoy)}</td><td class="n">${n(u.llamadas_30d)}</td><td class="n">${n(u.tok_in_30d)} / ${n(u.tok_out_30d)}</td><td class="n">US$ ${c.toFixed(2).replace('.', ',')}</td></tr>`).join('') || '<tr><td colspan="6" class="st">Sin cuentas</td></tr>'}</tbody></table></div></section>`;
+      return;
+    }
+    const filas = PLANES.map(([k, t]) => { const U = T.filter((u) => u.plan === k); return `<tr><td><b>${t}</b></td><td class="n">${U.length}</td><td class="n">${U.filter((u) => u.estado !== 'suspendido' && !vencido(u)).length}</td><td class="n">${U.filter((u) => vencido(u)).length}</td><td class="n">${U.filter((u) => u.estado === 'suspendido').length}</td></tr>`; }).join('');
+    main.innerHTML = cab('Planes', 'Cuántas cuentas hay en cada plan. Los planes por ahora son etiquetas: todavía no hay cobro automático. El plan y el vencimiento de cada cuenta se cambian en Usuarios.') +
+      `<section class="card"><div class="scroll"><table><thead><tr><th>Plan</th><th class="n">Cuentas</th><th class="n">Activas</th><th class="n">Vencidas</th><th class="n">Suspendidas</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
   }
 
   async function guardar(tr, estado) {
@@ -88,9 +139,9 @@
     if (window.__admRoute || typeof window.route !== 'function') return;
     const r0 = window.route; window.__admRoute = true;
     window.route = function () {
-      if (location.hash === '#usuarios' && window.PERFILA_CUENTA && window.PERFILA_CUENTA.admin) {
+      if (esAdm() && window.PERFILA_CUENTA && window.PERFILA_CUENTA.admin) {
         r0.call(this); // deja que la app ordene menú y sesión; luego dibuja el panel
-        if (location.hash === '#usuarios') { const ni = document.getElementById('nav-inicio'); if (ni) ni.classList.remove('on'); pintar(); if (!datos && !cargando) cargar(); }
+        if (esAdm()) { document.querySelectorAll('.side .navl:not(.adm)').forEach((x) => x.classList.remove('on')); marcar(); pintar(); if (!datos && !cargando) cargar(); }
         marcar(); return;
       }
       r0.apply(this, arguments); marcar();
@@ -99,7 +150,7 @@
   }
   function activar(c) {
     if (!c || !c.admin) return;
-    const intenta = () => { if (typeof window.route !== 'function' || !document.getElementById('main')) return setTimeout(intenta, 300); nav(); enganchar(); marcar(); if (location.hash === '#usuarios') window.route(); };
+    const intenta = () => { if (typeof window.route !== 'function' || !document.getElementById('main')) return setTimeout(intenta, 300); nav(); enganchar(); marcar(); if (esAdm()) window.route(); };
     intenta();
   }
   document.addEventListener('perfila-cuenta', (ev) => activar(ev.detail));
