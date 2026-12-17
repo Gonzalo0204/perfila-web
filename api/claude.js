@@ -27,6 +27,32 @@ async function usuario(req) {
   return r.json();
 }
 
+// Mensaje de error de la API de Anthropic, sin la clave: estado HTTP y texto (por ejemplo, saldo insuficiente o clave inválida).
+function detalle(e) {
+  const m = (e && e.error && e.error.error && e.error.error.message) || (e && e.message) || String(e);
+  return (e && e.status ? e.status + ' ' : '') + String(m).replace(/sk-ant-[\w-]+/g, 'sk-ant-…').slice(0, 300);
+}
+
+async function diagnostico() {
+  const k = process.env.ANTHROPIC_API_KEY || '';
+  const out = { clave: k ? 'termina en …' + k.slice(-4) : 'no configurada', pruebas: [] };
+  if (!k) return out;
+  const client = new Anthropic();
+  for (const tarea of ['redactar', 'auditor']) {
+    const t = TAREAS[tarea], model = t.model || MODELO, t0 = Date.now();
+    try {
+      const msg = await client.beta.messages.create({
+        model, max_tokens: 400, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+        ...(t.model && t.effort ? { output_config: { effort: t.effort } } : { output_config: { effort: 'low' } }),
+        messages: [{ role: 'user', content: 'Responde solo la palabra OK.' }],
+      });
+      const u = msg.usage || {};
+      out.pruebas.push({ tarea, modelo: msg.model || model, ok: true, ms: Date.now() - t0, entrada: u.input_tokens || 0, salida: u.output_tokens || 0, texto: (msg.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').slice(0, 40) });
+    } catch (e) { out.pruebas.push({ tarea, modelo: model, ok: false, ms: Date.now() - t0, error: detalle(e) }); }
+  }
+  return out;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).end(); return; }
   if (!process.env.ANTHROPIC_API_KEY) { res.status(503).json({ error: 'Claude no está configurado en el servidor' }); return; }
@@ -45,6 +71,8 @@ export default async function handler(req, res) {
     limite: [429, 'Llegaste al límite diario de uso de los agentes'],
   };
   if (permiso !== 'ok') { const [c, m] = NO[permiso] || [503, 'No se pudo verificar tu cuenta']; res.status(c).json({ error: m, motivo: permiso }); return; }
+  // Prueba de conexión (consola de administración): una llamada mínima a cada modelo con los mismos parámetros que usan los agentes.
+  if (req.body && req.body.tarea === 'diag') { res.status(200).json(await diagnostico()); return; }
   const prompt = req.body && req.body.prompt;
   if (typeof prompt !== 'string' || !prompt || prompt.length > MAX_PROMPT) { res.status(400).json({ error: 'Solicitud inválida' }); return; }
 
@@ -79,7 +107,8 @@ export default async function handler(req, res) {
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) { if (!res.headersSent) { res.status(429).json({ error: 'Límite alcanzado' }); return; } }
     console.error('api/claude', e && e.status, e && e.message);
-    if (!res.headersSent) res.status(502).json({ error: 'Error al llamar a Claude' });
-    else { res.write('\u0000ERROR:Error al llamar a Claude'); res.end(); }
+    const det = detalle(e);
+    if (!res.headersSent) res.status(502).json({ error: 'Error al llamar a Claude: ' + det, detalle: det });
+    else { res.write('\u0000ERROR:Error al llamar a Claude: ' + det); res.end(); }
   }
 }

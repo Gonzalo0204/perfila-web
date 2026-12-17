@@ -315,6 +315,7 @@ function doc(E){
   accion:accDe(P),objeto:low(Tp.objeto||''),unidad:Tp.unidad,via:v.via,kind:k,cant:num(v.cant),X3,pobComuna:X3&&X3.com?X3.com.pob:0,uvInfo:(P.claves&&P.claves.uvInfo)||[],pobAfect:((P.claves&&P.claves.uvInfo)||[]).reduce((x,u)=>x+(+u.p||0),0)||num(v.benefDir)||num(v.benefInd),pobObj:num(v.benefDir),benefDir:num(v.benefDir),
   inst:v.via==='f8'?(v.org.nombre||M.institucion):M.institucion,bip:M.idi,sinBip:!M.idi&&v.via!=='c33',fecha:M.fecha,mantResp:v.mantResp||M.institucion,opAnual:num(v.mantCosto),fondo:V.largo,
   alt:k==='anf'&&cB?(cB.prov||'la cotización de menor costo'):'',difPct:k==='anf'&&cB&&cO?(C.igual?(cB.vac-cO.vac)/cO.vac:(cB.cae-cO.cae)/cO.cae):null,
+  ea:(()=>{try{return conAlts(k)?evalAlts(P,C):null}catch(e){return null}})(),monto:C.total||C.monto,utmTot:C.totUTM,tope:num(v.umbralUTM),problema:P.problema&&P.problema.central,
   causa:k==='anf'?'la falta o el mal estado de los activos necesarios para prestar el servicio':existeDe(P)?'el deterioro y el estándar insuficiente de la infraestructura existente':'la falta de infraestructura adecuada en el sector'};
  // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
  if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;
@@ -409,11 +410,17 @@ function doc(E){
  // 7. Cronograma
  X.push(H1('Cronograma'));{const pt=Math.max(0,...(P.gantt||[]).map(g=>num(g[2])||0)),pl=num(v.plazo),lbl=k==='f8'?'de ejecución del proyecto':k==='estudio'?'de desarrollo del estudio':k==='anf'?'de la adquisición':'de ejecución física de las obras';X.push(P_(pl?`El plazo ${lbl} es de ${pl} meses.`+(pt>pl?` El plazo total de la iniciativa, que incluye ${k==='anf'?'la compra, la adjudicación y la entrega':k==='estudio'?'la licitación de la consultoría':'la licitación, la entrega de terreno y la recepción provisoria'}, es de ${pt} meses, como muestra la carta Gantt.`:''):`El plazo ${lbl} es de [DATO PENDIENTE: plazo en meses].`))}if((P.gantt||[]).length)ganttT();else X.push(PEND('carta Gantt'));
  // 8. Operación
- if(k!=='f8'&&k!=='estudio'){X.push(H1('Operación y mantención'));X.push(...txt(v.mantTxt,'compromiso de operación y mantención'));if(num(v.mantCosto))X.push(P_(`Costo anual estimado de operación y mantención: ${$(num(v.mantCosto))}.`))}
+ if(k!=='f8'&&k!=='estudio'){X.push(H1('Operación y mantención'));X.push(...txt(v.mantTxt,'compromiso de operación y mantención'));if(num(v.mantCosto)){const pm=C.total?num(v.mantCosto)/C.total:0;X.push(P_(`El costo anual de operación y mantención se estima en ${$(num(v.mantCosto))}${pm?`, equivalente al ${fmt1(pm*100)}% de la inversión`:''}. Este monto ${pm&&pm<=0.03?'es acotado y compatible con el presupuesto municipal corriente':'debe quedar comprometido en el presupuesto municipal de cada año'}, y se respalda con el certificado de compromiso de operación y mantención firmado por la autoridad${v.via==='fril'?' y el acuerdo del Concejo Municipal':''}. Sin este financiamiento la obra perdería estándar antes del término de su vida útil, por lo que es condición para su sostenibilidad.`))}}
  // Los antecedentes por adjuntar y los certificados van a la hoja de revisión interna (pedido de Gonzalo, 15-dic): el Word es solo el preinversional.
  X.push(H1('Conclusión'));
  const O=observaciones(P,C).filter(o=>o.nivel==='error');
- X.push(P_(`La iniciativa ${M.nombre||''} postula a ${V.largo} por ${$(C.monto)}. `+(false?'':'Se ajusta a los requisitos del instructivo vigente, y su admisibilidad final la determina el Gobierno Regional.')));
+ {const ea=S.ea,b=ea&&ea.alts[ea.best],bd=num(v.benefDir),pc=String((P.problema&&P.problema.central)||'').trim().replace(/\.$/,'');
+  const c1=`La iniciativa ${M.nombre||''} responde ${pc?'al problema de '+low(pc):'al problema identificado en el diagnóstico'}${bd&&!/afecta/i.test(pc)?`, que afecta directamente a ${fmt(bd)} personas`:''}.`;
+  const c2=b?` La alternativa seleccionada, ${low(b.nombre)}, tiene el menor costo anual equivalente (CAE de ${$(b.cae)}${b.caeB?`, ${$(b.caeB)} por beneficiario al año`:''}) evaluada a precios sociales con la tasa social de descuento de 5,5%, por lo que es la solución más eficiente para la sociedad.`:'';
+  const c3=` Su costo total es de ${$(C.monto)}${C.totUTM?` (${fmt1(C.totUTM)} UTM)`:''}${v.via==='fril'&&num(v.umbralUTM)?`, dentro del máximo de ${fmt(num(v.umbralUTM))} UTM del FRIL`:''}, y su operación y mantención queda financiada por ${S.mantResp||'la institución responsable'}.`;
+  const c4=(K.erd||K.pladeco)?` Es coherente con ${K.erd?'el lineamiento "'+K.erd+'" de la Estrategia Regional de Desarrollo':''}${K.erd&&K.pladeco?' y con ':''}${K.pladeco?'el lineamiento "'+K.pladeco+'" del PLADECO':''}.`:'';
+  X.push(P_(c1+c2+c3+c4));
+  X.push(P_(`Por lo anterior, se solicita al Gobierno Regional ${v.via==='f8'?'adjudicar el financiamiento del proyecto':'financiar la iniciativa'} con cargo ${/^Fondo/.test(V.largo)?'al '+V.largo:'a '+V.largo}.`))}
 }
 
 const API={VIAS,TIPOS,PROB,DOCS,tipo,tiposDe,esVia,viaDeFondo,docsDe,nuevoV,calc,evalAlts,altDef,altTxt,ACCS,accDe,existeDe,unObj,laObj,deObj,conAlts,observaciones,generar,doc,TSD};
