@@ -195,7 +195,7 @@ function doc(E){
  if(S.equip&&TR&&TR.equipFicha)S.fuentes=(S.fuentes||[]).concat(TR.equipFicha(S.equip));
  if(PF){const pk=PF.procesoDe(S.accion,S.nombre);S.accion=pk}
  // Portada
- ['GOBIERNO REGIONAL'+(reg?' DE '+reg.toUpperCase():''),(M.institucion||'').toUpperCase(),(M.unidadTecnica||'').toUpperCase()].filter(Boolean).forEach((t,i)=>X.push(new Paragraph({spacing:{before:i?0:200,after:0},children:[R(t,{size:15,bold:true,color:'808080'})]})));
+ [(/metropolitana/i.test(reg||'')?'GOBIERNO REGIONAL METROPOLITANO DE SANTIAGO':'GOBIERNO REGIONAL'+(reg?' DE '+reg.toUpperCase():'')),(M.institucion||'').toUpperCase(),(M.unidadTecnica||'').toUpperCase()].filter(Boolean).forEach((t,i)=>X.push(new Paragraph({spacing:{before:i?0:200,after:0},children:[R(t,{size:15,bold:true,color:'808080'})]})));
  X.push(new Paragraph({spacing:{before:3000,after:0},alignment:AlignmentType.CENTER,children:[R('ESTUDIO PREINVERSIONAL',{bold:true,size:20,color:'808080'})]}));
  X.push(new Paragraph({spacing:{before:240},alignment:AlignmentType.CENTER,children:[R(String(M.nombre||Tp.nombre||'Iniciativa de inversión').toUpperCase(),{bold:true,size:24,color:AZ})]}));
  X.push(new Paragraph({spacing:{before:300},alignment:AlignmentType.CENTER,children:[R('COMUNA DE '+String(com).toUpperCase(),{bold:true,size:22,color:AZ})]}));
