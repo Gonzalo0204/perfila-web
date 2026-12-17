@@ -18,15 +18,28 @@ const DENT=5000; // un box dental por cada 5.000 inscritos (PMA referencial CESF
 const F_MET='MDSF, Metodología de formulación y evaluación de proyectos de Atención Primaria de Salud 2025';
 
 const es=P=>!!(P&&P.g&&TIPOS.includes(P.g.tip));
-const vacio=()=>({pob:{},fac:{},ent:{},box:{},estd:0,percap:0,praps:0,otros:0,aporte:0,cuDesc:''});
-function get(P){const g=P.g;g.aps=Object.assign(vacio(),g.aps||{});['pob','fac','ent','box'].forEach(k=>g.aps[k]=g.aps[k]||{});return g.aps}
+const vacio=()=>({pob:{},fac:{},ent:{},box:{},don:{},estd:0,percap:0,praps:0,otros:0,aporte:0,cuDesc:''});
+function get(P){const g=P.g;g.aps=Object.assign(vacio(),g.aps||{});['pob','fac','ent','box','don'].forEach(k=>g.aps[k]=g.aps[k]||{});return g.aps}
 
 // Reparto de los inscritos por grupo según la pirámide de la comuna (Censo 2024).
 function reparto(pir,total){if(!pir||pir.length<36||!total)return null;const S=pir.reduce((a,b)=>a+b,0);if(!S)return null;const o={};
  for(const k in RANGO){const s=RANGO[k].reduce((a,[i,j])=>a+pir.slice(i,j).reduce((x,y)=>x+y,0),0);o[k]=Math.round(total*s/S)}o.tot=Math.round(total);return o}
 
-function calc(P,X3){if(!es(P))return null;const g=P.g,A=get(P);const pob=num(g.pobObj);const pir=X3&&X3.c0&&X3.c0.pir;
- const auto=reparto(pir,pob)||{};const G={};GRUPOS.forEach(([k])=>G[k]=num(A.pob[k])||auto[k]||0);if(!G.tot)G.tot=pob;
+// Pirámide de inscritos del Servicio de Salud (p. ej. SSMSO 2025) en el formato de 36 tramos del Censo.
+function pirSS(X3){const ss=X3&&X3.sal&&X3.sal.ssi,pi=ss&&ss.pirIns&&ss.pirIns.c&&ss.pirIns.c[X3.cut];if(!pi||pi.length<18)return null;
+ const sx=j=>[pi[0][j]+pi[1][j]].concat(pi.slice(2).map(r=>r[j]),[0]);return sx(0).concat(sx(1))}
+// Red comunal de APS (per cápita por programa y CESFAM, padrón, subredes) cuando el Servicio la informa.
+function redCom(X3){const ss=X3&&X3.sal&&X3.sal.ssi;return (ss&&ss.com&&ss.com[X3.cut])||null}
+// Per cápita por grupo y CESFAM: {inf:{AR:..}, ..., tot:{AR:..}}
+const PCK=['inf','ado','mado','mat','gin','adu','am','tot'];
+function percap(X3){const R=redCom(X3);if(!R||!R.percap)return null;const pc=R.percap,o={};PCK.forEach((k,i)=>{const r=pc.r[i];if(!r)return;o[k]={};pc.cols.forEach((c,j)=>o[k][c]=r[j+1])});return {g:o,cols:pc.cols.filter(c=>!/^Total/.test(c)),siglas:R.siglas||{}}}
+// Usuarios que se trasladan desde CESFAM existentes: los grupos se reparten según el per cápita de cada CESFAM de origen.
+function donantes(A,X3){const pc=percap(X3);if(!pc)return null;const d=Object.entries(A.don||{}).map(([s,n])=>[s,num(n)]).filter(x=>x[1]>0&&pc.g.tot[x[0]]);if(!d.length)return null;
+ const o={};PCK.forEach(k=>o[k]=Math.round(d.reduce((a,[s,n])=>a+n*(pc.g[k][s]||0)/pc.g.tot[s],0)));o.tot=d.reduce((a,x)=>a+x[1],0);return {G:o,d,pc}}
+
+function calc(P,X3){if(!es(P))return null;const g=P.g,A=get(P);const pirS=pirSS(X3),pir=pirS||(X3&&X3.c0&&X3.c0.pir);
+ const don=donantes(A,X3);const pob=num(g.pobObj)||(don?don.G.tot:0);
+ const auto=(don&&don.G)||reparto(pir,pob)||{};const base=don?'don':(pirS?'ss':'censo');const G={};GRUPOS.forEach(([k])=>G[k]=num(A.pob[k])||auto[k]||0);if(!G.tot)G.tot=pob;
  const H=10,cr=num(g.crec)/100,facDef=Math.pow(1+cr,H-1);const FAC={};GRUPOS.forEach(([k])=>FAC[k]=num(A.fac[k])||facDef);
  const rows=PROG.map(([k,n,co,rend,gr,bt])=>{const p1=G[gr]||0,p10=p1*FAC[gr],n1=p1*co,n10=p10*co,ent=num(A.ent[k]),req=n10/(HBOX*rend),boxAct=num(A.box[k]);
   return {k,n,co,rend,gr,bt,p1,p10,n1,n10,ent,adic1:ent?n1-ent:null,req,boxReq:Math.ceil(req-0.05),boxAct}});
@@ -36,7 +49,7 @@ function calc(P,X3){if(!es(P))return null;const g=P.g,A=get(P);const pob=num(g.p
  const estd=num(A.estd)||ESTD[g.tip]||30000;
  // Déficit de establecimientos de la comuna: inscritos validados / estándar.
  let red=null;const S=X3&&X3.sal;if(S&&S.ins&&g.tip==='cesfam'){const est=(X3.c0.est||[]).filter(e=>e[1]==='CESFAM');const req=Math.ceil(S.ins/estd);red={ins:S.ins,estd,req,exist:est.length,deficit:Math.max(0,req-est.length),est:est.map(e=>e[0]),noMun:est.filter(e=>/UC CHRISTUS|ONG|fundaci/i.test(e[0])).length}}
- return {G,FAC,facDef,rows,nae1,nae10,naeAvg,ent,dental,dentAct,boxReq,boxAct,estd,red,A,auto}}
+ return {G,FAC,facDef,rows,nae1,nae10,naeAvg,ent,dental,dentAct,boxReq,boxAct,estd,red,A,auto,base,don}}
 
 // CEA: CAE social / atenciones anuales promedio, con y sin costo usuario.
 function cea(P,C,X3){const D=calc(P,X3);if(!D||!C||!C.alts)return null;const g=P.g;
@@ -57,8 +70,9 @@ function tituloG(k){return (GRUPOS.find(x=>x[0]===k)||[])[1]||k}
 // Word: demanda por programa, boxes y déficit de establecimientos (va en "Oferta, demanda y déficit").
 function word(E,P,X3,com){const D=calc(P,X3);if(!D)return [];const {P_,CAP,H2}=E,T=TT(E),o=[],g=P.g;
  o.push(H2('Población inscrita por programa'));
- o.push(P_(`De acuerdo con la Metodología APS 2025, la demanda de un establecimiento de atención primaria se calcula sobre la población inscrita validada por FONASA, desagregada en los grupos que atienden los programas del Modelo de Atención Integral de Salud Familiar y Comunitaria. La población objetivo del proyecto (${fmt(D.G.tot)} inscritos) se distribuye por grupo ${Object.keys(D.A.pob).some(k=>num(D.A.pob[k]))?'según los datos de inscripción entregados por la entidad administradora':`según la estructura por edad y sexo de ${com} en el Censo 2024`}. Para el año 10 se aplica un factor de crecimiento por grupo${Object.keys(D.A.fac).some(k=>num(D.A.fac[k]))?' estimado por la entidad administradora':` igual al crecimiento anual de la población objetivo (${f2(D.facDef)} en nueve años)`}.`));
- o.push(T(['Grupo de población','Inscritos año 1','Factor de crecimiento','Inscritos año 10'],GRUPOS.map(([k,n])=>[n,fmt(D.G[k]),f2(D.FAC[k]),fmt(D.G[k]*D.FAC[k])]),[4038,1600,1600,1600]));o.push(CAP('Población inscrita por grupo de programa','FONASA, per cápita; INE, Censo 2024; elaboración propia'));
+ o.push(P_(`De acuerdo con la Metodología APS 2025, la demanda de un establecimiento de atención primaria se calcula sobre la población inscrita validada por FONASA, desagregada en los grupos que atienden los programas del Modelo de Atención Integral de Salud Familiar y Comunitaria. La población objetivo del proyecto (${fmt(D.G.tot)} inscritos) se distribuye por grupo ${Object.keys(D.A.pob).some(k=>num(D.A.pob[k]))?'según los datos de inscripción entregados por la entidad administradora':D.base==='don'?`según la composición por programa del per cápita ${D.don.pc&&X3.sal.ssi.com[X3.cut].percap.anio} de los CESFAM desde los que se trasladan los usuarios (${D.don.d.map(([s,n])=>fmt(n)+' de '+(D.don.pc.siglas[s]||s)).join(', ').replace(/, ([^,]*)$/,' y $1')})`:D.base==='ss'?`según la estructura por edad y sexo de la población inscrita validada de ${com} que informa el ${X3.sal.ssi.n} (${X3.sal.ssi.pirIns.anio})`:`según la estructura por edad y sexo de ${com} en el Censo 2024`}. Para el año 10 se aplica un factor de crecimiento por grupo${Object.keys(D.A.fac).some(k=>num(D.A.fac[k]))?' estimado por la entidad administradora':` igual al crecimiento anual de la población objetivo (${f2(D.facDef)} en nueve años)`}.`));
+ o.push(T(['Grupo de población','Inscritos año 1','Factor de crecimiento','Inscritos año 10'],GRUPOS.map(([k,n])=>[n,fmt(D.G[k]),f2(D.FAC[k]),fmt(D.G[k]*D.FAC[k])]),[4038,1600,1600,1600]));o.push(CAP('Población inscrita por grupo de programa',D.base==='don'?X3.sal.ssi.com[X3.cut].percap.fuente+'; elaboración propia':D.base==='ss'?X3.sal.ssi.pirIns.fuente+'; elaboración propia':'FONASA, per cápita; INE, Censo 2024; elaboración propia'));
+ if(D.base==='don'){const pc=D.don.pc;o.push(T(['CESFAM de origen','Usuarios que se trasladan','Per cápita 2025 del CESFAM','%'],D.don.d.map(([s,n])=>[pc.siglas[s]||s,fmt(n),fmt(pc.g.tot[s]),(n/pc.g.tot[s]*100).toFixed(1).replace('.',',')+'%']).concat([['Total',fmt(D.don.G.tot),'','']]),[3638,1700,1800,1700]));o.push(CAP('Redistribución de inscritos desde CESFAM existentes',X3.sal.ssi.com[X3.cut].percap.fuente))}
  o.push(H2('Demanda de atenciones por programa'));
  o.push(P_(`La demanda se obtiene multiplicando la población de cada grupo por el coeficiente técnico del programa (atenciones por inscrito al año) de la Metodología APS 2025. Las consultas de urgencia y la extensión horaria no forman parte de este cálculo. El establecimiento debe resolver ${fmt(D.nae1)} atenciones el primer año y ${fmt(D.nae10)} el año 10; los programas de mayor carga son ${(()=>{const t=D.rows.slice().sort((a,b)=>b.n10-a.n10).slice(0,2);return t.map(r=>r.n.toLowerCase()+' ('+fmt(r.n10)+')').join(' y ')})()}, y el adulto mayor concentra el ${f1(D.rows[6].n10/D.nae10*100)}% de la demanda con solo el ${f1(D.G.am/D.G.tot*100)}% de los inscritos.`));
  const hayEnt=D.ent>0;
@@ -91,6 +105,6 @@ function wordSust(E,P,C,X3){const S=sust(P,C,X3);if(!S||(!S.ingT&&!S.gasT))retur
  o.push(P_(S.bal>=0?'Los ingresos cubren el gasto de operación y mantención, por lo que la operación es sustentable sin aportes adicionales.':`El balance presenta un déficit anual de $${fmt(-S.bal)}, que debe cubrir la entidad administradora con su aporte municipal. El compromiso consta en la carta de financiamiento de la operación y mantención que exige la RIS de Atención Primaria.`));
  return o}
 
-const API={TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,reparto,calc,cea,sust,word,wordCEA,wordSust,num};
+const API={TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PerfilaAPS=API;
 })();

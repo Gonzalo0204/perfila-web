@@ -239,7 +239,7 @@ function setPath(o,p,v){const ks=p.split('.');let x=o;ks.slice(0,-1).forEach((k,
 function genPrep(P){const K=P.claves,g=P.g,T=PerfilaG2.tipo(g.tip)||{};
  Object.assign(P.meta,{comuna:K.comuna||P.meta.comuna,region:K.region||P.meta.region,institucion:K.institucion||P.meta.institucion,fuente:K.fondo||P.meta.fuente});
  if(K.comuna)P.meta.unidadTecnica='SECPLA, Municipalidad de '+K.comuna;
- P.meta.nombre=((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+(P.s31&&P.s31.sub&&P.s31.sub!=='Otros'&&PerfilaS31.es(P)?P.s31.sub:T.nombre.split(':')[0].split(' (')[0]).replace(/^./,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
+ P.meta.nombre=((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+(P.s31&&P.s31.sub&&P.s31.sub!=='Otros'&&PerfilaS31.es(P)?P.s31.sub:T.nombre.split(':')[0].split(' (')[0]).replace(/^.(?=[a-záéíóúñ])/,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
  g.pobObj=num(K.pobObj)||g.pobObj;g.pobRef=num(K.pobArea)||num(K.pobObj)||g.pobRef;
  {const cr=crecReg(K.region||P.meta.region||'');if(cr)g.crec=cr[1]}
  P.diag.influencia=K.alcance==='intercomunal'?'El área de influencia es intercomunal y comprende las comunas de '+(K.zonaPob||[]).map(r=>r[0]).join(', ')+'.':K.alcance==='regional'?'El área de influencia es regional.':K.alcance==='comunal'?'El área de influencia corresponde a toda la comuna de '+K.comuna+'.':P.diag.influencia;

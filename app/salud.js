@@ -35,6 +35,7 @@ function previsional(E,X3,com){if(sinX(X3))return [];const S=X3.sal,o=[],{P_,CAP
  const it=S.insTot;{const rg=S.regIns;if(rg&&X3.reg)rows.push(['Región',fmt(rg),fmt(X3.reg.pob),pc(rg,X3.reg.pob)]);if(it&&it.pais&&X3.pais)rows.push(['País',fmt(it.pais),fmt(X3.pais.pob),pc(it.pais,X3.pais.pob)])}
  if(S.ssIns&&S.ssIns.some(r=>r[2]&&r[1]>r[2]))o.push(P_(`La inscripción se registra en el establecimiento donde la persona se atiende y no en su comuna de residencia, por lo que en ${yl(S.ssIns.filter(r=>r[2]&&r[1]>r[2]).map(r=>r[0]))} los inscritos superan a la población censada: parte de ellos reside en comunas vecinas. Esta relación debe considerarse al definir el área de influencia y la población objetivo.`));
  o.push(T(['Territorio','Inscritos validados FONASA 2025','Población Censo 2024','% inscrito'],rows,[3238,2000,1800,1800]));o.push(CAP('Población inscrita validada en atención primaria',F_INS+'; INE, Censo 2024'));
+ o.push(...pirInscritos(E,X3,com));
  if(S.sm&&S.sm[1]!=='N'){const sm=S.sm;o.push(P_(`La atención primaria comunal es administrada por ${sm[1]==='C'?'una corporación municipal':'el departamento de salud municipal'}. En ${sm[0]} sus ingresos alcanzaron M$ ${fmt(sm[4])} y sus gastos M$ ${fmt(sm[5])}; el aporte del MINSAL vía per cápita representó el ${f1(sm[2])}% de los ingresos y el aporte municipal fue de M$ ${fmt(sm[3])} (${F_SM}).`))}
  if(S.ssi&&S.ssi.insVal)o.push(P_(`En el conjunto del Servicio de Salud ${S.ssi.n.replace(/^Servicio de Salud /,'')}, la población validada por FONASA en ${S.ssi.anio} fue de ${fmt(S.ssi.insVal)} personas, de un total de ${fmt(S.ssi.hab)} habitantes estimados (${pc(S.ssi.insVal,S.ssi.hab)}), y ${fmt(S.ssi.usuarios)} usuarios utilizaron la red durante el año (${S.ssi.fuente}).`));
  return o}
@@ -94,12 +95,65 @@ function servicio(E,X3,com){if(sinX(X3)||!X3.sal.ssi)return [];const ss=X3.sal.s
   const mia=ss.inv.filter(r=>r[2]===X3.cut);if(mia.length)o.push(P_(`En la comuna de ${com} se desarrollan ${mia.length===1?'la iniciativa':'las iniciativas'} ${yl(mia.map(r=>r[1]+' ('+r[3].toLowerCase()+')'))}.`))}
  return o}
 
+// Producción de la atención primaria por establecimiento de la comuna (informe de producción del Servicio, REM 2024-2025).
+const PRODN={morb:'Consultas de morbilidad médica',ctrl:'Controles médicos',ic:'Interconsultas generadas',sapu:'Consultas médicas SAPU',enf:'Enfermera',mat:'Matrón/a',kin:'Kinesiólogo/a',nut:'Nutricionista',psi:'Consultas de psicólogo',smm:'Consultas médicas de salud mental'};
+function prodCom(X3){const ss=X3&&X3.sal&&X3.sal.ssi;if(!ss||!ss.prod)return null;const I=ss.prod.i,cut=X3.cut,E={};
+ for(const k in I){const d=I[k].d;for(const e in d.e){const r=d.e[e];if(r[0]!==cut)continue;(E[e]=E[e]||{})[k]=r.slice(1)}}
+ const com={};for(const k in I){const v=I[k].d._com&&I[k].d._com[cut];if(v)com[k]=v}
+ return Object.keys(E).length?{E,com,an:ss.prod.anios,fuente:ss.prod.fuente,I}:null}
+function produccion(E0,X3,com){if(sinX(X3))return [];const D=prodCom(X3);if(!D)return [];const o=[],{P_,CAP}=E0,T=TT(E0);const [a0,a1]=D.an;
+ const v=(e,k,j)=>{const x=(D.E[e]||{})[k];return x?x[j]:null};const sum=(k,j)=>D.com[k]?D.com[k][j]:Object.keys(D.E).reduce((a,e)=>a+(v(e,k,j)||0),0);
+ const est=Object.keys(D.E).filter(e=>!/^SAPU/.test(e)&&v(e,'morb',1));const sap=Object.keys(D.E).filter(e=>/^SAPU/.test(e));
+ const var_=(a,b)=>a?((b-a)/a*100).toFixed(1).replace('.',',')+'%':'–';
+ if(est.length){const m0=sum('morb',0),m1=sum('morb',1),c1=sum('ctrl',1),i1=sum('ic',1);
+  o.push(P_(`Según el informe de producción del Servicio de Salud, los establecimientos de atención primaria de ${com} realizaron ${fmt(m1)} consultas de morbilidad médica en ${a1}, frente a ${fmt(m0)} en ${a0} (${var_(m0,m1)}), además de ${fmt(c1)} controles médicos y ${fmt(i1)} interconsultas a especialidad. La producción se concentra en ${yl(est.slice().sort((a,b)=>v(b,'morb',1)-v(a,'morb',1)).slice(0,3))}.`));
+  o.push(T(['Establecimiento','Morbilidad '+a0,'Morbilidad '+a1,'Var. %','Controles médicos '+a1,'Interconsultas '+a1],est.map(e=>[e,fmt(v(e,'morb',0)),fmt(v(e,'morb',1)),var_(v(e,'morb',0),v(e,'morb',1)),fmt(v(e,'ctrl',1)),fmt(v(e,'ic',1))]).concat([['Total comuna',fmt(m0),fmt(m1),var_(m0,m1),fmt(c1),fmt(i1)]]),[2838,1200,1200,1000,1300,1300]));o.push(CAP('Producción médica de la atención primaria por establecimiento',D.fuente));
+  const pr=['enf','mat','nut','kin'].filter(k=>est.some(e=>v(e,k,1)!=null||v(e,k,3)!=null));
+  if(pr.length){o.push(P_(`La atención de los profesionales no médicos completa la oferta del modelo de salud familiar. La tabla muestra consultas y controles de ${a1} por establecimiento:`));
+   o.push(T(['Establecimiento'].concat(pr.map(k=>PRODN[k])),est.map(e=>[e].concat(pr.map(k=>{const x=(D.E[e]||{})[k];return x?fmt((x[1]||0)+(x[3]||0)):'–'}))).concat([['Total comuna'].concat(pr.map(k=>fmt(D.com[k]?(D.com[k][1]+D.com[k][3]):est.reduce((a,e)=>{const x=(D.E[e]||{})[k];return a+(x?(x[1]||0)+(x[3]||0):0)},0))))]),[2838].concat(pr.map(()=>Math.floor(6000/pr.length)))));o.push(CAP('Consultas y controles de profesionales por establecimiento ('+a1+')',D.fuente))}
+  const sm=est.filter(e=>v(e,'psi',1)!=null||v(e,'smm',1)!=null);if(sm.length){const p1=sum('psi',1),s1=sum('smm',1);o.push(P_(`En salud mental, la comuna registró ${fmt(s1)} consultas médicas y ${fmt(p1)} consultas de psicólogo en ${a1}, demanda que exige recintos con condiciones de privacidad en el programa arquitectónico.`))}}
+ if(sap.length){const s0=sum('sapu',0),s1=sum('sapu',1);o.push(P_(`Los Servicios de Atención Primaria de Urgencia (SAPU) de la comuna otorgaron ${fmt(s1)} consultas médicas en ${a1} (${var_(s0,s1)} respecto de ${a0}).`));
+  o.push(T(['SAPU','Consultas '+a0,'Consultas '+a1,'Var. %'],sap.map(e=>[e,fmt(v(e,'sapu',0)),fmt(v(e,'sapu',1)),var_(v(e,'sapu',0),v(e,'sapu',1))]).concat([['Total comuna',fmt(s0),fmt(s1),var_(s0,s1)]]),[4038,1600,1600,1600]));o.push(CAP('Consultas médicas en SAPU de la comuna',D.fuente))}
+ return o}
+
+// Red comunal de atención primaria (subredes, padrón por CESFAM, per cápita por programa, adolescentes) si el Servicio la informa.
+function redComunal(E0,X3,com){if(sinX(X3))return [];const ss=X3.sal.ssi,R0=ss&&ss.com&&ss.com[X3.cut];if(!R0)return [];const o=[],{P_,CAP,H2}=E0,T=TT(E0);
+ // Filas de centros proyectados (p. ej. "CESFAM Nocedal (Proyectado)") solo aparecen en el proyecto de ese centro.
+ const nom=String(X3.pNom||'').toLowerCase(),propio=t=>{const m=String(t).replace(/^CESFAM\s+/i,'').replace(/\s*\(.*$/,'').trim().toLowerCase();return m&&nom.includes(m)};
+ const lim=t=>String(t).replace(/\s*\(Base [^)]*\)/,'');const vale=r=>!/Proyectad/i.test(r[0]+' '+r[1])||propio(r[0])||propio(r[1]);
+ const R=Object.assign({},R0);if(R0.subredes)R.subredes=Object.assign({},R0.subredes,{r:R0.subredes.r.map(r=>[r[0],/Proyectad/i.test(r[1])&&!propio(r[1])?r[1]:lim(r[1])].concat(r.slice(2)))});if(R0.coher)R.coher=Object.assign({},R0.coher,{r:R0.coher.r.filter(vale)});
+ if(R.subredes){const S=R.subredes,t17=S.r.reduce((a,r)=>a+(r[3]||0),0),t24=S.r.reduce((a,r)=>a+(r[4]||0),0);if(H2)o.push(H2('Subredes de atención primaria de '+com));
+  o.push(P_(`La red comunal de atención primaria de ${com} se organiza en subredes que agrupan a los CESFAM con los distritos censales que atienden. Según el Censo 2024, la comuna tiene ${fmt(S.tot2024||t24)} habitantes (${fmt(S.h2024)} hombres y ${fmt(S.m2024)} mujeres). La tabla muestra la población de cada territorio:`));
+  o.push(T(['Subred','CESFAM','Distritos censales','Población 2017','Población 2024'],S.r.map(r=>[r[0],r[1],r[2],fmt(r[3]),fmt(r[4])]).concat([['Total comuna','','',fmt(t17),fmt(t24)]]),[2300,2000,1938,1300,1300]));o.push(CAP('Subredes de atención primaria y población por distrito censal',S.fuente))}
+ if(R.coher){o.push(P_('La coherencia entre los distritos censales y la infraestructura de atención primaria permite justificar la localización de cada centro:'));
+  o.push(T(['Establecimiento','Subred','Distritos','Coherencia','Justificación'],R.coher.r.map(r=>[r[0],r[1],r[2],r[3],r[4]]),[1800,1200,1600,1000,3238],{num:false}));o.push(CAP('Coherencia territorial de la red de CESFAM',R.coher.fuente))}
+ if(R.padron){const Pd=R.padron,an=Pd.anios,tot=i=>Pd.r.reduce((a,r)=>a+(r[i]||0),0);if(H2)o.push(H2('Evolución de la población inscrita por CESFAM'));
+  const t18=tot(2),t25=tot(5),t26=tot(6);const cre=Pd.r.map(r=>[r[0],(r[5]-r[2])/r[2]]).sort((a,b)=>b[1]-a[1]);
+  o.push(P_(`El padrón validado de los CESFAM municipales de ${com} pasó de ${fmt(t18)} inscritos en ${an[0]} a ${fmt(t25)} en ${an[3]} (${((t25-t18)/t18*100).toFixed(1).replace('.',',')}%) y se proyecta en ${fmt(t26)} para ${an[4]}. El mayor crecimiento se observa en ${yl(cre.slice(0,2).map(x=>x[0]+' ('+(x[1]*100).toFixed(1).replace('.',',')+'%)'))}, y ${cre[cre.length-1][1]<0?`${cre[cre.length-1][0]} disminuye su padrón (${(cre[cre.length-1][1]*100).toFixed(1).replace('.',',')}%), lo que refleja saturación o traslado de usuarios`:'ningún centro reduce su padrón'}.`));
+  o.push(T(['CESFAM'].concat(an.map((a,i)=>i===4?a+' (proy.)':String(a))).concat(['Part. % '+an[3]]),Pd.r.map(r=>[r[0]].concat(r.slice(2,7).map(fmt)).concat([(r[5]/t25*100).toFixed(1).replace('.',',')+'%'])).concat([['Total comuna'].concat([2,3,4,5,6].map(i=>fmt(tot(i)))).concat(['100,0%'])]),[2438,1100,1100,1100,1100,1100,1000]));o.push(CAP('Padrón validado FONASA por CESFAM',Pd.fuente));
+  const sob=Pd.r.filter(r=>r[5]>30000);if(sob.length)o.push(P_(`Con el estándar de 30.000 inscritos por CESFAM de la Metodología APS 2025, ${sob.length===1?'el centro':'los centros'} ${yl(sob.map(r=>r[0]+' ('+fmt(r[5])+')'))} ${sob.length===1?'supera':'superan'} su capacidad de diseño, lo que sustenta la necesidad de nuevos establecimientos que redistribuyan la población inscrita.`))}
+ if(R.percap){const pc=R.percap,ci=pc.cols.length;if(H2)o.push(H2('Población per cápita por programa y CESFAM'));
+  o.push(P_(`La población per cápita ${pc.anio} de cada CESFAM, desagregada por programa de salud familiar y de salud mental, es la base de la demanda por programa de la Metodología APS 2025:`));
+  o.push(T(['Programa'].concat(pc.cols.map(c=>c==='Total Comunal'?'Total':c)),pc.r.map(r=>[r[0].replace(', ambos sexos','')].concat(r.slice(1).map(fmt))),[2338].concat(pc.cols.map(()=>Math.floor(6500/ci)))));o.push(CAP('Población per cápita por programa y CESFAM ('+Object.entries(R.siglas||{}).map(([k,v])=>k+': '+v).join('; ')+')',pc.fuente))}
+ if(R.adol){const A=R.adol.r,t=i=>A.reduce((a,r)=>a+(r[i]||0),0);o.push(P_(`La población adolescente de 10 a 19 años inscrita suma ${fmt(t(1))} personas, de las cuales ${fmt(t(2))} están bajo control (${pc(t(2),t(1))}). Se registran ${fmt(t(3))} adolescentes migrantes, ${fmt(t(4))} de pueblos originarios, ${fmt(t(5))} del programa MANERS y ${fmt(t(6))} con dependencia severa.`));
+  o.push(T(['Centro de salud','Inscritos 10-19','Bajo control','Migrantes','Pueblos originarios','MANERS','Dependencia severa'],A.map(r=>[r[0]].concat(r.slice(1).map(fmt))).concat([['Total'].concat([1,2,3,4,5,6].map(i=>fmt(t(i))))]),[2638,1100,1100,1000,1100,1000,1100]));o.push(CAP('Población adolescente inscrita por centro de salud',R.adol.fuente))}
+ return o}
+
+// Pirámide de inscritos validados del Servicio para la comuna (tabla por tramos).
+function pirInscritos(E0,X3,com){const ss=X3&&X3.sal&&X3.sal.ssi,pi=ss&&ss.pirIns&&ss.pirIns.c&&ss.pirIns.c[X3.cut];if(!pi)return [];const o=[],{P_,CAP}=E0,T=TT(E0),g=ss.pirIns.g;
+ const tr=[['0 a 9 años',0,3],['10 a 19 años',3,5],['20 a 64 años',5,14],['65 años y más',14,18]];const s=(a,b,j)=>pi.slice(a,b).reduce((x,r)=>x+r[j],0);const H=s(0,18,0),M=s(0,18,1),Tt=H+M;
+ o.push(P_(`El ${ss.n} informa ${fmt(Tt)} inscritos validados en ${com} en ${ss.pirIns.anio} (${fmt(H)} hombres y ${fmt(M)} mujeres). El ${pc(s(14,18,0)+s(14,18,1),Tt)} tiene 65 años y más y el ${pc(s(0,3,0)+s(0,3,1),Tt)} es menor de 10 años.`));
+ o.push(T(['Grupo de edad','Hombres','Mujeres','Total','%'],tr.map(([n,a,b])=>[n,fmt(s(a,b,0)),fmt(s(a,b,1)),fmt(s(a,b,0)+s(a,b,1)),pc(s(a,b,0)+s(a,b,1),Tt)]).concat([['Total',fmt(H),fmt(M),fmt(Tt),'100,0%']]),[2838,1500,1500,1500,1500]));o.push(CAP('Población inscrita validada por sexo y grupo de edad',ss.pirIns.fuente));
+ return o}
+
 // Bloque completo para generadores genéricos (gen2/gen3) cuando el tema es salud.
 function capitulo(E,X3,com,o2){if(sinX(X3))return [];const {H2}=E;const o=[];o2=o2||{};
  const p=previsional(E,X3,com);if(p.length){o.push(H2('Situación previsional y población inscrita'));o.push(...p)}
  const e=epidemiologia(E,X3,com);if(e.length){o.push(H2('Indicadores epidemiológicos'));o.push(...e)}
  if(o2.urg!==false){const r=redUrgencia(E,X3,com);if(r.length){o.push(H2('Demanda de urgencia de la red'));o.push(...r)}
   const m=morbilidad(E,X3,com);if(m.length){o.push(H2('Morbilidad en consultas de urgencia'));o.push(...m)}}
+ const pa=produccion(E,X3,com);if(pa.length){o.push(H2('Producción de la atención primaria'));o.push(...pa)}
+ o.push(...redComunal(E,X3,com));
  o.push(...servicio(E,X3,com));return o}
 
 // Fichas para la tabla de fuentes del preinversional.
@@ -110,6 +164,6 @@ function ficha(X3){if(sinX(X3))return [];const S=X3.sal,f=[];
  if(S.ssi)f.push({dato:'Población validada del Servicio de Salud',valor:fmt(S.ssi.insVal),fuente:S.ssi.fuente,anio:String(S.ssi.anio)});
  return f}
 
-const API={ctx,redDeis,previsional,epidemiologia,morbilidad,redUrgencia,servicio,capitulo,ficha};
+const API={ctx,redDeis,previsional,produccion,redComunal,pirInscritos,prodCom,epidemiologia,morbilidad,redUrgencia,servicio,capitulo,ficha};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PerfilaSalud=API;
 })();

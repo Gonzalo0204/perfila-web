@@ -130,7 +130,7 @@ function contexto(P,DC){if(!DC||!DC.com)return null;const K=P.claves||{},D=P.dem
  const vit=Object.entries(c0.vit||{}).map(([y,v])=>[+y,v[0],v[1]]).sort((a,b)=>a[0]-b[0]);
  const hosp=(DC.hosp&&DC.hosp[c0.ssc])||[];
  const regL=all.filter(c=>c.r===c0.r),ext=multi(c0,regL,all,DC);
- return Object.assign({ss:c0.ss||'',ssComunas:ssC.map(c=>c.n),ssCut:ssC.map(c=>cutOf(DC,c)),cut:cutOf(DC,c0),regCut:regL.map(c=>cutOf(DC,c)),ssPob:ssTabla.reduce((a,r)=>a+r[1],0),ssTabla,urgSS,zona,vit,com,reg,pais,provincia:c0.pv||'',hospitales:hosp.map(h=>h[0]),hospSS:hosp,c0,fuentes:DC.fuentes||{},siedu:DC.siedu||{},sal:SAL()?SAL().ctx(DC,c0,ssC):null},ext)}
+ return Object.assign({pNom:[(P.meta||{}).nombre,(P.g||{}).lugar,(P.claves||{}).lugar].filter(Boolean).join(' '),ss:c0.ss||'',ssComunas:ssC.map(c=>c.n),ssCut:ssC.map(c=>cutOf(DC,c)),cut:cutOf(DC,c0),regCut:regL.map(c=>cutOf(DC,c)),ssPob:ssTabla.reduce((a,r)=>a+r[1],0),ssTabla,urgSS,zona,vit,com,reg,pais,provincia:c0.pv||'',hospitales:hosp.map(h=>h[0]),hospSS:hosp,c0,fuentes:DC.fuentes||{},siedu:DC.siedu||{},sal:SAL()?SAL().ctx(DC,c0,ssC):null},ext)}
 const SAL=()=>(typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null));
 const cutOf=(DC,c)=>{for(const k in DC.com)if(DC.com[k]===c)return k;return ''};
 const popOf=c=>c.pir?c.pir.reduce((x,y)=>x+y,0):0;
@@ -362,6 +362,7 @@ function buildDoc(P,D,ctx){
   const rows=[];X3.zona.forEach(z=>{const by=[1,2,3].map(n=>z.est.filter(e=>e[2]===n).map(e=>e[0]));const nr=Math.max(1,...by.map(b=>b.length));for(let i=0;i<nr;i++)rows.push([i===0?z.n:'',by[0][i]||'',by[1][i]||'',by[2][i]||''])});
   X.push(T(['Comuna','Nivel primario','Nivel secundario','Nivel terciario'],rows,[1600,3238,2000,2000],{num:false}));X.push(CAP('Red de establecimientos por nivel de atención','DEIS, establecimientos de salud vigentes'));X.push(...FU('subred'));X.push(...FIG('red'));}
  else X.push(PEND('establecimientos de la subred por nivel de atención (primario, secundario y terciario)'));
+ if(SAL()&&SAL().produccion){const pa=SAL().produccion(ES,X3,com);if(pa.length){X.push(H2('Producción de la atención primaria'));X.push(...pa)}X.push(...SAL().redComunal(ES,X3,com))}
  // ---------- 4. Antecedentes Comunales ----------
  X.push(H1('Antecedentes Comunales'));cap4(FU);
  // ---------- 5. Salud Pública ----------
