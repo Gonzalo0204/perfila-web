@@ -35,21 +35,31 @@ const PCK=['inf','ado','mado','mat','gin','adu','am','tot'];
 function percap(X3){const R=redCom(X3);if(!R||!R.percap)return null;const pc=R.percap,o={};PCK.forEach((k,i)=>{const r=pc.r[i];if(!r)return;o[k]={};pc.cols.forEach((c,j)=>o[k][c]=r[j+1])});return {g:o,cols:pc.cols.filter(c=>!/^Total/.test(c)),siglas:R.siglas||{}}}
 // Usuarios que se trasladan desde CESFAM existentes: los grupos se reparten según el per cápita de cada CESFAM de origen.
 function donantes(A,X3){const pc=percap(X3);if(!pc)return null;const d=Object.entries(A.don||{}).map(([s,n])=>[s,num(n)]).filter(x=>x[1]>0&&pc.g.tot[x[0]]);if(!d.length)return null;
- const o={};PCK.forEach(k=>o[k]=Math.round(d.reduce((a,[s,n])=>a+n*(pc.g[k][s]||0)/pc.g.tot[s],0)));o.tot=d.reduce((a,x)=>a+x[1],0);return {G:o,d,pc}}
+ const o={};PCK.forEach(k=>o[k]=Math.round(d.reduce((a,[s,n])=>a+n*(pc.g[k][s]||0)/pc.g.tot[s],0)));o.tot=d.reduce((a,x)=>a+x[1],0);
+ // 0-9, 10-19, 20-64 y 65+ son una partición: el grupo adulto se obtiene por diferencia (algunas tablas per cápita traen un "adulto 20-64" incompleto que subestima la demanda del programa de mayor carga).
+ const adu=o.tot-o.inf-o.ado-o.am;const fix=adu>0&&Math.abs(adu-o.adu)>o.tot*0.02;if(fix)o.adu=adu;return {G:o,d,pc,aduFix:fix}}
+
+// Obra nueva: el establecimiento no existe, su oferta actual es cero (no se usan las atenciones de otro CESFAM como "entregadas").
+const nuevo=P=>/^Construcci/i.test(String((P.g&&P.g.accion)||(P.meta&&P.meta.nombre)||''));
+// Crecimiento anual de los inscritos validados FONASA de la comuna (padrón por CESFAM), solo años con dato observado.
+function padron(X3){const R=redCom(X3),pd=R&&R.padron;if(!pd||!pd.anios||!pd.r)return null;const y=new Date().getFullYear();
+ const ix=pd.anios.map((a,i)=>[a,i]).filter(([a])=>a<y);if(ix.length<2)return null;const [a0,i0]=ix[0],[a1,i1]=ix[ix.length-1];
+ const s=i=>pd.r.reduce((t,r)=>t+(num(r[i+2])||0),0),t0=s(i0),t1=s(i1);if(!t0||!t1||a1<=a0)return null;
+ return {a0,a1,t0,t1,cagr:Math.pow(t1/t0,1/(a1-a0))-1}}
 
 function calc(P,X3){if(!es(P))return null;const g=P.g,A=get(P);const pirS=pirSS(X3),pir=pirS||(X3&&X3.c0&&X3.c0.pir);
  const don=donantes(A,X3);const pob=num(g.pobObj)||(don?don.G.tot:0);
  const auto=(don&&don.G)||reparto(pir,pob)||{};const base=don?'don':(pirS?'ss':'censo');const G={};GRUPOS.forEach(([k])=>G[k]=num(A.pob[k])||auto[k]||0);if(!G.tot)G.tot=pob;
- const H=10,cr=num(g.crec)/100,facDef=Math.pow(1+cr,H-1);const FAC={};GRUPOS.forEach(([k])=>FAC[k]=num(A.fac[k])||facDef);
- const rows=PROG.map(([k,n,co,rend,gr,bt])=>{const p1=G[gr]||0,p10=p1*FAC[gr],n1=p1*co,n10=p10*co,ent=num(A.ent[k]),req=n10/(HBOX*rend),boxAct=num(A.box[k]);
+ const H=10,pd=padron(X3),cr=pd?pd.cagr:num(g.crec)/100,facDef=Math.pow(1+cr,H-1);const FAC={};GRUPOS.forEach(([k])=>FAC[k]=num(A.fac[k])||facDef);
+ const nv=nuevo(P);const rows=PROG.map(([k,n,co,rend,gr,bt])=>{const p1=G[gr]||0,p10=p1*FAC[gr],n1=p1*co,n10=p10*co,ent=nv?0:num(A.ent[k]),req=n10/(HBOX*rend),boxAct=nv?0:num(A.box[k]);
   return {k,n,co,rend,gr,bt,p1,p10,n1,n10,ent,adic1:ent?n1-ent:null,req,boxReq:Math.ceil(req-0.05),boxAct}});
  const nae1=rows.reduce((a,r)=>a+r.n1,0),nae10=rows.reduce((a,r)=>a+r.n10,0),naeAvg=(nae1+nae10)/2,ent=rows.reduce((a,r)=>a+r.ent,0);
- const dental=Math.ceil((G.tot||0)/DENT-0.05),dentAct=num(A.box.dental);
+ const dental=Math.ceil((G.tot||0)/DENT-0.05),dentAct=nv?0:num(A.box.dental);
  const boxReq=Math.ceil(rows.reduce((a,r)=>a+r.req,0)-0.05)+dental,boxAct=rows.reduce((a,r)=>a+r.boxAct,0)+dentAct;
  const estd=num(A.estd)||ESTD[g.tip]||30000;
  // Déficit de establecimientos de la comuna: inscritos validados / estándar.
  let red=null;const S=X3&&X3.sal;if(S&&S.ins&&g.tip==='cesfam'){const est=(X3.c0.est||[]).filter(e=>e[1]==='CESFAM');const req=Math.ceil(S.ins/estd);red={ins:S.ins,estd,req,exist:est.length,deficit:Math.max(0,req-est.length),est:est.map(e=>e[0]),noMun:est.filter(e=>/UC CHRISTUS|ONG|fundaci/i.test(e[0])).length}}
- return {G,FAC,facDef,rows,nae1,nae10,naeAvg,ent,dental,dentAct,boxReq,boxAct,estd,red,A,auto,base,don}}
+ return {G,FAC,facDef,cr,pd,nuevo:nuevo(P),rows,nae1,nae10,naeAvg,ent,dental,dentAct,boxReq,boxAct,estd,red,A,auto,base,don}}
 
 // CEA: CAE social / atenciones anuales promedio, con y sin costo usuario.
 function cea(P,C,X3){const D=calc(P,X3);if(!D||!C||!C.alts)return null;const g=P.g;
@@ -64,15 +74,33 @@ function sust(P,C,X3){const D=calc(P,X3);if(!D)return null;const A=D.A,g=P.g;con
  const gas={pers:num(an.pers),bys:num(an.bys),mant:num(an.mant)};const gasT=gas.pers+gas.bys+gas.mant;
  return {pc,ins,ing,ingT,gas,gasT,bal:ingT-gasT,pcFuente:num(A.percap)?'dato del formulador':(ss?ss.fuente:'')}}
 
+
+// Revisión de coherencia (errores típicos de preinversionales APS, p. ej. el del CESFAM Nocedal): va al auditor y a la hoja de revisión.
+function revisar(P,C,X3){if(!es(P))return [];const D=calc(P,X3);if(!D)return [];const g=P.g,A=D.A,o=[];const add=(id,t,ok,det,nivel)=>o.push({id:'aps-'+id,t,ok,det:det||'',nivel:nivel||'aviso'});const y=new Date().getFullYear();
+ const pob=num(g.pobObj);
+ if(D.don){const tot=D.don.G.tot;add('don','Los usuarios trasladados suman la población objetivo',!pob||Math.abs(tot-pob)<=Math.max(50,pob*0.01),`Trasladados ${fmt(tot)} y población objetivo ${fmt(pob)}: usa una sola cifra en todo el documento.`,'error');
+  const exc=D.don.d.filter(([s_,n])=>n>D.don.pc.g.tot[s_]);add('donmax','Ningún CESFAM de origen traslada más inscritos de los que tiene',!exc.length,exc.map(([s_,n])=>`${D.don.pc.siglas[s_]||s_}: ${fmt(n)} de ${fmt(D.don.pc.g.tot[s_])}`).join('; '),'error')}
+ add('estd','La población objetivo calza con el estándar del establecimiento',!pob||pob<=D.estd*1.1,`${fmt(pob)} inscritos para un ${g.tip.toUpperCase()} de ${fmt(D.estd)}: sobre el estándar hay que dimensionar otro tipo o dividir la población.`);
+ const smOk=D.rows.filter(r=>/^sm/.test(r.k)).every(r=>r.n1<=r.p1);add('sm','La demanda de salud mental usa coeficientes, no la población completa del grupo',smOk,'Las atenciones de salud mental por grupo no pueden superar a la población del grupo.','error');
+ if(D.nuevo)add('ent','Obra nueva: sin atenciones entregadas ni boxes actuales de otro establecimiento',!Object.values(A.ent).some(v=>num(v))&&!Object.values(A.box).some(v=>num(v)),'Las atenciones y boxes de los CESFAM de origen no son la oferta del nuevo centro; se ignoran en el cálculo.');
+ if(num(g.base)&&num(g.base)<y-1)add('anio','El año base del horizonte es actual',false,`Año base ${num(g.base)}: el año 1 debe ser el primer año de operación (${y+2} o después), no el de un estudio anterior.`,'error');
+ const pc=num(A.percap),ss=X3&&X3.sal&&X3.sal.ssi;if(pc&&ss&&num(ss.percap)&&pc<num(ss.percap)*0.7)add('percap','El per cápita usado está vigente',false,`$${fmt(pc)} mensuales es menos del 70% del basal ${ss.anio} ($${fmt(ss.percap)}): parece de un año anterior.`,'error');
+ const al=(g.alts||[]).filter(a=>num(a.obra));
+ if(al.length>1){const t=al.map(a=>num(a.ter));if(t.some(v=>v>0)&&t.some(v=>!v))add('ter','Todos los terrenos se valoran a su costo de oportunidad',false,'Una alternativa incluye terreno y otra no. Un terreno municipal también tiene valor social: usa su valor comercial (tasación) en todas las alternativas, no el precio histórico de compra ni cero.','error');
+  else if(t.every(v=>v>0)&&Math.max(...t)/Math.min(...t)>6)add('ter2','Los terrenos se valoran con el mismo criterio',false,`Los valores de terreno van de $${fmt(Math.min(...t))} a $${fmt(Math.max(...t))}. Revisa que ambos sean valor comercial actual (no uno histórico y otro de mercado).`);
+  const cu=al.map(a=>num(a.cu));if(cu.some(v=>v>0)&&cu.some(v=>!v))add('cu','El costo usuario está en todas las alternativas',false,'Si una alternativa tiene costo usuario, todas deben tenerlo para que el CEA sea comparable.','error')}
+ al.forEach((a,i)=>{const m=num(a.mant),b=num(a.obra)+num(a.eq)+num(a.eqm);if(m&&b){const r=m/b;if(r<0.005||r>0.06)add('mant'+i,`Mantención de la alternativa ${i+1} coherente con la inversión`,false,`Mantención anual $${fmt(m)} = ${f1(r*100)}% de obras y equipos. Lo usual es 1% a 3% (equipos ~5%); revisa y explica el porcentaje usado.`)}});
+ return o}
+
 const TT=E=>(h,r,w,o)=>E.T(h,r.map(x=>/^Total/.test(x[0])&&E.bold?E.bold(x):x),w,o);
 function tituloG(k){return (GRUPOS.find(x=>x[0]===k)||[])[1]||k}
 
 // Word: demanda por programa, boxes y déficit de establecimientos (va en "Oferta, demanda y déficit").
 function word(E,P,X3,com){const D=calc(P,X3);if(!D)return [];const {P_,CAP,H2}=E,T=TT(E),o=[],g=P.g;
  o.push(H2('Población inscrita por programa'));
- o.push(P_(`De acuerdo con la Metodología APS 2025, la demanda de un establecimiento de atención primaria se calcula sobre la población inscrita validada por FONASA, desagregada en los grupos que atienden los programas del Modelo de Atención Integral de Salud Familiar y Comunitaria. La población objetivo del proyecto (${fmt(D.G.tot)} inscritos) se distribuye por grupo ${Object.keys(D.A.pob).some(k=>num(D.A.pob[k]))?'según los datos de inscripción entregados por la entidad administradora':D.base==='don'?`según la composición por programa del per cápita ${D.don.pc&&X3.sal.ssi.com[X3.cut].percap.anio} de los CESFAM desde los que se trasladan los usuarios (${D.don.d.map(([s,n])=>fmt(n)+' de '+(D.don.pc.siglas[s]||s)).join(', ').replace(/, ([^,]*)$/,' y $1')})`:D.base==='ss'?`según la estructura por edad y sexo de la población inscrita validada de ${com} que informa el ${X3.sal.ssi.n} (${X3.sal.ssi.pirIns.anio})`:`según la estructura por edad y sexo de ${com} en el Censo 2024`}. Para el año 10 se aplica un factor de crecimiento por grupo${Object.keys(D.A.fac).some(k=>num(D.A.fac[k]))?' estimado por la entidad administradora':` igual al crecimiento anual de la población objetivo (${f2(D.facDef)} en nueve años)`}.`));
+ o.push(P_(`De acuerdo con la Metodología APS 2025, la demanda de un establecimiento de atención primaria se calcula sobre la población inscrita validada por FONASA, desagregada en los grupos que atienden los programas del Modelo de Atención Integral de Salud Familiar y Comunitaria. La población objetivo del proyecto (${fmt(D.G.tot)} inscritos) se distribuye por grupo ${Object.keys(D.A.pob).some(k=>num(D.A.pob[k]))?'según los datos de inscripción entregados por la entidad administradora':D.base==='don'?`según la composición por programa del per cápita ${D.don.pc&&X3.sal.ssi.com[X3.cut].percap.anio} de los CESFAM desde los que se trasladan los usuarios (${D.don.d.map(([s,n])=>fmt(n)+' de '+(D.don.pc.siglas[s]||s)).join(', ').replace(/, ([^,]*)$/,' y $1')})`:D.base==='ss'?`según la estructura por edad y sexo de la población inscrita validada de ${com} que informa el ${X3.sal.ssi.n} (${X3.sal.ssi.pirIns.anio})`:`según la estructura por edad y sexo de ${com} en el Censo 2024`}. Para el año 10 se aplica un factor de crecimiento por grupo${Object.keys(D.A.fac).some(k=>num(D.A.fac[k]))?' estimado por la entidad administradora':D.pd?` de ${f2(D.facDef)} en nueve años, que corresponde al crecimiento anual de ${f1(D.cr*100)}% de los inscritos validados FONASA de ${com} entre ${D.pd.a0} (${fmt(D.pd.t0)}) y ${D.pd.a1} (${fmt(D.pd.t1)})`:` de ${f2(D.facDef)} en nueve años, igual al crecimiento anual de la población entre los censos 2017 y 2024`}.${D.nuevo?' Como se trata de un establecimiento nuevo, su oferta actual es cero y toda la demanda calculada corresponde a atenciones que hoy se entregan con sobrecarga en los centros de origen o que no se entregan.':''}`));
  o.push(T(['Grupo de población','Inscritos año 1','Factor de crecimiento','Inscritos año 10'],GRUPOS.map(([k,n])=>[n,fmt(D.G[k]),f2(D.FAC[k]),fmt(D.G[k]*D.FAC[k])]),[4038,1600,1600,1600]));o.push(CAP('Población inscrita por grupo de programa',D.base==='don'?X3.sal.ssi.com[X3.cut].percap.fuente+'; elaboración propia':D.base==='ss'?X3.sal.ssi.pirIns.fuente+'; elaboración propia':'FONASA, per cápita; INE, Censo 2024; elaboración propia'));
- if(D.base==='don'){const pc=D.don.pc;o.push(T(['CESFAM de origen','Usuarios que se trasladan','Per cápita 2025 del CESFAM','%'],D.don.d.map(([s,n])=>[pc.siglas[s]||s,fmt(n),fmt(pc.g.tot[s]),(n/pc.g.tot[s]*100).toFixed(1).replace('.',',')+'%']).concat([['Total',fmt(D.don.G.tot),'','']]),[3638,1700,1800,1700]));o.push(CAP('Redistribución de inscritos desde CESFAM existentes',X3.sal.ssi.com[X3.cut].percap.fuente))}
+ if(D.base==='don'){const pc=D.don.pc;o.push(T(['CESFAM de origen','Usuarios que se trasladan','Per cápita 2025 del CESFAM','%'],D.don.d.map(([s,n])=>[pc.siglas[s]||s,fmt(n),fmt(pc.g.tot[s]),(n/pc.g.tot[s]*100).toFixed(1).replace('.',',')+'%']).concat([['Total',fmt(D.don.G.tot),'','']]),[3638,1700,1800,1700]));o.push(CAP('Redistribución de inscritos desde CESFAM existentes',X3.sal.ssi.com[X3.cut].percap.fuente));if(D.don.aduFix)o.push(P_(`El grupo de 20 a 64 años se obtiene como el total de inscritos menos los grupos de 0 a 9, 10 a 19 y 65 años y más, para que los cuatro grupos sumen el total trasladado.`))}
  o.push(H2('Demanda de atenciones por programa'));
  o.push(P_(`La demanda se obtiene multiplicando la población de cada grupo por el coeficiente técnico del programa (atenciones por inscrito al año) de la Metodología APS 2025. Las consultas de urgencia y la extensión horaria no forman parte de este cálculo. El establecimiento debe resolver ${fmt(D.nae1)} atenciones el primer año y ${fmt(D.nae10)} el año 10; los programas de mayor carga son ${(()=>{const t=D.rows.slice().sort((a,b)=>b.n10-a.n10).slice(0,2);return t.map(r=>r.n.toLowerCase()+' ('+fmt(r.n10)+')').join(' y ')})()}, y el adulto mayor concentra el ${f1(D.rows[6].n10/D.nae10*100)}% de la demanda con solo el ${f1(D.G.am/D.G.tot*100)}% de los inscritos.`));
  const hayEnt=D.ent>0;
@@ -105,6 +133,6 @@ function wordSust(E,P,C,X3){const S=sust(P,C,X3);if(!S||(!S.ingT&&!S.gasT))retur
  o.push(P_(S.bal>=0?'Los ingresos cubren el gasto de operación y mantención, por lo que la operación es sustentable sin aportes adicionales.':`El balance presenta un déficit anual de $${fmt(-S.bal)}, que debe cubrir la entidad administradora con su aporte municipal. El compromiso consta en la carta de financiamiento de la operación y mantención que exige la RIS de Atención Primaria.`));
  return o}
 
-const API={TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
+const API={TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PerfilaAPS=API;
 })();
