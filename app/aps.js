@@ -18,8 +18,8 @@ const DENT=5000; // un box dental por cada 5.000 inscritos (PMA referencial CESF
 const F_MET='MDSF, Metodología de formulación y evaluación de proyectos de Atención Primaria de Salud 2025';
 
 const es=P=>!!(P&&P.g&&TIPOS.includes(P.g.tip));
-const vacio=()=>({pob:{},fac:{},ent:{},box:{},don:{},estd:0,percap:0,praps:0,otros:0,aporte:0,cuDesc:''});
-function get(P){const g=P.g;g.aps=Object.assign(vacio(),g.aps||{});['pob','fac','ent','box','don'].forEach(k=>g.aps[k]=g.aps[k]||{});return g.aps}
+const vacio=()=>({pob:{},fac:{},ent:{},box:{},don:{},cap:{},cgu:{},estd:0,percap:0,praps:0,otros:0,aporte:0,cuDesc:''});
+function get(P){const g=P.g;g.aps=Object.assign(vacio(),g.aps||{});['pob','fac','ent','box','don','cap','cgu'].forEach(k=>g.aps[k]=g.aps[k]||{});return g.aps}
 
 // Reparto de los inscritos por grupo según la pirámide de la comuna (Censo 2024).
 function reparto(pir,total){if(!pir||pir.length<36||!total)return null;const S=pir.reduce((a,b)=>a+b,0);if(!S)return null;const o={};
@@ -47,6 +47,18 @@ function padron(X3){const R=redCom(X3),pd=R&&R.padron;if(!pd||!pd.anios||!pd.r)r
  const s=i=>pd.r.reduce((t,r)=>t+(num(r[i+2])||0),0),t0=s(i0),t1=s(i1);if(!t0||!t1||a1<=a0)return null;
  return {a0,a1,t0,t1,cagr:Math.pow(t1/t0,1/(a1-a0))-1}}
 
+// Centros que se crearon como Centros Generales Urbanos (consultorios) y no como CESFAM, por comuna (sigla del padrón).
+const CGU_DEF={'13201':['AR','SG']};
+function oferta(P,X3,estd){const A=get(P),S=X3&&X3.sal,R=redCom(X3),pd=R&&R.padron,y=new Date().getFullYear();let est=[],fuente='',anio='';
+ if(pd&&pd.r&&pd.anios){const ix=pd.anios.map((a,i)=>[a,i]).filter(([a])=>a<y);const [a,i]=ix[ix.length-1]||[pd.anios[0],0];anio=a;
+  est=pd.r.map(r=>({n:r[0],s:r[1],ins:num(r[i+2])}));fuente='FONASA, inscritos validados por establecimiento '+a}
+ else if(X3&&X3.c0&&X3.c0.est){est=X3.c0.est.filter(e=>e[1]==='CESFAM'&&e[4]==='M').map(e=>({n:e[0],s:e[0],ins:0}));fuente='MINSAL-DEIS, establecimientos municipales vigentes'}
+ if(!est.length&&!(S&&S.ins))return null;
+ const cg=CGU_DEF[X3&&X3.cut]||[];est.forEach(e=>{e.cgu=A.cgu&&A.cgu[e.s]!=null?A.cgu[e.s]===true||A.cgu[e.s]==='si':cg.includes(e.s);e.cap=num(A.cap&&A.cap[e.s])||estd});
+ const sumIns=est.reduce((t,e)=>t+e.ins,0);const ins=num(A.insCom)||sumIns||(S&&S.ins)||0;
+ const of=est.reduce((t,e)=>t+e.cap,0),def=ins-of;
+ return {ins,insFuente:num(A.insCom)?'dato del formulador':sumIns?fuente:'FONASA 2025 (BCN)',anio,estd,est,of,deficit:Math.max(0,def),defEst:Math.max(0,Math.ceil(def/estd-0.05)),nCgu:est.filter(e=>e.cgu).length}}
+
 function calc(P,X3){if(!es(P))return null;const g=P.g,A=get(P);const pirS=pirSS(X3),pir=pirS||(X3&&X3.c0&&X3.c0.pir);
  const don=donantes(A,X3);const pob=num(g.pobObj)||(don?don.G.tot:0);
  const auto=(don&&don.G)||reparto(pir,pob)||{};const base=don?'don':(pirS?'ss':'censo');const G={};GRUPOS.forEach(([k])=>G[k]=num(A.pob[k])||auto[k]||0);if(!G.tot)G.tot=pob;
@@ -57,8 +69,8 @@ function calc(P,X3){if(!es(P))return null;const g=P.g,A=get(P);const pirS=pirSS(
  const dental=Math.ceil((G.tot||0)/DENT-0.05),dentAct=nv?0:num(A.box.dental);
  const boxReq=Math.ceil(rows.reduce((a,r)=>a+r.req,0)-0.05)+dental,boxAct=rows.reduce((a,r)=>a+r.boxAct,0)+dentAct;
  const estd=num(A.estd)||ESTD[g.tip]||30000;
- // Déficit de establecimientos de la comuna: inscritos validados / estándar.
- let red=null;const S=X3&&X3.sal;if(S&&S.ins&&g.tip==='cesfam'){const est=(X3.c0.est||[]).filter(e=>e[1]==='CESFAM');const req=Math.ceil(S.ins/estd);red={ins:S.ins,estd,req,exist:est.length,deficit:Math.max(0,req-est.length),est:est.map(e=>e[0]),noMun:est.filter(e=>/UC CHRISTUS|ONG|fundaci/i.test(e[0])).length}}
+ // Balance comunal: demanda = inscritos validados FONASA; oferta = capacidad de los centros existentes (≈30.000 cada uno); déficit = demanda − oferta.
+ const red=g.tip==='cesfam'?oferta(P,X3,estd):null;
  return {G,FAC,facDef,cr,pd,nuevo:nuevo(P),rows,nae1,nae10,naeAvg,ent,dental,dentAct,boxReq,boxAct,estd,red,A,auto,base,don}}
 
 // CEA: CAE social / atenciones anuales promedio, con y sin costo usuario.
@@ -111,9 +123,10 @@ function word(E,P,X3,com){const D=calc(P,X3);if(!D)return [];const {P_,CAP,H2}=E
  o.push(P_(`Los boxes necesarios se calculan con la demanda del año 10, ${fmt(HBOX)} horas de uso anual por box (240 días de 8 horas) y el rendimiento de atenciones por hora de cada programa. Los boxes dentales se dimensionan a razón de uno por cada ${fmt(DENT)} inscritos, como en el programa médico arquitectónico referencial del MINSAL para 30.000 inscritos. Los boxes de los programas se suman antes de redondear, porque el box multipropósito se comparte entre programas. El proyecto requiere ${fmt(D.boxReq)} boxes${D.boxAct?`, frente a ${fmt(D.boxAct)} disponibles hoy (brecha de ${fmt(D.boxReq-D.boxAct)})`:''}.`));
  o.push(T(['Programa','Atenciones año 10','Rendimiento (at./hora)','Boxes requeridos'].concat(D.boxAct?['Boxes actuales','Brecha']:[]),D.rows.map(r=>[r.n,fmt(r.n10),f1(r.rend),f1(r.req)].concat(D.boxAct?[fmt(r.boxAct),f1(r.req-r.boxAct)]:[])).concat([['Salud bucal (box dental)','','',fmt(D.dental)].concat(D.boxAct?[fmt(D.dentAct),fmt(D.dental-D.dentAct)]:[]),['Total boxes','','',fmt(D.boxReq)].concat(D.boxAct?[fmt(D.boxAct),fmt(D.boxReq-D.boxAct)]:[])]),D.boxAct?[2838,1300,1200,1200,1100,1200]:[4038,1600,1600,1600]));
  o.push(CAP('Requerimiento de boxes por programa',F_MET));
- if(D.red){const r=D.red;o.push(H2('Déficit de establecimientos de atención primaria en la comuna'));
-  o.push(P_(`${com} tiene ${fmt(r.ins)} inscritos validados por FONASA (diciembre de 2025). Con el estándar de ${fmt(r.estd)} inscritos por CESFAM, la comuna requiere ${fmt(r.req)} centros de salud familiar y hoy cuenta con ${fmt(r.exist)}${r.noMun?` (${r.noMun} de administración no municipal)`:''}, por lo que el déficit es de ${fmt(r.deficit)} establecimiento${r.deficit===1?'':'s'}. Los centros que operan sobre su capacidad de diseño suplen la brecha con contenedores y obras provisorias, lo que deteriora la calidad de la atención y dificulta aplicar el modelo de salud familiar.`));
-  o.push(T(['Indicador','Valor'],[['Inscritos validados FONASA de la comuna',fmt(r.ins)],['Estándar de inscritos por CESFAM',fmt(r.estd)],['CESFAM requeridos',fmt(r.req)],['CESFAM existentes (DEIS)',fmt(r.exist)],['Déficit de establecimientos',fmt(r.deficit)]],[6338,2500]));o.push(CAP('Déficit de establecimientos de atención primaria','FONASA 2025; MINSAL-DEIS, establecimientos vigentes; elaboración propia'))}
+ if(D.red){const r=D.red;o.push(H2('Balance comunal de inscritos y capacidad de la red de atención primaria'));
+  o.push(P_(`La demanda de atención primaria de ${com} es su población inscrita validada por FONASA: ${fmt(r.ins)} personas (${r.insFuente}). La oferta es la capacidad de los ${r.est.length} centros de salud de la red comunal, de alrededor de ${fmt(r.estd)} inscritos cada uno, lo que suma ${fmt(r.of)} inscritos.${r.nCgu?` ${r.est.filter(e=>e.cgu).map(e=>e.n).join(' y ').replace(/^(.*), /,'$1 y ')} ${r.nCgu>1?'fueron creados':'fue creado'} como ${r.nCgu>1?'centros generales urbanos':'centro general urbano'} y no como ${r.nCgu>1?'centros':'centro'} de salud familiar, por lo que su infraestructura no responde al estándar del modelo de salud familiar; se ${r.nCgu>1?'consideran':'considera'} con la capacidad indicada en la tabla.`:''} La diferencia entre la población inscrita y la capacidad instalada es de ${fmt(r.deficit)} inscritos, lo que equivale a ${fmt(r.defEst)} establecimiento${r.defEst===1?'':'s'} de ${fmt(r.estd)} inscritos.`));
+  o.push(T(['Establecimiento','Tipo de origen'].concat(r.est.some(e=>e.ins)?['Inscritos '+r.anio]:[]).concat(['Capacidad (inscritos)']),r.est.map(e=>[e.n,e.cgu?'Centro general urbano':'CESFAM'].concat(r.est.some(x=>x.ins)?[fmt(e.ins)]:[]).concat([fmt(e.cap)])).concat([['Total','',].concat(r.est.some(x=>x.ins)?[fmt(r.est.reduce((t,e)=>t+e.ins,0))]:[]).concat([fmt(r.of)])]),r.est.some(e=>e.ins)?[3638,1900,1650,1650]:[4638,2100,2100]));o.push(CAP('Capacidad de la red comunal de atención primaria',r.insFuente+'; elaboración propia'));
+  o.push(T(['Indicador','Valor'],[['Inscritos validados FONASA (demanda)',fmt(r.ins)],['Capacidad de los centros existentes (oferta)',fmt(r.of)],['Déficit de inscritos',fmt(r.deficit)],['Estándar de inscritos por CESFAM',fmt(r.estd)],['Déficit de establecimientos',fmt(r.defEst)]],[6338,2500]));o.push(CAP('Déficit de atención primaria en la comuna','elaboración propia'))}
  return o}
 
 // Word: CEA por atención, con y sin costo usuario (va después de los indicadores).
@@ -133,6 +146,6 @@ function wordSust(E,P,C,X3){const S=sust(P,C,X3);if(!S||(!S.ingT&&!S.gasT))retur
  o.push(P_(S.bal>=0?'Los ingresos cubren el gasto de operación y mantención, por lo que la operación es sustentable sin aportes adicionales.':`El balance presenta un déficit anual de $${fmt(-S.bal)}, que debe cubrir la entidad administradora con su aporte municipal. El compromiso consta en la carta de financiamiento de la operación y mantención que exige la RIS de Atención Primaria.`));
  return o}
 
-const API={TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
+const API={TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,oferta,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PerfilaAPS=API;
 })();

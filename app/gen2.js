@@ -77,6 +77,8 @@ function observaciones(P,C){
  if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
  if(!M.comuna)add(0,'error','Falta la comuna.');
  if(!M.institucion)add(0,'error','Falta la institución que postula.');
+ {const cf=num(g.coef),T0=tipo(g.tip)||{},ref=num(T0.coef)||1;if(!['cesfam','cecosf','posta'].includes(g.tip)&&(cf<=0||cf>Math.max(20,ref*10)))add(7,'error',`El coeficiente de demanda (${cf}) está fuera de rango: es ${T0.unidad||'unidades'} por habitante al año (sugerido ${String(ref).replace('.',',')}). Una cifra como ${cf} corresponde a otro dato (población o capacidad).`);
+  const pr=num(g.pobRef),po=num(g.pobObj);if(pr&&po>pr*1.05)add(6,'error','La población objetivo supera a la población de referencia.')}
  if(!M.idi)add(0,'aviso','La iniciativa aún no tiene código IDI (BIP).');
  if(!String(P.textos.politica||'').trim())add(1,'aviso','Falta la política sectorial.');
  if(!String(P.objetivos.general||'').trim())add(2,'error','Falta el objetivo general.');
@@ -167,7 +169,7 @@ function generar(P,soloVacios){
  put(P.problema,'causas',ps.map(p=>p.c).concat(SX.c.map(x=>x[0]),CE_GEN.c.map(x=>x[0])).join('\n'));
  put(P.problema,'efectos',ps.map(p=>p.e).concat(SX.e.map(x=>x[0]),CE_GEN.e.map(x=>x[0])).join('\n'));
  put(g,'situacionBase',SB_DEF);
- put(g,'demandaDesc',`La demanda se estima a partir de la población objetivo del área de influencia y de un coeficiente de ${fmt2(num(g.coef))} ${u} por habitante al año, proyectada con la tasa de crecimiento de la región según el Censo 2024.`);
+ put(g,'demandaDesc',['cesfam','cecosf','posta'].includes(g.tip)?`La demanda de atención primaria es la población inscrita validada por FONASA. Sobre ella se calculan las atenciones por programa con los coeficientes técnicos de la Metodología APS 2025, y la oferta es la capacidad de los centros de salud existentes en la comuna.`:`La demanda se estima a partir de la población objetivo del área de influencia y de un coeficiente de ${fmt2(num(g.coef))} ${u} por habitante al año, proyectada con la tasa de crecimiento de la región según el Censo 2024.`);
  if(num(g.invEstimada)&&(!soloVacios||!num(g.alts[0].obra))){const I=num(g.invEstimada),O=num(g.opEstimada);
   g.alts[0]=Object.assign(g.alts[0],{nombre:g.alts[0].nombre||'Alternativa 1',desc:g.alts[0].desc||'Construcción de nueva infraestructura',obra:Math.round(I*0.8),eqm:Math.round(I*0.08),eq:Math.round(I*0.07),otros:Math.round(I*0.05),pers:Math.round(O*0.7),bys:Math.round(O*0.2),mant:Math.round(O*0.1)});
   g.alts[1]=Object.assign(g.alts[1],{nombre:g.alts[1].nombre||'Alternativa 2',desc:g.alts[1].desc||'Reposición o ampliación de la infraestructura existente',obra:Math.round(I*0.86),eqm:Math.round(I*0.08),eq:Math.round(I*0.07),otros:Math.round(I*0.05),pers:Math.round(O*0.7),bys:Math.round(O*0.22),mant:Math.round(O*0.12)});g.costosRef=true}
@@ -263,13 +265,16 @@ function doc(E){
  // 7. Oferta, demanda y déficit
  X.push(H1('Oferta, demanda y déficit'));
  X.push(H2('Oferta actual'));X.push(...txt(g.ofertaDesc,'descripción de la oferta actual (infraestructura existente, capacidad y estado)'));
- X.push(P_(`La capacidad actual se estima en ${fmt(C.of)} ${u} al año.`));X.push(...FIG('oferta'));
+ const apsRed=(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);return AP&&AP.es(P)&&g.tip==='cesfam'})();
+ if(!apsRed){X.push(P_(`La capacidad actual se estima en ${fmt(C.of)} ${u} al año.`));X.push(...FIG('oferta'))}
  X.push(H2('Demanda'));X.push(...txt(g.demandaDesc,'método de estimación de la demanda'));
+ if(!apsRed){
  X.push(H2('Déficit'));
  X.push(P_(`En el primer año del horizonte la demanda alcanza ${fmt(C.dem1)} ${u}, frente a una oferta de ${fmt(C.of)}, lo que representa un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`));
  X.push(P_(`La oferta se mantiene constante en la situación sin proyecto, porque no hay inversiones comprometidas que la aumenten en el área de influencia. Por eso el déficit crece al mismo ritmo que la demanda, como muestra la tabla siguiente.`));
  X.push(TB(['Año','Demanda ('+u+')','Oferta ('+u+')','Déficit ('+u+')','Cobertura'],yrs.map(t=>[String(C.proy[t][0]),fmt(C.proy[t][2]),fmt(C.of),fmt(C.proy[t][2]-C.of),C.proy[t][2]?pct(Math.min(1,C.of/C.proy[t][2])):'–']),[1638,1800,1800,1800,1800]));X.push(CAP('Balance oferta-demanda actual y proyectado','elaboración propia'));
  if(C.proy[C.H])X.push(P_(`Al final del horizonte (${C.proy[C.H][0]}) el déficit alcanza ${fmt(Math.max(0,C.proy[C.H][2]-C.of))} ${u}${C.proy[C.H][2]?', y la oferta actual cubre solo el '+pct(Math.min(1,C.of/C.proy[C.H][2]))+' de la demanda':''}. Este déficit es el que dimensiona la solución propuesta.`));
+ }
  // 8. Alternativas
  {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);if(AP&&AP.es(P))X.push(...AP.word(E,P,X3,com))}
  X.push(H1('Alternativas de solución'));
