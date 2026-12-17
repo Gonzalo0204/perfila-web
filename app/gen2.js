@@ -52,7 +52,7 @@ function calc(P){
   const inv={obra:num(a.obra),eqm:num(a.eqm),eq:num(a.eq),otros:num(a.otros),ter:num(a.ter)};
   const invM=inv.obra+inv.eqm+inv.eq+inv.otros+inv.ter;
   const invS=inv.obra*FSOC.obra+inv.eqm*FSOC.eqm+inv.eq*FSOC.eq+inv.otros*FSOC.otros+inv.ter;
-  const coS=num(a.pers)*0.97+num(a.bys)/1.19+num(a.mant)/1.19;   // PCPS 2026: MO calificada ×0,97; bienes y servicios sin IVA
+  const coS=num(a.pers)*0.97+num(a.bys)/1.19+num(a.mant)/1.19+num(a.cu);   // cu: costo usuario anual (Metodología APS 2025, Apéndice 3), ya a precios sociales   // PCPS 2026: MO calificada ×0,97; bienes y servicios sin IVA
   const coM=num(a.pers)+num(a.bys)+num(a.mant);
   // reinversiones y valor residual (método MDSF: valor presente de las anualidades que restan de la vida útil)
   const reinv=Array(H+1).fill(0);let vr=inv.ter;
@@ -271,6 +271,7 @@ function doc(E){
  X.push(TB(['Año','Demanda ('+u+')','Oferta ('+u+')','Déficit ('+u+')','Cobertura'],yrs.map(t=>[String(C.proy[t][0]),fmt(C.proy[t][2]),fmt(C.of),fmt(C.proy[t][2]-C.of),C.proy[t][2]?pct(Math.min(1,C.of/C.proy[t][2])):'–']),[1638,1800,1800,1800,1800]));X.push(CAP('Balance oferta-demanda actual y proyectado','elaboración propia'));
  if(C.proy[C.H])X.push(P_(`Al final del horizonte (${C.proy[C.H][0]}) el déficit alcanza ${fmt(Math.max(0,C.proy[C.H][2]-C.of))} ${u}${C.proy[C.H][2]?', y la oferta actual cubre solo el '+pct(Math.min(1,C.of/C.proy[C.H][2]))+' de la demanda':''}. Este déficit es el que dimensiona la solución propuesta.`));
  // 8. Alternativas
+ {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);if(AP&&AP.es(P))X.push(...AP.word(E,P,X3,com))}
  X.push(H1('Alternativas de solución'));
  if(PF){X.push(...PF.optimizacion(E,Object.assign({},S,{titOpt:'Situación base optimizada'})));if(g.situacionBase&&g.situacionBase.trim()&&g.situacionBase.trim()!==SB_DEF)X.push(...txt(g.situacionBase,''))}
  else{X.push(H2('Situación base optimizada'));X.push(...txt(g.situacionBase,'situación base optimizada'))}
@@ -306,6 +307,7 @@ function doc(E){
   X.push(TB(['Indicador'].concat(g.alts.map(a=>a.nombre)),[rr('VAC ($)',a=>fmt(a.vac)),rr('CAE ($)',a=>fmt(a.cae)),rr('Demanda promedio ('+u+')',()=>fmt(C.demAvg)),rr((Tp.indicador||'CAE por unidad')+' ($)',a=>fmt(a.ind))],cws));X.push(CAP('Indicadores de costo-eficiencia','elaboración propia'));
   X.push(P_(A&&A.invM?`La alternativa de menor costo por unidad de demanda es ${an.nombre}, con un CAE de ${$(A.cae)} y un indicador de ${$(A.ind)} por ${u.replace(/s\b/g,'').replace(/ anuales?$/,'')} al año.`:'[Completar: inversión y costos de las alternativas]'));}
  {const AG=(typeof PerfilaAg!=='undefined'?PerfilaAg:null);const aj=String(g.altJust||'').trim()||(AG&&AG.altJustGen?AG.altJustGen(P):'');if(aj){X.push(H2('Fundamento de la elección entre alternativas'));aj.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>X.push(P_(x)))}}
+ {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);if(AP&&AP.es(P))X.push(...AP.wordCEA(E,P,C,X3))}
  if(A&&A.invM){X.push(H2('Flujo de la alternativa seleccionada'));
   X.push(P_(`La tabla muestra el flujo a precios sociales de ${an.nombre} en cada año del horizonte, con el factor de descuento 1/(1 + r)ᵗ a la tasa social de 5,5% y el flujo actualizado. La suma de los flujos actualizados es el ${cb?'VAN':'VAC'} de la alternativa.`));
   const fl=A.flujo;
@@ -334,6 +336,7 @@ function doc(E){
  X.push(H2('Costos anuales de operación y mantención'));
  if(A&&A.coM){X.push(TB(['Ítem','Costo anual $'],[['Recursos humanos',fmt(num(an.pers))],['Bienes y servicios de consumo',fmt(num(an.bys))],['Mantención',fmt(num(an.mant))],bold(['Total',fmt(A.coM)])],[5838,3000]));X.push(CAP('Costos de operación y mantención','elaboración propia'));}
  else X.push(PEND('costos anuales de operación y mantención'));
+ {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);if(AP&&AP.es(P))X.push(...AP.wordSust(E,P,C,X3))}
  X.push(H2('Modelo de gestión'));X.push(...txt(g.gestion,'modelo de gestión: quién opera, horarios, dotación y tarifas si corresponde'));
  X.push(H2('Financiamiento de la operación'));X.push(...txt(g.finOp,'institución que financia la operación y mantención, y respaldo del compromiso'));
  if(PF&&PF.climaSeccion)X.push(...PF.climaSeccion(E,S));
