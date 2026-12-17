@@ -215,7 +215,7 @@ async function tilesCanvas(g,bb,f,area){try{const [X0,Y0,W0,H0]=area,lat0=(bb[1]
  // se dibuja primero en un canvas aparte: si las teselas lo "contaminan" (sin CORS), se descarta y el mapa sale igual sin fondo
  const off=document.createElement('canvas');off.width=g.canvas.width;off.height=g.canvas.height;const o=off.getContext('2d');o.globalAlpha=0.7;T.forEach(({x,y,im})=>{if(!im)return;const [ax,ay]=f([lon(x),lat(y)]),[bx,by]=f([lon(x+1),lat(y+1)]);o.drawImage(im,ax,ay,bx-ax+0.6,by-ay+0.6)});
  o.getImageData(X0,Y0,1,1);g.drawImage(off,0,0);return true}catch(e){return false}}
-async function figCatastro(ctx,P){const ev=P.ev||{},rows=(ev.cat||[]).filter(r=>Array.isArray(r)&&Array.isArray(r[5])&&isFinite(r[5][0])&&isFinite(r[5][1]));if(!rows.length)return null;
+async function figCatastro(ctx,P){const ev=P.ev||{},rows=((window.PerfilaTerr&&PerfilaTerr.catLimpio)?PerfilaTerr.catLimpio(ev.cat):(ev.cat||[])).filter(r=>Array.isArray(r)&&Array.isArray(r[5])&&isFinite(r[5][0])&&isFinite(r[5][1]));if(!rows.length)return null;
  const K=P.claves||{},pts=rows.map(r=>[+r[5][1],+r[5][0]]);const pt=Array.isArray(K.ubic)?[+K.ubic[1],+K.ubic[0]]:[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length];
  const all=pts.concat([pt]),lat=pt[1],kx=Math.cos(lat*Math.PI/180);let b=bboxOf([all]);const half=Math.max((b[2]-b[0])*kx,(b[3]-b[1]))/2*1.25,minH=0.0045,h=Math.max(half,minH);
  const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;const bb=[cx-h/kx*1.45,cy-h,cx+h/kx*1.45,cy+h];

@@ -113,16 +113,21 @@ function equipSeccion(E,S){const {H2,P_,T:TB,CAP}=E,e=S.equip,out=[];if(!e)retur
  return out}
 
 /* Evidencia de terreno ingresada por el formulador: catastro, encuesta y conteos. */
+/* Catastro para el Word: quita duplicados (OpenStreetMap y Overture suelen traer el mismo recinto dos veces) y deja los 30 más cercanos. */
+function catLimpio(cat){const L=(cat||[]).filter(r=>Array.isArray(r)&&r.some(x=>String(x||'').trim())),out=[];const d=r=>parseFloat(String(r[3]||'').replace(/\./g,'').replace(',','.'));
+ const m=(a,b)=>{if(Array.isArray(a[5])&&Array.isArray(b[5])){const dx=(a[5][0]-b[5][0])*94000,dy=(a[5][1]-b[5][1])*111000;return Math.hypot(dx,dy)<35}return String(a[1]||'').toLowerCase()===String(b[1]||'').toLowerCase()&&isFinite(d(a))&&Math.abs(d(a)-d(b))<=3};
+ L.forEach(r=>{if(!out.some(o=>String(o[1]||'').toLowerCase()===String(r[1]||'').toLowerCase()&&m(o,r)))out.push(r)});
+ const tot=out.length;let res=out;if(out.length>30&&out.every(r=>isFinite(d(r)))){res=out.slice().sort((a,b)=>d(a)-d(b)).slice(0,30)}res.total=tot;res.todos=out;return res}
 function evSeccion(E,S){const {H2,P_,T:TB,CAP,PEND,FIG}=E,ev=S.ev||{},out=[];const ok=r=>Array.isArray(r)&&r.some(x=>String(x||'').trim());
  const autoSal=r=>/Verificar estado en terreno|registro DEIS/.test(r[4]||'')&&!/educ/i.test(r[1]||'');
- const cat=(ev.cat||[]).filter(ok).filter(r=>!(S.tema&&!/salud/.test(S.tema)&&autoSal(r))),enc=(ev.enc||[]).filter(ok),con=(ev.conteo||[]).filter(ok);
+ const cat=catLimpio((ev.cat||[]).filter(ok).filter(r=>!(S.tema&&!/salud/.test(S.tema)&&autoSal(r)))),tot=cat.total||cat.length,enc=(ev.enc||[]).filter(ok),con=(ev.conteo||[]).filter(ok);
  out.push(H2('Evidencia levantada en terreno'));
  if(!cat.length&&!enc.length&&!con.length){out.push(PEND('evidencia de terreno: catastro del equipamiento del sector con su estado, resultados de una encuesta o consulta vecinal y conteos de uso o flujo (personas, vehículos), con fecha de levantamiento'));return out}
  const nf=x=>{const n=parseFloat(String(x).replace(/\./g,'').replace(',','.'));return isNaN(n)?String(x||''):n.toLocaleString('es-CL')};
  if(cat.length){const malo=cat.filter(r=>/malo/i.test(r[2]||'')).length,reg=cat.filter(r=>/regular/i.test(r[2]||'')).length;
   const sinVer=cat.every(r=>!String(r[2]||'').trim()||/verificar/i.test(r[2]));
   const fu=[cat.some(r=>/DEIS/.test(r[4]||''))?'el Ministerio de Salud (DEIS)':'',cat.some(r=>/MINEDUC/.test(r[4]||''))?'el Ministerio de Educación':'',cat.some(r=>/OpenStreetMap/.test(r[4]||''))?'OpenStreetMap':'',cat.some(r=>/Overture Maps/.test(r[4]||''))?'Overture Maps':''].filter(Boolean),fuT=fu.length>1?fu.slice(0,-1).join(', ')+' y '+fu[fu.length-1]:fu[0]||'';
-  if(sinVer)out.push(P_(`A partir de ${fuT?'los registros de '+fuT:'los registros disponibles'} se ${cat.length===1?'identificó 1 recinto':'identificaron '+cat.length+' recintos'} en el entorno del proyecto, que se ${cat.length===1?'detalla':'detallan'} en la tabla siguiente con su distancia al emplazamiento. Su estado y su uso efectivo se registrarán en la visita a terreno.`));else
+  if(sinVer)out.push(P_(`A partir de ${fuT?'los registros de '+fuT:'los registros disponibles'} se ${tot===1?'identificó 1 recinto':'identificaron '+tot+' recintos'} en el entorno del proyecto${tot>cat.length?`; la tabla siguiente detalla los ${cat.length} más cercanos`:`, que se ${tot===1?'detalla':'detallan'} en la tabla siguiente`} con su distancia al emplazamiento. Su estado y su uso efectivo se registrarán en la visita a terreno.`));else
   out.push(P_(`El catastro realizado en terreno${ev.catFecha?' ('+ev.catFecha+')':''} identificó ${cat.length} recinto${cat.length===1?'':'s'} o elemento${cat.length===1?'':'s'} de equipamiento en el entorno del proyecto${malo||reg?`, de los cuales `+[malo?`${malo} se encuentra${malo===1?'':'n'} en mal estado`:'',reg?`${reg} ${malo?'':'se encuentra'+(reg===1?'':'n')+' '}en estado regular`:''].filter(Boolean).join(' y '):''}. Este levantamiento permite dimensionar la oferta existente y su condición, que limita el uso por parte de la población.`));
   // Recintos con coordenadas: van al mapa del catastro con el mismo número que en la tabla.
   let nG=0;const conG=cat.some(r=>Array.isArray(r[5]));const fg=conG&&FIG?FIG('catastro'):[];if(fg&&fg.length){out.push(P_('La figura siguiente ubica los recintos catastrados respecto del emplazamiento del proyecto; la numeración coincide con la tabla.'));out.push(...fg)}
@@ -165,6 +170,6 @@ function vulnSeccion(E,S){const {H2,P_,T:TB,CAP}=E,out=[];const d=ids(S.reg,S.co
 const PLA_OK=['vigente','vigente_segun_documento','probablemente_vigente'],PLA_MAL=['probablemente_vencido','vencido_segun_documento','en_actualizacion','vigente_segun_gore_fin_2025','sin_pladeco_declarado'];
 function pladecoDe(cut){if(!PLA||!cut)return null;const c=PLA.c[String(+cut)];if(!c)return null;return Object.assign({cut:String(+cut),estadoTxt:(PLA.estados||{})[c.e]||'',ok:PLA_OK.includes(c.e),mal:PLA_MAL.includes(c.e),periodo:c.i?(c.i+(c.f?'-'+c.f:'')):'',fuente:PLA.fuente},c)}
 function pladecoSug(lin,tema){const re=KW[tema]||KW.general;return (lin||[]).map((l,i)=>{const m=norm(l[1]+' '+(l[0]||'')).match(new RegExp(re.source,'g'));return {l,i,s:m?m.length:0}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||a.i-b.i).slice(0,4).map(x=>x.l[1])}
-const API={pladecoSug,pladecoDe,ids,idsFicha,vulnSeccion,evSeccion,equipUV,equipFicha,equipSeccion,uv,uvIdx,uvSeccion,UVF,setERD,load,erdDe,sugerirEje,ficha,erdSeccion,fuentesSeccion,norm};
+const API={catLimpio,pladecoSug,pladecoDe,ids,idsFicha,vulnSeccion,evSeccion,equipUV,equipFicha,equipSeccion,uv,uvIdx,uvSeccion,UVF,setERD,load,erdDe,sugerirEje,ficha,erdSeccion,fuentesSeccion,norm};
 if(isNode)module.exports=API;else root.PerfilaTerr=API;
 })(typeof window!=='undefined'?window:globalThis);
