@@ -6,6 +6,7 @@
    Se usa desde gen2.js (SNI genérico) y gen3.js (FRIL, Circular 33 y 8%). Navegador (window.PerfilaProf) y Node. */
 (function(root){
 const fmt=n=>(n===null||n===undefined||isNaN(n))?'–':Math.round(n).toLocaleString('de-DE');
+const fmt1=n=>(Math.round(num(n)*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const pct=(n,d=1)=>(n*100).toFixed(d).replace('.',',')+'%';
 const num=v=>{const x=typeof v==='string'?parseFloat(v.replace(/\./g,'').replace(',','.')):v;return isFinite(x)?x:0};
 const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
@@ -305,24 +306,30 @@ function optimizacion(E,S){
  return out;
 }
 function justificacion(E,S){
- const {H1,H2,P_,LI}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
+ const {H1,H2,P_}=E,T=TEMAS[S.tema]||TEMAS.general,out=[],$=x=>'$'+fmt(Math.round(num(x))),ea=S.ea,b=ea&&ea.alts?ea.alts[ea.best]:null,o=ea&&ea.alts?ea.alts[1-ea.best]:null,bd=num(S.benefDir||S.pobObj);
  out.push(H1('Justificación de la alternativa seleccionada'));
- out.push(P_(`La alternativa seleccionada${S.alt?', '+S.alt+',':''} es la de mejor resultado en la evaluación${S.difPct!=null?', con un costo actualizado '+pct(Math.abs(S.difPct))+' '+(S.difPct<=0?'menor':'mayor')+' que la siguiente alternativa':''}. A continuación se justifica desde la localización, el tamaño, la tecnología y la operación.`));
+ // Elección: cifras de la evaluación (vías) o diferencia de costo (SNI)
+ if(b&&o)out.push(P_(`Se selecciona ${S.via==='fril'||S.via==='c33'||S.via==='f8'?'la alternativa':'la alternativa'} ${b.i+1}, ${String(b.nombre).replace(/^./,c=>c.toLowerCase())}, porque tiene el menor costo para la sociedad en el horizonte de evaluación: su costo anual equivalente (CAE) es de ${$(b.cae)}, frente a ${$(o.cae)} de ${String(o.nombre).replace(/^./,c=>c.toLowerCase())}, es decir, ${pct(Math.abs(o.cae-b.cae)/Math.max(o.cae,1))} menos al año${b.caeB?`, y equivale a ${$(b.caeB)} anuales por beneficiario`:''}. La diferencia se explica por ${b.mant<o.mant?'su menor costo de mantención anual ('+$(b.mant)+' contra '+$(o.mant)+')':b.inv<o.inv?'su menor inversión inicial ('+$(b.inv)+' contra '+$(o.inv)+')':'su mayor vida útil ('+b.vida+' contra '+o.vida+' años), que evita reinversiones'}. A continuación se fundamenta la elección desde la localización, el tamaño, la tecnología y la operación.`));
+ else out.push(P_(`La alternativa seleccionada${S.alt?', '+S.alt+',':''} es la de mejor resultado en la evaluación${S.difPct!=null?', con un costo actualizado '+pct(Math.abs(S.difPct))+' '+(S.difPct<=0?'menor':'mayor')+' que la siguiente alternativa':''}. A continuación se fundamenta desde la localización, el tamaño, la tecnología y la operación.`));
  out.push(H2('Localización'));
- const loc=[];
- loc.push(`La iniciativa se emplaza en ${S.lugar||'[sector]'}${S.direccion?', '+S.direccion:''}, comuna de ${S.com}, donde se concentra la población afectada identificada en el diagnóstico.`);
+ const loc=[],uv=(S.uvInfo||S.uvSel||[]).filter(u=>u&&u.n),pu=uv.reduce((a,u)=>a+(+u.p||0),0);
+ loc.push(`La iniciativa se emplaza en ${S.lugar||'el sector identificado en el diagnóstico'}${S.direccion?', '+S.direccion:''}, comuna de ${S.com}.`);
+ if(uv.length)loc.push(`Su área de influencia directa ${uv.length>1?'son las unidades vecinales':'es la unidad vecinal'} ${uv.map(u=>u.n).join(', ')}${pu?`, con ${fmt(pu)} habitantes según el Censo 2024`:''}${S.pobComuna&&pu?` (${pct(pu/S.pobComuna)} de la población comunal)`:''}, donde se concentra la población afectada.`);
+ const cat=((S.ev||{}).cat||[]).filter(r=>r&&r[0]);if(cat.length){const ds=cat.map(r=>num(r[3])).filter(x=>x>0).sort((a,c)=>a-c);loc.push(`El catastro de la oferta existente identificó ${cat.length} recinto${cat.length>1?'s':''} del mismo servicio en el entorno${ds.length?`, el más cercano a ${fmt(ds[0])} m`:''}${cat.some(r=>/malo|regular|deterior/i.test(r[2]||''))?', con estado regular o malo en parte de ellos':''}, lo que confirma que la población del sector no cuenta con una oferta suficiente a distancia caminable.`)}
  if(S.kind==='anf')loc.push(S.tema==='seguridad'?'Los equipos se instalan en las viviendas y espacios comunes de los sectores priorizados según el catastro de la unidad de seguridad, que concentran la mayor victimización y no cuentan con alarma comunitaria.':'Los activos se asignan a la unidad que presta el servicio, que los opera desde sus dependencias actuales.');
- else if(S.terreno==='bnup')loc.push('Se ejecuta en un bien nacional de uso público, lo que evita la compra de terrenos y expropiaciones.');
- else if(S.terreno==='propio')loc.push('El terreno es de propiedad de la institución, por lo que no requiere inversión en suelo.');
+ else if(S.terreno==='bnup')loc.push('Se ejecuta en un bien nacional de uso público, lo que evita la compra de terrenos y expropiaciones y asegura el acceso libre de los vecinos.');
+ else if(S.terreno==='propio')loc.push('El terreno es de propiedad de la institución, por lo que no requiere inversión en suelo ni gestiones de traspaso.');
  else if(S.terreno==='comodato'||S.terreno==='concesion')loc.push('El terreno está en comodato o concesión a favor de la institución, con un plazo que cubre la vida útil del proyecto.');
  if(S.prcZona)loc.push(`Según el Plan Regulador Comunal, el terreno se ubica en la zona ${S.prcZona}, cuyos usos permitidos son compatibles con el proyecto.`);
  out.push(P_(loc.join(' ')));
  out.push(H2('Tamaño'));
- out.push(P_(S.tamano||`El tamaño del proyecto${S.cant?' ('+fmt(num(S.cant))+' '+(S.unidad||'')+')':''} se dimensionó para cubrir la demanda de la población objetivo${S.deficit?' y el déficit de '+fmt(num(S.deficit))+' '+(S.unidad||'')+' estimado en el diagnóstico':''}, sin sobredimensionar la inversión ni los costos de operación.`));
+ const cant=num(S.cant);
+ out.push(P_(S.tamano||[`El proyecto considera ${cant?fmt(cant)+' '+(S.unidad||''):'la magnitud definida en el diseño'}${bd?` para atender a ${fmt(bd)} beneficiarios directos`:''}.`,S.deficit?`Este tamaño cubre el déficit de ${fmt(num(S.deficit))} ${S.unidad||''} estimado en el diagnóstico.`:'',`Se ajusta a la superficie disponible y a los estándares de la tipología, sin sobredimensionar la inversión ni los costos de operación${b?`: una solución mayor elevaría el CAE por sobre los ${$(b.cae)} anuales de la alternativa seleccionada sin aumentar la población atendida`:''}.`].filter(Boolean).join(' ')));
  out.push(H2('Tecnología y normativa'));
- out.push(P_(T.tec+' La tecnología cumple el marco normativo descrito en este estudio.'));
+ out.push(P_(T.tec+(b?` La solución elegida tiene una vida útil de ${b.vida} años${o&&o.vida!==b.vida?` (frente a ${o.vida} de la otra alternativa)`:''} y un costo de mantención anual estimado de ${$(b.mant)}${b.desc?`; ${b.desc.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())}`:''}.`:'')+' La tecnología cumple el marco normativo descrito en este estudio.'));
  out.push(H2('Operación y sostenibilidad'));
- out.push(P_(`La operación y mantención estará a cargo de ${S.mantResp||'la institución responsable'}${num(S.opAnual)?', con un costo anual estimado de $'+fmt(num(S.opAnual)):''}, que se compromete mediante el certificado adjunto. Con ello la inversión mantiene su capacidad de servicio durante toda su vida útil.`));
+ const pm=num(S.opAnual)&&num(S.monto)?num(S.opAnual)/num(S.monto):0;
+ out.push(P_(`La operación y mantención estará a cargo de ${S.mantResp||'la institución responsable'}${num(S.opAnual)?`, con un costo anual estimado de ${$(S.opAnual)}${pm?` (${pct(pm)} de la inversión)`:''}`:''}, que se compromete mediante el certificado firmado por la autoridad. ${pm&&pm<=0.03?'Es un monto acotado, financiable con el presupuesto corriente de la institución.':'El monto queda incorporado en el presupuesto anual de la institución.'} Con ello la inversión mantiene su capacidad de servicio durante toda su vida útil y los beneficios del proyecto se sostienen en el tiempo.`));
  return out;
 }
 function indicadores(E,cb){

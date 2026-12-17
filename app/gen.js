@@ -162,7 +162,7 @@ function hojaRevision(P,D,o){const {Document,Paragraph,TextRun,Table,TableRow,Ta
  X.push(H('1. Datos y respaldos pendientes del documento'));
  const pend=o.pend||[];
  X.push(pend.length?TB(['ID','Capítulo','Dato o respaldo faltante','Acción requerida'],pend.map(e=>[e.id,e.cap,e.falta.charAt(0).toUpperCase()+e.falta.slice(1),acc(e.falta)]),[900,2400,3300,2638]):Pp('El documento no tiene datos pendientes.'));
- X.push(Pp('En el Word cada pendiente aparece solo como su código, por ejemplo [P-01], resaltado en amarillo.',{it:true}));
+ X.push(Pp('El Word para el Gobierno Regional no lleva marcas: el texto que dependía de un dato faltante se omitió. Completa cada pendiente en la app y vuelve a descargar.',{it:true}));
  X.push(H('2. Observaciones del auditor'));
  const au=crit.concat(av);
  X.push(au.length?TB(['Severidad','Grupo','Criterio','Qué hacer'],au.map(x=>[x.nivel==='error'?'CRÍTICA':'Aviso',x.grupo||'',x.t||'',x.det||'']),[1200,1600,3200,3238]):Pp('Sin observaciones abiertas.'));
@@ -189,15 +189,21 @@ function buildDoc(P,D,ctx){
  // Pendientes: en el texto solo un código corto [P-NN]; el detalle va a la Hoja de Revisión Interna.
  const PENDS=[];let capAct='Portada';
  const pcode=t=>{t=String(t||'').trim().replace(/\.$/,'');let e=PENDS.find(x=>x.falta.toLowerCase()===t.toLowerCase()&&x.cap===capAct);if(!e){e={id:'P-'+String(PENDS.length+1).padStart(2,'0'),cap:capAct,falta:t};PENDS.push(e)}return e.id};
- const PRUN=t=>new TextRun({text:'['+pcode(t)+']',size:SZ,highlight:'yellow',bold:true});
+ // Documento para ingreso oficial: nunca lleva marcas [P-NN]. El pendiente queda registrado solo en la Hoja de Revisión Interna.
+ const PRUN=t=>{pcode(t);return new TextRun({text:''})};
+ // Ajustes de redacción en todo el documento: contracciones y artículo ante "Municipalidad".
+ const redac=s=>s.replace(/\bde el\b/g,'del').replace(/\ba el\b/g,'al').replace(/(^|[.:;]\s+)Municipalidad de /g,'$1La Municipalidad de ').replace(/\b(a cargo de|por|de|con|a|y|que|financiada por|responsable:?) Municipalidad de /g,(m,a)=>a==='de'?'de la Municipalidad de ':a==='a'?'a la Municipalidad de ':a+' la Municipalidad de ');
+ const MARCA=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]/i;
+ // Una oración con un dato faltante se omite completa (no queda texto cortado); el faltante va a la hoja de revisión.
+ const sinMarcas=s=>String(s).split(/(?<=[.!?])\s+|\n/).filter(o=>{const m=o.match(MARCA);if(m){pcode(m[1]||'dato faltante');return false}return true}).join(' ');
  // Markdown mínimo a estilos Word: **negrita**, *cursiva*; marcadores [DATO PENDIENTE: x] o [Completar: x] a [P-NN]. Nunca deja asteriscos.
- const md=(s,o={})=>{const out=[];const re=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/gi;let i=0,m;s=String(s);
+ const md=(s,o={})=>{const out=[];const re=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/gi;let i=0,m;s=String(s);if(MARCA.test(s))s=sinMarcas(s);s=redac(s);
   while((m=re.exec(s))){if(m.index>i)out.push(R(s.slice(i,m.index),o));if(m[1]!==undefined)out.push(PRUN(m[1]||'dato faltante'));else if(m[2]!==undefined)out.push(R(m[2],Object.assign({},o,{bold:true})));else out.push(R(m[3],Object.assign({},o,{it:true})));i=re.lastIndex}
   if(i<s.length)out.push(R(s.slice(i).replace(/\*\*|(^|\s)\*(?=\s)/g,'$1'),o));return out.length?out:[R('',o)]};
  const P_=(t,o={})=>new Paragraph({spacing:{after:160,line:264},alignment:o.al||AlignmentType.JUSTIFIED,children:[].concat(...(Array.isArray(t)?t:[t]).map(x=>typeof x==='string'?md(x):[x]))});
  const PP=t=>String(t||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).map(s=>P_(s.replace(/\n/g,' ')));
  const FALTA=t=>PRUN(t);
- const PEND=t=>P_([FALTA(t)]);
+ const PEND=t=>{pcode(t);const p=new Paragraph({children:[]});p.__vacio=1;return p};
  const txt=(v,t)=>v&&String(v).trim()?PP(v):[PEND(t)];
  let n1=0,n2=0;
  const TOC=[];
@@ -485,7 +491,7 @@ function buildDoc(P,D,ctx){
   features:{updateFields:true},
   sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1417,bottom:1417,left:1701,right:1701}},titlePage:true},
    footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({children:[PageNumber.CURRENT],size:18})]})]}),first:new Footer({children:[new Paragraph({children:[]})]})},
-   children:X}]});
+   children:X.filter(x=>x&&!x.__vacio)}]});
  return {doc,calc:C,obs:O,pend:PENDS};
 }
 function fmt1(n){return (Math.round(n*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})}

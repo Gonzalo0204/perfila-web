@@ -111,12 +111,25 @@ body.madm main .card,body.madm main .kp>div{background:#fff;border-color:#d3dce8
       const s = (k) => T.reduce((a, u) => a + (+u[k] || 0), 0), c30 = L.reduce((a, x) => a + x.c, 0), ct = L.reduce((a, x) => a + x.ct, 0);
       main.innerHTML = cab('Uso de IA', 'Llamadas a los agentes y costo aproximado por cuenta (tokens × precio de Claude Opus 5.5: US$ 4 por millón de entrada y US$ 20 por millón de salida). Tope diario por cuenta: 400 llamadas.') +
         `<div class="kp"><div><span class="sub">Llamadas hoy</span><b>${n(s('llamadas_hoy'))}</b></div><div><span class="sub">Llamadas en 30 días</span><b>${n(s('llamadas_30d'))}</b></div><div><span class="sub">Costo en 30 días</span><b>≈ US$ ${c30.toFixed(2).replace('.', ',')}</b></div><div><span class="sub">Costo total registrado</span><b>≈ US$ ${ct.toFixed(2).replace('.', ',')}</b></div></div>
+${s('llamadas_30d') && !s('tok_out_30d') ? '<div class="alert bad" style="margin:12px 0"><b>Hay llamadas sin tokens registrados.</b> Cuando una llamada falla (clave inválida, saldo, modelo), se cuenta como llamada pero no consume tokens ni aparece en Claude Console. Usa la prueba de conexión de abajo para ver el error exacto.</div>' : ''}
+<section class="card"><h2>Prueba de conexión con Claude</h2><p class="sub">Hace una llamada mínima a cada modelo que usan los agentes (Opus 5.5 para redactar, Sonnet 5.5 para revisar) con la clave configurada en Vercel. Cuesta menos de US$ 0,01.</p><button class="btn sm" type="button" data-adm="diag">Probar conexión</button><div id="adm-diag" style="margin-top:10px"></div></section>
 <section class="card"><h2>Por cuenta</h2><div class="scroll"><table><thead><tr><th>Usuario</th><th>Plan</th><th class="n">Hoy</th><th class="n">30 días</th><th class="n">Tokens 30 días (entrada / salida)</th><th class="n">Costo 30 días</th></tr></thead><tbody>${L.map(({ u, c }) => `<tr><td><b>${e(u.nombre || '(sin nombre)')}</b><br><span class="st">${e(u.email)}</span></td><td>${e((PLANES.find(([k]) => k === u.plan) || [0, u.plan])[1])}</td><td class="n">${n(u.llamadas_hoy)}</td><td class="n">${n(u.llamadas_30d)}</td><td class="n">${n(u.tok_in_30d)} / ${n(u.tok_out_30d)}</td><td class="n">US$ ${c.toFixed(2).replace('.', ',')}</td></tr>`).join('') || '<tr><td colspan="6" class="st">Sin cuentas</td></tr>'}</tbody></table></div></section>`;
       return;
     }
     const filas = PLANES.map(([k, t]) => { const U = T.filter((u) => u.plan === k); const P = PRECIOS[k] || ['—', '—']; return `<tr><td><b>${t}</b></td><td>${P[0]}</td><td class="n">${P[1]}</td><td class="n">${U.length}</td><td class="n">${U.filter((u) => u.estado !== 'suspendido' && !vencido(u)).length}</td><td class="n">${U.filter((u) => vencido(u)).length}</td><td class="n">${U.filter((u) => u.estado === 'suspendido').length}</td></tr>`; }).join('');
     main.innerHTML = cab('Planes', 'Cuántas cuentas hay en cada plan. Precios publicados en la página de inicio. Todavía no hay cobro automático ni límite por plan: el plan es una etiqueta. El plan y el vencimiento de cada cuenta se cambian en Usuarios.') +
       `<section class="card"><div class="scroll"><table><thead><tr><th>Plan</th><th>Precio mensual</th><th class="n">Preinversionales con IA al mes</th><th class="n">Cuentas</th><th class="n">Activas</th><th class="n">Vencidas</th><th class="n">Suspendidas</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
+  }
+
+  async function diag() {
+    const box = document.getElementById('adm-diag'); if (!box) return;
+    box.innerHTML = '<p class="st">Llamando a Claude…</p>';
+    try {
+      const r = await fetch('/api/claude', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (window.PERFILA_TOKEN || '') }, body: JSON.stringify({ tarea: 'diag', prompt: 'diag' }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { box.innerHTML = `<p style="color:#b42318">El servidor respondió ${r.status}: ${e(j.error || '')}</p>`; return; }
+      box.innerHTML = `<p class="st">Clave de Vercel: ${e(j.clave)}. Compárala con la lista de claves de Claude Console (debe ser de la misma organización donde tienes el saldo).</p><div class="scroll"><table><thead><tr><th>Agente</th><th>Modelo</th><th>Resultado</th><th class="n">Tokens (entrada / salida)</th><th class="n">Tiempo</th></tr></thead><tbody>${(j.pruebas || []).map((p) => `<tr><td>${p.tarea === 'redactar' ? 'Redactor' : 'Auditor'}</td><td>${e(p.modelo)}</td><td>${p.ok ? '<span class="tag ok">Funciona</span>' : `<span class="tag error">Falla</span><br><span class="st">${e(p.error)}</span>`}</td><td class="n">${p.ok ? n(p.entrada) + ' / ' + n(p.salida) : '–'}</td><td class="n">${(p.ms / 1000).toFixed(1).replace('.', ',')} s</td></tr>`).join('')}</tbody></table></div>`;
+    } catch (x) { box.innerHTML = `<p style="color:#b42318">No se pudo llamar al servidor: ${e(x.message)}</p>`; }
   }
 
   async function guardar(tr, estado) {
@@ -132,6 +145,7 @@ body.madm main .card,body.madm main .kp>div{background:#fff;border-color:#d3dce8
     const b = ev.target.closest && ev.target.closest('[data-adm]'); if (!b) return;
     const a = b.dataset.adm;
     if (a === 'recargar') return cargar();
+    if (a === 'diag') return diag();
     const tr = b.closest('tr[data-u]'); if (!tr) return;
     if (a === 'guardar') guardar(tr);
     else if (a === 'activar') guardar(tr, 'activo');
