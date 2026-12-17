@@ -318,8 +318,10 @@ function doc(E){
   ea:(()=>{try{return conAlts(k)?evalAlts(P,C):null}catch(e){return null}})(),monto:C.total||C.monto,utmTot:C.totUTM,tope:num(v.umbralUTM),problema:P.problema&&P.problema.central,
   causa:k==='anf'?'la falta o el mal estado de los activos necesarios para prestar el servicio':existeDe(P)?'el deterioro y el estándar insuficiente de la infraestructura existente':'la falta de infraestructura adecuada en el sector'};
  // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
+ if(/^(general|comunitario)$/.test(S.tema)&&/\b(cesfam|cecosf|posta|postas|sapu|sar|cosam|consultorio|hospital|centro de salud)\b/i.test(String(M.nombre||'')))S.tema='salud';// conservación o equipamiento de un recinto de salud (C33/FRIL)
  if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;
  if(S.equip&&TR&&TR.equipFicha)S.fuentes=(S.fuentes||[]).concat(TR.equipFicha(S.equip));
+ if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA)S.fuentes=(S.fuentes||[]).concat(SA.ficha(X3))}
  [(/metropolitana/i.test(reg||'')?'GOBIERNO REGIONAL METROPOLITANO DE SANTIAGO':'GOBIERNO REGIONAL'+(reg?' DE '+reg.toUpperCase():'')),(v.via==='f8'?(v.org.nombre||M.institucion||''):(M.institucion||'')).toUpperCase()].filter(Boolean).forEach((t,i)=>X.push(new Paragraph({spacing:{before:i?0:200,after:0},children:[R(t,{size:15,bold:true,color:'808080'})]})));
  X.push(new Paragraph({spacing:{before:3000},alignment:AlignmentType.CENTER,children:[R(V.doc,{bold:true,size:20,color:'808080'})]}));
  X.push(new Paragraph({spacing:{before:240},alignment:AlignmentType.CENTER,children:[R(String(M.nombre||Tp.nombre||'Iniciativa').toUpperCase(),{bold:true,size:24,color:AZ})]}));
@@ -340,6 +342,7 @@ function doc(E){
  if(PF&&k!=='f8')X.push(...PF.proceso(E,S));
  // 2. Antecedentes del territorio
  X.push(H1('Antecedentes del territorio'));{const G2=(typeof PerfilaG2!=='undefined'?PerfilaG2:(typeof require!=='undefined'?require('./gen2.js'):null));const FUG=G2&&G2.mkFUG?G2.mkFUG(E):(()=>[]);cap4(k=>FUG(k));}
+ if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com))}}
  // Fundamentación
  if(PF){X.push(H1('Fundamentación de la iniciativa'));X.push(...PF.marcoConceptual(E,S));X.push(...PF.coherencia(E,S));if(TR)X.push(...TR.erdSeccion(E,S));X.push(...PF.marcoNormativo(E,S));X.push(...PF.clasificacionVial(E,S))}
  // 3. Diagnóstico

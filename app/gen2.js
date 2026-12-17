@@ -193,6 +193,7 @@ function doc(E){
  // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
  if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;
  if(S.equip&&TR&&TR.equipFicha)S.fuentes=(S.fuentes||[]).concat(TR.equipFicha(S.equip));
+ if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA)S.fuentes=(S.fuentes||[]).concat(SA.ficha(X3))}
  if(PF){const pk=PF.procesoDe(S.accion,S.nombre);S.accion=pk}
  // Portada
  [(/metropolitana/i.test(reg||'')?'GOBIERNO REGIONAL METROPOLITANO DE SANTIAGO':'GOBIERNO REGIONAL'+(reg?' DE '+reg.toUpperCase():'')),(M.institucion||'').toUpperCase(),(M.unidadTecnica||'').toUpperCase()].filter(Boolean).forEach((t,i)=>X.push(new Paragraph({spacing:{before:i?0:200,after:0},children:[R(t,{size:15,bold:true,color:'808080'})]})));
@@ -230,6 +231,7 @@ function doc(E){
  X.push(H2('Objetivos específicos'));X.push(...LIS(P.objetivos.especificos,'objetivos específicos'));X.push(...FIG('objetivos'));
  // 4. Antecedentes comunales
  X.push(H1('Antecedentes comunales'));cap4(k=>FUG(k));
+ if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com))}}
  // 5. Problema
  X.push(H1('Identificación del problema'));
  X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),R(P.problema.central)]):PEND('problema central'));

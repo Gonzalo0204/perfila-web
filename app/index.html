@@ -237,23 +237,24 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261217c"></script>
+<script src="perfila-runtime.js?v=20261217s"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261217c"></script>
-<script src="docx.js?v=20261217c"></script>
-<script src="fund.js?v=20261217c"></script>
-<script src="gen.js?v=20261217c"></script>
-<script src="prof.js?v=20261217c"></script>
-<script src="gen2.js?v=20261217c"></script>
-<script src="planillas.js?v=20261217c"></script>
-<script src="gen3.js?v=20261217c"></script>
-<script src="s31.js?v=20261217c"></script>
-<script src="appgen.js?v=20261217c"></script>
-<script src="appflow.js?v=20261217c"></script>
-<script src="prc.js?v=20261217c"></script>
-<script src="territorio.js?v=20261217c"></script>
-<script src="agentes.js?v=20261217c"></script>
-<script src="figs.js?v=20261217c"></script>
+<script src="perfila-auth.js?v=20261217s"></script>
+<script src="docx.js?v=20261217s"></script>
+<script src="fund.js?v=20261217s"></script>
+<script src="salud.js?v=20261217s"></script>
+<script src="gen.js?v=20261217s"></script>
+<script src="prof.js?v=20261217s"></script>
+<script src="gen2.js?v=20261217s"></script>
+<script src="planillas.js?v=20261217s"></script>
+<script src="gen3.js?v=20261217s"></script>
+<script src="s31.js?v=20261217s"></script>
+<script src="appgen.js?v=20261217s"></script>
+<script src="appflow.js?v=20261217s"></script>
+<script src="prc.js?v=20261217s"></script>
+<script src="territorio.js?v=20261217s"></script>
+<script src="agentes.js?v=20261217s"></script>
+<script src="figs.js?v=20261217s"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -307,7 +308,7 @@ function autoRed(P){const c=dcCom((P.claves&&P.claves.comuna)||P.meta.comuna);if
  if(!P.meta.servicio&&c.ss)P.meta.servicio=c.ss;
  const H=(c.est||[]).filter(e=>e[3]==='UEH').map(e=>e[0]);const HS=((DCDATA.hosp||{})[c.ssc]||[]).map(h=>h[0]);
  if(K&&!String(K.hospitales||'').trim()){const hs=(H.length?H:HS).slice(0,2);if(hs.length)K.hospitales=hs.length>1?hs.join(' y '):hs[0]}
- if(!P.diag.red.length){const u=(c.est||[]).filter(e=>e[3]==='SAPU'||e[3]==='SAR');P.diag.red=u.map(e=>[e[0],0])}}
+ if(!P.diag.red.length||P.diag.red.every(r=>!+r[1])){const d=window.PerfilaSalud?PerfilaSalud.redDeis(DCDATA,c.n):[];if(d.length){P.diag.red=d;P.diag.redDeis=2025}else if(!P.diag.red.length){const u=(c.est||[]).filter(e=>e[3]==='SAPU'||e[3]==='SAR');P.diag.red=u.map(e=>[e[0],0])}}}
 function piramidePNG(ctx){return new Promise(res=>{try{const a=ctx.com,W=1040,H=780,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.font='bold 26px Arial';g.textAlign='center';g.fillText('Pirámide poblacional '+ctx.c0.n+', Censo 2024',W/2,40);
  const L=['0 a 4','5 a 9','10 a 14','15 a 19','20 a 24','25 a 29','30 a 34','35 a 39','40 a 44','45 a 49','50 a 54','55 a 59','60 a 64','65 a 69','70 a 74','75 a 79','80 a 84','85 o más'];
@@ -564,7 +565,7 @@ function secBody(i){
  case 1:return card('1. Presentación',`<div class="grid">${F('textos.politica','Política sectorial',{area:1,rows:7,ai:1,h:'Separa los párrafos con una línea en blanco'})}${F('textos.alcance','Alcance del dispositivo SAR',{area:1,ai:1})}</div>`)+card('2. Objetivos',`<div class="grid">${F('objetivos.general','Objetivo general',{area:1,rows:2,ai:1})}${F('objetivos.especificos','Objetivos específicos',{area:1,rows:7,ai:1,h:'Uno por línea'})}</div>`);
  case 2:return resumenDC(P)+(P.diag.autoComuna?`<div class="alert" style="background:var(--okbg);color:var(--ok)">Datos de <b>${esc(P.diag.autoComuna)}</b> completados automáticamente: Censo 2024 (INE) y estimación comunal de pobreza 2024 (MDSF). Puedes corregirlos.</div>`:`<div class="alert">Elige la comuna en Identificación o en Preguntas clave y estos datos se completan solos.</div>`)+card('4. Antecedentes comunales: población',`<div class="grid">${F('diag.pobComuna','Población comunal',{n:'hab.'})}${F('diag.pobRegion','Población regional',{n:'hab.'})}${F('diag.viviendas','Viviendas',{n:'viv.'})}${F('diag.pob65','Personas de 65 años o más',{n:'hab.'})}${F('diag.pob014','Personas de 0 a 14 años',{n:'hab.'})}${F('diag.superficie','Superficie comunal (opcional)',{n:'km²'})}${F('diag.influencia','Área de influencia',{area:1,rows:3})}</div>`,'Fuente: Censo de Población y Vivienda 2024 (INE).')+
   card('4.3 y 4.4 Características socioeconómicas y pobreza',`<div class="grid">${F('diag.pobreza','Pobreza por ingresos',{n:'%'})}${F('diag.pobrezaPers','Personas en pobreza',{n:'pers.'})}${F('diag.hacin','Viviendas con hacinamiento',{n:'%'})}${F('diag.hacinViv','Viviendas hacinadas',{n:'viv.'})}</div>`,'Pobreza: estimación comunal 2024 del MDSF (áreas pequeñas, CASEN). Hacinamiento: Censo 2024.')+
-  card('6. Red de urgencia de la comuna',TB('diag.red',[{t:'Establecimiento',w:240},{t:'Atenciones último año',n:1}]),'Atenciones de urgencia de APS por establecimiento (informe de producción del Servicio de Salud).')+
+  card('6. Red de urgencia de la comuna',TB('diag.red',[{t:'Establecimiento',w:240},{t:'Atenciones último año',n:1}])+`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn sm sec" type="button" id="reddeis">Traer atenciones DEIS 2025</button><span class="st">Sin IA: usa la base de Atenciones de Urgencia del DEIS (SAPU, SAR y SUR de la comuna). Puedes corregir las cifras con el informe del Servicio.</span></div>`,'Atenciones de urgencia de APS por establecimiento. Se completan con el DEIS 2025; el Word agrega la variación 2024-2025, causas y edades.')+
   card('8. Oferta actual',`<div class="grid">${F('diag.supActual','Superficie actual del SAPU',{n:'m²'})}${F('textos.oferta','Descripción de la oferta actual',{area:1,ai:1})}</div>`);
  case 3:return card('7.1 Problemática de salud (árbol de problemas)',`<div class="grid">${F('problema.central','Problema central',{area:1,rows:3,ai:1})}${F('problema.causas','Causas',{area:1,rows:7,ai:1,h:'Una por línea'})}${F('problema.efectos','Efectos',{area:1,rows:6,ai:1,h:'Uno por línea'})}</div>`);
  case 4:return card('7.5 a 9. Proyección y demanda',`<div class="grid">${F('demanda.base','Año base',{n:''})}${F('demanda.crec','Crecimiento anual',{n:'%',h:P.demanda.fuenteCrec?'Automático: '+P.demanda.fuenteCrec:'Se completa con la región de la comuna'})}${F('demanda.coef','Consultas de urgencia por habitante',{n:'/año'})}${F('demanda.produccion','Producción actual del SAPU',{n:'aten.'})}${F('demanda.sectores','Sectores del área de influencia')}${F('demanda.pobSectores','Población de esos sectores (Censo)',{n:'hab.',h:'Para contrastar con la población objetivo'})}${F('demanda.respaldo','Respaldo de la población objetivo',{area:1,rows:3,h:'Ej.: población inscrita validada FONASA 2025 del CES'})}</div>`)+
@@ -657,7 +658,7 @@ document.addEventListener('input',e=>{
   if(el.dataset.k==='claves.pctPublico'||el.dataset.k==='demanda.pctPublico'){const pre=el.dataset.k.split('.')[0];recalcPob(P,pre);const o=pre==='claves'?P.claves:P.demanda;const b=el.closest('.grid')?.querySelector('.kp b');const bs=el.closest('.grid')?.querySelectorAll('.kp b');if(bs&&bs[1])bs[1].textContent=fmt(num(o.pobObj))}
   if(el.dataset.k==='demanda.crec'){P.demanda.crecManual=true;P.demanda.fuenteCrec=''}
   if(el.dataset.k==='meta.nombre'||el.dataset.k==='meta.comuna')renderLista();}
- else if(el.dataset.tk){const [k,ri,c]=el.dataset.tk.split('|');const rows=get(P,k);const v=el.dataset.t==='n'?(reformat(el),parseN(el)):el.value;rows[+ri][isNaN(c)?c:+c]=v;touch();}
+ else if(el.dataset.tk){const [k,ri,c]=el.dataset.tk.split('|');const rows=get(P,k);const v=el.dataset.t==='n'?(reformat(el),parseN(el)):el.value;rows[+ri][isNaN(c)?c:+c]=v;if(k==='diag.red')delete P.diag.redDeis;touch();}
 });
 document.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.prob){const K=projs[cur].claves;K.problemas=K.problemas.filter(x=>x!==el.dataset.prob);if(el.checked)K.problemas.push(el.dataset.prob);touch();return}if(el.dataset.k&&el.dataset.t==='chk'){set(projs[cur],el.dataset.k,el.checked);touch()}
@@ -763,6 +764,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261217c"></script>
+<script src="perfila-admin.js?v=20261217s"></script>
 </body>
 </html>
