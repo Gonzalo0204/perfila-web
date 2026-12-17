@@ -130,7 +130,8 @@ function contexto(P,DC){if(!DC||!DC.com)return null;const K=P.claves||{},D=P.dem
  const vit=Object.entries(c0.vit||{}).map(([y,v])=>[+y,v[0],v[1]]).sort((a,b)=>a[0]-b[0]);
  const hosp=(DC.hosp&&DC.hosp[c0.ssc])||[];
  const regL=all.filter(c=>c.r===c0.r),ext=multi(c0,regL,all,DC);
- return Object.assign({ss:c0.ss||'',ssComunas:ssC.map(c=>c.n),ssCut:ssC.map(c=>cutOf(DC,c)),cut:cutOf(DC,c0),regCut:regL.map(c=>cutOf(DC,c)),ssPob:ssTabla.reduce((a,r)=>a+r[1],0),ssTabla,urgSS,zona,vit,com,reg,pais,provincia:c0.pv||'',hospitales:hosp.map(h=>h[0]),hospSS:hosp,c0,fuentes:DC.fuentes||{},siedu:DC.siedu||{}},ext)}
+ return Object.assign({pNom:[(P.meta||{}).nombre,(P.g||{}).lugar,(P.claves||{}).lugar].filter(Boolean).join(' '),ss:c0.ss||'',ssComunas:ssC.map(c=>c.n),ssCut:ssC.map(c=>cutOf(DC,c)),cut:cutOf(DC,c0),regCut:regL.map(c=>cutOf(DC,c)),ssPob:ssTabla.reduce((a,r)=>a+r[1],0),ssTabla,urgSS,zona,vit,com,reg,pais,provincia:c0.pv||'',hospitales:hosp.map(h=>h[0]),hospSS:hosp,c0,fuentes:DC.fuentes||{},siedu:DC.siedu||{},sal:SAL()?SAL().ctx(DC,c0,ssC):null},ext)}
+const SAL=()=>(typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null));
 const cutOf=(DC,c)=>{for(const k in DC.com)if(DC.com[k]===c)return k;return ''};
 const popOf=c=>c.pir?c.pir.reduce((x,y)=>x+y,0):0;
 function multi(c0,regL,all,DC){
@@ -224,6 +225,7 @@ function buildDoc(P,D,ctx){
   return new Table({width:{size:widths.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:widths,alignment:AlignmentType.CENTER,rows:tr});
  }
  const bold=r=>{r._b=true;return r};
+ const ES={H2,P_,T,CAP,LI,bold};
  const FUND=(typeof PerfilaFund!=='undefined'?PerfilaFund:(typeof require!=='undefined'?require('./fund.js'):null));
  const FD=FUND?FUND(P,C,ctx&&ctx.com?ctx:null,{fmt,fmt1,pct,num}):{};
  const FU=k=>(FD[k]||[]).flatMap(x=>typeof x==='string'?[P_(x)]:x&&x.li?x.li.map(LI):x&&x.tbl?[T(x.tbl.head,x.tbl.rows,x.tbl.w,{num:x.tbl.num}),CAP(x.tbl.cap,x.tbl.src)]:[]);
@@ -354,11 +356,13 @@ function buildDoc(P,D,ctx){
   X.push(P_(`La red de urgencia del Servicio de Salud ${X3.ss} cuenta con `+[['UEH','unidades de emergencia hospitalaria'],['SAR','SAR'],['SAPU','SAPU'],['SUR','servicios de urgencia rural (SUR)']].filter(([t])=>cnt(t)).map(([t,n])=>`${cnt(t)} ${n}`).join(', ').replace(/, ([^,]*)$/,' y $1')+'.'+(K.hospitales?` La red de urgencia de la comuna deriva los casos de mayor complejidad a ${K.hospitales}.`:'')));
   X.push(T(['Comuna','Dispositivo de urgencia','Tipo'],X3.urgSS.map(r=>[r[0],r[1],r[2]]),[2300,5138,1400],{num:false}));X.push(CAP('Dispositivos de urgencia de la red','DEIS, establecimientos de salud vigentes'));X.push(...FU('urg'));}
  else X.push(K.hospitales?P_(`La red de urgencia de la comuna deriva los casos de mayor complejidad a ${K.hospitales}.`):PEND('dispositivos de urgencia de la red (APS, SAPU, SAR y hospitales)'));
+ if(SAL())X.push(...SAL().servicio(ES,X3,com));
  X.push(H2('Subred'));
  if(X3&&X3.zona.length){X.push(P_(`A continuación se presentan los establecimientos públicos de salud ${X3.zona.length>1?'de las comunas del área de influencia':'de la comuna'}, según su nivel de atención.`));
   const rows=[];X3.zona.forEach(z=>{const by=[1,2,3].map(n=>z.est.filter(e=>e[2]===n).map(e=>e[0]));const nr=Math.max(1,...by.map(b=>b.length));for(let i=0;i<nr;i++)rows.push([i===0?z.n:'',by[0][i]||'',by[1][i]||'',by[2][i]||''])});
   X.push(T(['Comuna','Nivel primario','Nivel secundario','Nivel terciario'],rows,[1600,3238,2000,2000],{num:false}));X.push(CAP('Red de establecimientos por nivel de atención','DEIS, establecimientos de salud vigentes'));X.push(...FU('subred'));X.push(...FIG('red'));}
  else X.push(PEND('establecimientos de la subred por nivel de atención (primario, secundario y terciario)'));
+ if(SAL()&&SAL().produccion){const pa=SAL().produccion(ES,X3,com);if(pa.length){X.push(H2('Producción de la atención primaria'));X.push(...pa)}X.push(...SAL().redComunal(ES,X3,com))}
  // ---------- 4. Antecedentes Comunales ----------
  X.push(H1('Antecedentes Comunales'));cap4(FU);
  // ---------- 5. Salud Pública ----------
@@ -370,22 +374,23 @@ function buildDoc(P,D,ctx){
   X.push(P_('Estas medidas permiten evaluar la carga que sustenta la población potencialmente activa. Al aumentar el índice de dependencia, una mayor proporción de menores de 15 años y adultos mayores depende de la población en edad activa, lo que incide en la demanda de atención de salud.'));}
  else if(num(d.pob014)&&num(d.pob65)&&num(d.pobComuna)){const act=num(d.pobComuna)-num(d.pob014)-num(d.pob65);X.push(P_(`El índice de dependencia demográfica de la comuna es de ${fmt1((num(d.pob014)+num(d.pob65))/act*100)} personas menores de 15 y mayores de 64 años por cada 100 personas de 15 a 64 años (Censo 2024).`));}
  else X.push(PEND('índice de dependencia demográfica'));
- X.push(H2('Situación Previsional'));X.push(...FU('prev'));X.push(PEND('población según previsión de salud (FONASA por tramo, ISAPRE) y población inscrita validada'));
+ X.push(H2('Situación Previsional'));X.push(...FU('prev'));{const sp=SAL()?SAL().previsional(ES,X3,com):[];if(sp.length)X.push(...sp);else X.push(PEND('población según previsión de salud (FONASA por tramo, ISAPRE) y población inscrita validada'))}
  X.push(H2('Principales Indicadores Epidemiológicos de la Población'));
  if(X3&&X3.vit.length){const ult=X3.vit.at(-1);
   X.push(P_(`En ${ult[0]} se registraron en ${com} ${fmt(ult[1])} nacimientos y ${fmt(ult[2])} defunciones, lo que equivale a una tasa de natalidad de ${fmt1(ult[1]/X3.com.pob*1000)} y una tasa de mortalidad general de ${fmt1(ult[2]/X3.com.pob*1000)} por cada 1.000 habitantes.`));
   X.push(T(['Año','Nacimientos','Tasa de natalidad (‰)','Defunciones','Tasa de mortalidad (‰)'],X3.vit.map(r=>[String(r[0]),fmt(r[1]),fmt1(r[1]/X3.com.pob*1000),fmt(r[2]),fmt1(r[2]/X3.com.pob*1000)]),[1238,1800,2000,1800,2000]));X.push(CAP('Natalidad y mortalidad general','INE, Estadísticas Vitales; tasas sobre población Censo 2024'));X.push(...FIG('vit'));X.push(...FU('vit'));
-  X.push(PEND('mortalidad infantil y mortalidad por grupos de edad (DEIS)'));}
+  {const ep=SAL()?SAL().epidemiologia(ES,X3,com):[];if(ep.length)X.push(...ep);else X.push(PEND('mortalidad infantil y mortalidad por grupos de edad (DEIS)'))}}
  else X.push(PEND('natalidad, mortalidad general, mortalidad infantil y mortalidad por grupos de edad (DEIS)'));
- X.push(H2('Morbilidad'));X.push(...FU('morb'));X.push(PEND('principales causas de morbilidad de la población (REM y DEIS)'));
+ X.push(H2('Morbilidad'));X.push(...FU('morb'));{const mb=SAL()?SAL().morbilidad(ES,X3,com):[];if(mb.length)X.push(...mb);else X.push(PEND('principales causas de morbilidad de la población (REM y DEIS)'))}
  // ---------- 6. Red de Urgencia de la Comuna ----------
  X.push(H1('Red de Urgencia de la Comuna'));
  if(X3){const u=X3.zona.flatMap(z=>z.est.filter(e=>e[3]).map(e=>[z.n,e[0],e[3]]));
   X.push(u.length?P_(`La red de urgencia ${X3.zona.length>1?'del área de influencia':'de la comuna'} está compuesta por ${u.length} dispositivos: `+u.map(r=>`${r[1]} (${r[2]})`).join('; ')+'.'):PEND('dispositivos de urgencia de la comuna'));}
  const tot=d.red.reduce((a,r)=>a+num(r[1]),0);
- X.push(H2('Morbilidad Consultas de urgencia'));
- if(d.red.length&&tot){X.push(P_(`La red de urgencia de atención primaria de la comuna registró ${fmt(tot)} atenciones en el último año, distribuidas en ${d.red.length} dispositivos.`));X.push(T(['Establecimiento','Atenciones','%'],d.red.map(r=>[r[0],fmt(num(r[1])),pct(num(r[1])/tot)]).concat([bold(['Total',fmt(tot),'100,0%'])]),[4838,2200,1800]));X.push(CAP('Atenciones de urgencia','Informe de producción del Servicio de Salud'));X.push(...FIG('aten'));X.push(...FU('aten'));}
- else X.push(PEND('consultas de urgencia por establecimiento de la red comunal'));
+ {const ru=SAL()?SAL().redUrgencia(ES,X3,com):[];if(ru.length){X.push(H2('Producción de la red de urgencia'));X.push(...ru)}}
+ if(d.red.length&&tot||!(X3&&X3.sal&&X3.sal.urg&&X3.sal.urg.length))X.push(H2('Morbilidad Consultas de urgencia'));
+ if(d.red.length&&tot){X.push(P_(`La red de urgencia de atención primaria de la comuna registró ${fmt(tot)} atenciones en el último año, distribuidas en ${d.red.length} dispositivos.`));X.push(T(['Establecimiento','Atenciones','%'],d.red.map(r=>[r[0],fmt(num(r[1])),pct(num(r[1])/tot)]).concat([bold(['Total',fmt(tot),'100,0%'])]),[4838,2200,1800]));X.push(CAP('Atenciones de urgencia',d.redDeis?'MINSAL-DEIS, Atenciones de Urgencia '+d.redDeis:'Informe de producción del Servicio de Salud'));X.push(...FIG('aten'));X.push(...FU('aten'));}
+ else if(!(X3&&X3.sal&&X3.sal.urg&&X3.sal.urg.length))X.push(PEND('consultas de urgencia por establecimiento de la red comunal'));
  // ---------- 7. Identificación del Problema ----------
  X.push(H1('Identificación del Problema'));X.push(...FU('problema'));
  X.push(H2('Problemática de Salud (Árbol de Problemas)'));

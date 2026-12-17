@@ -255,7 +255,7 @@ async function generar(ctx,GEO,P,loadDet){const r={};const add=async(k,fn,titulo
  await add('vit',()=>figVit(ctx),'Tasas de natalidad y mortalidad general de '+n,'INE, Estadísticas Vitales; tasas sobre población Censo 2024');
  await add('perm',()=>figPerm(ctx),'Viviendas autorizadas por permisos de edificación en '+n,'MINVU-INE, Permisos de edificación');
  await add('edu',()=>figEdu(ctx),'Establecimientos educacionales por dependencia en '+n,'MINEDUC, Directorio oficial de establecimientos');
- await add('aten',()=>figAten(P),'Atenciones de urgencia por establecimiento','Informe de producción del Servicio de Salud');
+ await add('aten',()=>figAten(P),'Atenciones de urgencia por establecimiento',P.diag&&P.diag.redDeis?'MINSAL-DEIS, Atenciones de Urgencia '+P.diag.redDeis:'Informe de producción del Servicio de Salud');
  return r}
 window.PerfilaFigs={generar};
 })();

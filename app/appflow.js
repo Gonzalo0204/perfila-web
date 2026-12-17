@@ -239,7 +239,7 @@ function setPath(o,p,v){const ks=p.split('.');let x=o;ks.slice(0,-1).forEach((k,
 function genPrep(P){const K=P.claves,g=P.g,T=PerfilaG2.tipo(g.tip)||{};
  Object.assign(P.meta,{comuna:K.comuna||P.meta.comuna,region:K.region||P.meta.region,institucion:K.institucion||P.meta.institucion,fuente:K.fondo||P.meta.fuente});
  if(K.comuna)P.meta.unidadTecnica='SECPLA, Municipalidad de '+K.comuna;
- P.meta.nombre=((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+(P.s31&&P.s31.sub&&P.s31.sub!=='Otros'&&PerfilaS31.es(P)?P.s31.sub:T.nombre.split(':')[0].split(' (')[0]).replace(/^./,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
+ P.meta.nombre=((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+(P.s31&&P.s31.sub&&P.s31.sub!=='Otros'&&PerfilaS31.es(P)?P.s31.sub:T.nombre.split(':')[0].split(' (')[0]).replace(/^.(?=[a-záéíóúñ])/,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'[comuna]')).replace(/^./,c=>c.toUpperCase());
  g.pobObj=num(K.pobObj)||g.pobObj;g.pobRef=num(K.pobArea)||num(K.pobObj)||g.pobRef;
  {const cr=crecReg(K.region||P.meta.region||'');if(cr)g.crec=cr[1]}
  P.diag.influencia=K.alcance==='intercomunal'?'El área de influencia es intercomunal y comprende las comunas de '+(K.zonaPob||[]).map(r=>r[0]).join(', ')+'.':K.alcance==='regional'?'El área de influencia es regional.':K.alcance==='comunal'?'El área de influencia corresponde a toda la comuna de '+K.comuna+'.':P.diag.influencia;
@@ -816,6 +816,9 @@ function inflGenCalc(P){const g=P.g||{},K=P.claves||{},com=P.meta.comuna||K.comu
  if(ref)p.push(`La población de referencia es de ${fmt(ref)} personas, que corresponden a los habitantes del área de influencia según el Censo de Población y Vivienda 2024 (INE).`+(obj?` La población objetivo es de ${fmt(obj)} personas, la parte de la población de referencia que presenta el problema y que el proyecto atenderá${obj<ref?' ('+Math.round(obj/ref*100)+'% de la población de referencia)':''}.`:''));
  const cat=((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el área; su capacidad, estado y distancia no permiten atender a la población objetivo, lo que justifica la intervención.`);
  return p.join('\n\n')}
+document.addEventListener('click',e=>{const t=e.target.closest('#reddeis');if(!t||!cur)return;const P=projs[cur];const com=(P.claves&&P.claves.comuna)||P.meta.comuna;const d=(window.PerfilaSalud&&typeof DCDATA!=='undefined')?PerfilaSalud.redDeis(DCDATA,com):[];
+ if(!d.length){let m=t.parentNode.querySelector('.altmsg');if(!m){m=document.createElement('span');m.className='st altmsg';m.style.color='#b42318';t.parentNode.appendChild(m)}m.textContent=com?'El DEIS no registra SAPU, SAR ni SUR con atenciones en '+com+'.':'Elige primero la comuna.';return}
+ P.diag.red=d;P.diag.redDeis=2025;P.edit=P.edit||{};P.edit['diag.red']=Date.now();touch();pintaSec($('sec'))});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-altcalc],#inflcalc');if(!t||!cur)return;const P=projs[cur];let k,val='';
  if(t.id==='inflcalc'){k='diag.influencia';P.diag=P.diag||{};val=inflGenCalc(P)}
  else{k=t.dataset.altcalc;val=k==='g.altJust'?PerfilaAg.altJustGen(P):PerfilaAg.altJustSar(P);if(!val){let m=t.parentNode.querySelector('.altmsg');if(!m){m=document.createElement('span');m.className='st altmsg';m.style.color='#b42318';t.parentNode.appendChild(m)}m.textContent='Faltan los costos de al menos dos alternativas para calcular la comparación.';return}}
