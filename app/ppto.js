@@ -79,7 +79,7 @@ function aplicar(P,R){
  if(P.v&&P.v.via==='f8'){const v=P.v;v.items=capitulos(R).map(c=>c.item?c.item:{partida:c.partida,cantidad:1,pu:c.base}).map(x=>[x.partida,/equip|implement|mobiliar/i.test(x.partida)?'equip':/honorar|monitor|profesor|tallerista/i.test(x.partida)?'honor':/difusi|afiche|pendon|publicidad/i.test(x.partida)?'difusion':'gestion',Math.round(x.cantidad*10000)/10000,Math.round(x.pu*(1+R.gg)*(R.conIVA?1.19:1))]);return {destino:'v.items',filas:v.items.length}}
  if(P.v){const v=P.v;v.partidas=capitulos(R).map(c=>c.item?[c.partida,c.item.unidad||'gl',Math.round(c.item.cantidad*10000)/10000,Math.round(c.item.pu)]:[c.partida,'gl',1,Math.round(c.base)]);
   v.gg=Math.round(R.gg*10000)/100;v.montoEst=R.totalDecl&&R.cuadra?Math.round(R.totalDecl):0;return {destino:'v.partidas',filas:v.partidas.length}}
- if(P.g){const g=P.g;g.partidas=porGrupo(R);const a=g.alts[0]=g.alts[0]||{};const s=k=>g.partidas.filter(r=>r[1]===k).reduce((t,r)=>t+r[2],0);
+ if(P.g){const g=P.g;g.partidas=porGrupo(R);g.gg=Math.round(R.gg*10000)/100;const a=g.alts[0]=g.alts[0]||{};const s=k=>g.partidas.filter(r=>r[1]===k).reduce((t,r)=>t+r[2],0);
   a.obra=s('obras_civiles')+s('asesorias');a.eqm=s('equipamiento');a.eq=s('equipos');a.otros=s('gastos_administrativos')+s('otros');return {destino:'g.partidas',filas:g.partidas.length}}
  throw new Error('Este tipo de proyecto no tiene tabla de partidas.')}
 

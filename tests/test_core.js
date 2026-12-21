@@ -12,6 +12,7 @@ import { proyectoDesdeWeb } from '../core/desde_web.js';
 import { runQAAudit } from '../core/qa_validator.js';
 import { prepararInforme, ensamblarInforme, limpiarCapitulo } from '../core/llm_writer.js';
 import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
+import { resumenCostos } from '../core/chapter_runner.js';
 import { cargarMasterParams } from '../core/chapter_runner.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -203,6 +204,12 @@ ok('el lector de presupuestos saca los totales por capítulo, GG e IVA de un Exc
   const F = { v: { via: 'fril', tip: 'fril-plaza', utm: 69751 } }; PP.aplicar(F, R);
   assert.deepEqual(JSON.parse(JSON.stringify(F.v.partidas)), [['1 Obras provisionales', 'gl', 1, 1500000], ['2 Juegos y deporte', 'gl', 1, 2500000]]);
   assert.equal(V.calc(F).total, 5950000);
+});
+
+ok('el resumen de costos reproduce el pie del presupuesto (neto, GG, subtotal, IVA, total)', () => {
+  const L = resumenCostos(5950000, 25);
+  assert.deepEqual(L.map((r) => r.monto), [4000000, 1000000, 5000000, 950000, 5950000]);
+  assert.deepEqual(resumenCostos(1190000).map((r) => r.concepto), ['Costo neto', 'IVA 19 %', 'Valor total']);
 });
 
 console.log(`\n${n} pruebas OK\n`);
