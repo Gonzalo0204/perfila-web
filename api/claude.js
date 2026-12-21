@@ -14,6 +14,7 @@ const TAREAS = {
   auditor: { model: REVISION, effort: 'medium' },
   corregir: { model: REVISION, effort: 'medium' },
   coherencia: { model: REVISION, effort: 'low' },
+  partidas: { model: REVISION, effort: 'low' }, // lectura de un presupuesto en PDF (app/ppto.js)
 };
 const CORTE = '\u0001'; // separa la parte común del pedido (se guarda en caché) de la parte propia
 const MAX_PROMPT = 400000; // caracteres
@@ -83,9 +84,14 @@ export default async function handler(req, res) {
     const t = TAREAS[req.body.tarea] || {};
     const model = t.model || MODELO;
     const i = prompt.indexOf(CORTE);
-    const content = i > 0
+    let content = i > 0
       ? [{ type: 'text', text: prompt.slice(0, i), cache_control: { type: 'ephemeral' } }, { type: 'text', text: prompt.slice(i + 1).split(CORTE).join('') }]
       : prompt.split(CORTE).join('');
+    // Un PDF adjunto (presupuesto por partida) va como documento antes del pedido.
+    const pdf = req.body.pdf;
+    if (typeof pdf === 'string' && pdf.length > 0 && pdf.length < 4400000 && /^[A-Za-z0-9+/=]+$/.test(pdf.slice(0, 200))) {
+      content = [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdf } }, ...(typeof content === 'string' ? [{ type: 'text', text: content }] : content)];
+    }
     const stream = client.beta.messages.stream({
       model,
       max_tokens: 32000,

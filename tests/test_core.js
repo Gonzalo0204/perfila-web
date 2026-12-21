@@ -187,4 +187,21 @@ ok('las líneas sin MDSF no piden RS, RATE ni SEREMI', () => {
   assert.ok(!ok2.hallazgos.some((h) => h.includes('RS, RATE')));
 });
 
+ok('el lector de presupuestos saca partidas, GG e IVA de un Excel y cuadra con su total', () => {
+  vm.runInContext(fs.readFileSync(path.join(dir, '..', 'app', 'ppto.js'), 'utf8'), ctx, { filename: 'ppto.js' });
+  const PP = ctx.PerfilaPpto;
+  const filas = [['Proyecto: Plaza'], [], [null, 1, 'OBRAS PROVISIONALES', 'UNIDAD', 'CANTIDAD', 'VALOR UNITARIO', 'TOTAL'],
+    [null, '1.1', 'Instalación de faenas', 'gl', 1, 1000000, 1000000], [null, '1.2', 'Cierre provisorio', 'ml', 100, 5000, 500000],
+    [null, null, 'TOTAL OBRAS PROVISIONALES', null, null, null, 1500000], [null, 2, 'JUEGOS Y DEPORTE'],
+    [null, '2.1', 'Máquinas de ejercicio', 'u', 4, 625000, 2500000], [null, 'COSTO NETO', null, null, null, null, 4000000],
+    [null, 'Gastos generales y utilidades 0,25', null, null, null, null, 1000000], [null, 'IVA', null, null, null, null, 950000], [null, 'VALOR TOTAL', null, null, null, null, 5950000]];
+  const R = PP.leerFilas(filas);
+  assert.equal(R.items.length, 3); assert.equal(R.gg, 0.25); assert.equal(R.total, 5950000); assert.equal(R.cuadra, true);
+  const G = { g: { alts: [{}] } }; PP.aplicar(G, R);
+  assert.deepEqual(JSON.parse(JSON.stringify(G.g.partidas)), [['Obras provisionales', 'obras_civiles', 2231250, 'no'], ['Juegos y deporte', 'obras_civiles', 3718750, 'si']]);
+  assert.equal(G.g.alts[0].obra, 5950000);
+  const F = { v: { via: 'fril', tip: 'fril-plaza', utm: 69751 } }; PP.aplicar(F, R);
+  assert.equal(V.calc(F).total, 5950000);
+});
+
 console.log(`\n${n} pruebas OK\n`);
