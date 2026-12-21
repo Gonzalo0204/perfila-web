@@ -153,7 +153,12 @@ export function prepararInforme(projectData, masterParams = cargarMasterParams()
 
 /** Quita el título que el modelo a veces repite al inicio del capítulo. */
 export function limpiarCapitulo(texto) {
-  return String(texto || '').replace(/^\s*#{1,2}\s+[^\n]*\n+/, '').trim();
+  return corregirConjuncion(String(texto || '').replace(/^\s*#{1,2}\s+[^\n]*\n+/, '').trim());
+}
+
+/** "e" solo va antes de palabras que empiezan con el sonido i (i-, hi-, no hie-/hia-): "e agrupa" → "y agrupa". */
+export function corregirConjuncion(t) {
+  return String(t || '').replace(/(^|[\s(,;])e(\s+)(?=[a-záéíóúñü])(?![iíIÍ]|h[iíIÍ](?![aeoáéó]))/g, '$1y$2');
 }
 
 /** Ensambla el informe en Markdown con los capítulos redactados (en el orden del plan). */

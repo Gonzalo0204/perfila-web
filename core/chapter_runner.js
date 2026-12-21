@@ -74,6 +74,23 @@ export function tablasMatriz(M, projectData) {
     out.push(`VAC: ${$(E.vac)}. CAE: ${$(E.cae)} por año.` + (E.cae_por_ue ? ` CAE por unidad equivalente (${E.ue_anuales.toLocaleString('es-CL')} UE/año): ${$(E.cae_por_ue)}.` : ''));
     if (M.evaluacion_sin_desglose) out.push('(Sin presupuesto por partida: toda la inversión se trató como obras civiles. Indícalo como supuesto.)');
   }
+  const C = M.cronograma;
+  if (C && (C.actividades.length || C.estados_pago.length)) {
+    const plazo = C.plazo_dias ? `${C.plazo_dias} días corridos (${C.meses_obra} meses)` : `${C.meses_obra} meses`;
+    out.push(`\nPLAZO DE EJECUCIÓN DE LAS OBRAS: ${plazo}` + (C.inicio_txt ? `, desde ${C.inicio_txt}` : '') + (C.termino_obras_txt ? `; término estimado el ${C.termino_obras_txt}` : '') + `. Duración total de la programación: ${C.meses_total} meses.`);
+    if (C.actividades.length) {
+      out.push('\nTABLA CARTA GANTT (cópiala tal cual):');
+      out.push('| Actividad | Mes inicio | Mes término | Meses |' + (C.inicio ? ' Desde | Hasta |' : '') + '\n|---|---:|---:|---:|' + (C.inicio ? '---|---|' : ''));
+      C.actividades.forEach((a) => out.push(`| ${a.actividad} | ${a.mes_inicio} | ${a.mes_termino} | ${a.meses} |` + (C.inicio ? ` ${a.desde} | ${a.hasta} |` : '')));
+    }
+    if (C.estados_pago.length) {
+      out.push('\nTABLA PROGRAMACIÓN FINANCIERA POR ESTADO DE PAGO (cópiala tal cual):');
+      out.push('| Estado de pago | Mes | ' + (C.inicio ? 'Período | ' : '') + 'Avance físico | Avance acumulado | Monto ($) | Acumulado ($) |\n|---:|---:|' + (C.inicio ? '---|' : '') + '---:|---:|---:|---:|');
+      C.estados_pago.forEach((e) => out.push(`| EP ${e.n} | ${e.mes} | ` + (C.inicio ? `${e.periodo} | ` : '') + `${pc(e.avance_pct)} | ${pc(e.acumulado_pct)} | ${$(e.monto_clp).slice(1)} | ${$(e.acumulado_clp).slice(1)} |`));
+      out.push(`| **Total** | | ` + (C.inicio ? '| ' : '') + `**100 %** | | **${$(M.monto_clp).slice(1)}** | |`);
+      if (C.avance_supuesto) out.push('(El avance físico mensual es parejo porque el formulador no lo detalló: indícalo como supuesto a ajustar con el contratista.)');
+    }
+  }
   if (M.pendientes.length) out.push(`\nDATOS QUE FALTAN (déjalos como [completar: ...], NO los inventes): ${M.pendientes.join('; ')}.`);
   return out.join('\n');
 }
@@ -82,7 +99,12 @@ const CAMPOS_DESCRIPTIVOS = [
   ['comuna', 'Comuna'], ['sector', 'Sector / villa'], ['region', 'Región'], ['tipologia', 'Tipología'],
   ['proceso', 'Proceso'], ['etapa', 'Etapa'], ['direccion', 'Dirección'], ['rol', 'Rol de avalúo / BNUP'],
   ['coordenadas', 'Coordenadas'], ['superficie_m2', 'Superficie (m²)'], ['poblacion_objetivo', 'Población objetivo'],
-  ['beneficiarios_directos', 'Beneficiarios directos'], ['unidad_tecnica', 'Unidad técnica'], ['texto_resumen', 'Descripción']
+  ['beneficiarios_directos', 'Beneficiarios directos'], ['beneficiarios_indirectos', 'Beneficiarios indirectos'],
+  ['unidad_tecnica', 'Unidad técnica'], ['institucion', 'Institución que postula'], ['terreno', 'Situación del terreno'],
+  ['erd', 'Lineamiento ERD'], ['pladeco', 'Lineamiento PLADECO'], ['responsable_om', 'Responsable de la operación y mantención'],
+  ['texto_resumen', 'Descripción'], ['problema', 'Problema que resuelve'], ['situacion_actual', 'Situación actual'],
+  ['descripcion_obras', 'Descripción de las obras'], ['justificacion', 'Justificación del formulador'],
+  ['compromiso_om', 'Compromiso de operación y mantención'], ['nota_presupuesto', 'Nota del presupuesto']
 ];
 
 export function prepararPlanRedaccion(projectData, masterParams = cargarMasterParams()) {
@@ -130,7 +152,11 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
       `REGLAS DE CIFRAS (obligatorias):`,
       `1. Todo monto, UTM, porcentaje, VAC, CAE, valor residual o factor que escribas debe salir textualmente de la matriz o de los datos del proyecto. Cuando el capítulo trate el presupuesto, la O&M o la evaluación, copia las tablas tal cual.`,
       `2. NO inventes partidas, montos, cantidades, costos de O&M, poblaciones ni superficies. NO hagas cálculos propios (ni factores de anualidad, ni sumas, ni porcentajes nuevos).`,
-      `3. Si falta un dato, escribe [completar: qué dato y de qué fuente] y sigue.`
+      `3. Si falta un dato, escribe [completar: qué dato y de qué fuente] y sigue.`,
+      `4. Los textos del formulador (problema, situación actual, descripción, justificación) son la base: mejóralos y ordénalos, sin contradecirlos.`,
+      `REGLAS DE NORMATIVA (iguales en todos los capítulos):`,
+      `- Accesibilidad universal (Ley N° 20.422 y OGUC): en espacio público (plazas, áreas verdes, veredas, calzadas) cita solo el artículo 2.2.8 de la OGUC; el artículo 4.1.7 solo si la obra incluye una edificación (sede, baños, camarines). No alternes artículos entre secciones.`,
+      `- Cronograma: usa solo la carta Gantt, el plazo y los estados de pago de la matriz; no inventes fechas ni porcentajes.`
     ].join('\n')
   }));
 

@@ -209,7 +209,7 @@ export function evaluarCostoEficiencia({ presupuesto, omAnual, horizonte, tsd, m
     const M = t > 0 ? omSocial : 0;
     const R = t === H ? -vr : 0;
     const f = I + M + R, fd = 1 / Math.pow(1 + tsd, t);
-    flujo.push({ anio: t, inversion: Math.round(I), om: Math.round(M), valor_residual: Math.round(R), flujo: Math.round(f), valor_actual: Math.round(f * fd) });
+    flujo.push({ anio: t, inversion: Math.round(I), om: Math.round(M), valor_residual: Math.round(R), flujo: Math.round(f), valor_actual: Math.round(f * fd), exacto: [I, M, R] });
     vac += f * fd;
   }
   const cae = vac * frc(tsd, H);
@@ -243,6 +243,83 @@ export function calcularCostoEficiencia({ inversion, opexAnual, horizonte, vidaU
   };
 }
 
+// ---------- Cronograma: carta Gantt con fechas y estados de pago ----------
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** "2027-03" + 2 meses → { anio: 2027, mes: 5 } */
+function sumarMeses(inicio, n) {
+  const m = /^(\d{4})-(\d{1,2})/.exec(String(inicio || ''));
+  if (!m) return null;
+  const k = Number(m[1]) * 12 + Number(m[2]) - 1 + n;
+  return { anio: Math.floor(k / 12), mes: (k % 12) + 1 };
+}
+const etiquetaMes = (f) => (f ? `${MESES_CORTOS[f.mes - 1]}-${f.anio}` : null);
+const ES_OBRA = /obra|ejecuci|construcci|instalaci|conservaci/i;
+
+/**
+ * Cronograma de la iniciativa. Entrada (todas opcionales):
+ *   inicio: "AAAA-MM", mes 1 de la carta Gantt (normalmente el inicio de la licitación)
+ *   plazo_dias: plazo de ejecución de las obras en días corridos
+ *   actividades: [{ actividad, mes_inicio, mes_termino }] (meses relativos, como la carta Gantt de la app)
+ *   avance_pct: [% de avance físico de cada mes de obra] (en blanco: parejo)
+ * Los estados de pago se calculan sobre el monto total y cuadran al peso (el último absorbe el redondeo).
+ */
+export function calcularCronograma(cr, totalClp, plazoMaxMeses = 0) {
+  cr = cr || {};
+  const avisos = [];
+  const acts = (cr.actividades || []).map((a) => ({
+    actividad: String(a.actividad ?? a[0] ?? '').trim(),
+    mes_inicio: Math.max(1, Math.round(num(a.mes_inicio ?? a[1])) || 1),
+    mes_termino: Math.round(num(a.mes_termino ?? a[2]))
+  })).filter((a) => a.actividad).map((a) => ({ ...a, mes_termino: Math.max(a.mes_inicio, a.mes_termino || a.mes_inicio) }));
+  const dias = Math.round(num(cr.plazo_dias));
+  const obra = acts.find((a) => ES_OBRA.test(a.actividad));
+  const mesesObra = dias ? Math.ceil(dias / 30) : obra ? obra.mes_termino - obra.mes_inicio + 1 : 0;
+  const mesIniObra = obra ? obra.mes_inicio : 1;
+  if (dias && obra && obra.mes_termino - obra.mes_inicio + 1 !== mesesObra) {
+    avisos.push(`La actividad "${obra.actividad}" dura ${obra.mes_termino - obra.mes_inicio + 1} meses en la carta Gantt, pero ${dias} días corridos son ${mesesObra} meses de obra.`);
+  }
+  if (plazoMaxMeses && mesesObra > plazoMaxMeses) avisos.push(`El plazo de obras (${mesesObra} meses) supera el máximo de ${plazoMaxMeses} meses de la línea de financiamiento.`);
+  const inicio = /^\d{4}-\d{1,2}/.test(String(cr.inicio || '')) ? String(cr.inicio).slice(0, 7) : null;
+  const actividades = acts.map((a) => ({
+    ...a,
+    meses: a.mes_termino - a.mes_inicio + 1,
+    desde: etiquetaMes(inicio && sumarMeses(inicio, a.mes_inicio - 1)),
+    hasta: etiquetaMes(inicio && sumarMeses(inicio, a.mes_termino - 1))
+  }));
+  // Avance físico mensual: el del formulador si suma 100 %, si no parejo.
+  let pct = (cr.avance_pct || []).map(num).filter((x) => x >= 0);
+  let supuesto = false;
+  if (mesesObra && (pct.length !== mesesObra || Math.abs(pct.reduce((a, b) => a + b, 0) - 100) > 0.01)) {
+    if (pct.length) avisos.push(`El avance mensual ingresado (${pct.length} meses, ${r2(pct.reduce((a, b) => a + b, 0))} %) no calza con ${mesesObra} meses y 100 %: se usó un avance parejo.`);
+    pct = Array.from({ length: mesesObra }, () => 100 / mesesObra);
+    supuesto = true;
+  }
+  const total = Math.round(num(totalClp));
+  let acum = 0, acumClp = 0;
+  const estados = pct.map((p, i) => {
+    acum += p;
+    const a = i === pct.length - 1 ? 100 : acum;
+    const ac = Math.round((total * a) / 100);
+    const monto = ac - acumClp;
+    acumClp = ac;
+    const mes = mesIniObra + i;
+    return { n: i + 1, mes, periodo: etiquetaMes(inicio && sumarMeses(inicio, mes - 1)), avance_pct: r2(p), acumulado_pct: r2(a), monto_clp: monto, acumulado_clp: ac };
+  });
+  const fIni = inicio && sumarMeses(inicio, mesIniObra - 1);
+  let termino = null;
+  if (fIni && dias) {
+    const d = new Date(Date.UTC(fIni.anio, fIni.mes - 1, 1 + dias - 1));
+    termino = `${d.getUTCDate()} de ${MESES_LARGOS[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+  }
+  const mesesTotal = actividades.reduce((m, a) => Math.max(m, a.mes_termino), 0) || mesesObra;
+  return {
+    inicio, inicio_txt: fIni ? `${MESES_LARGOS[fIni.mes - 1]} de ${fIni.anio}` : null, plazo_dias: dias || null, meses_obra: mesesObra,
+    mes_inicio_obra: mesIniObra, termino_obras_txt: termino, meses_total: mesesTotal,
+    actividades, estados_pago: estados, avance_supuesto: supuesto, avisos
+  };
+}
+
 /**
  * Matriz numérica completa del proyecto (compuerta antes de redactar).
  * Devuelve las cifras que el redactor debe copiar tal cual y la lista de datos que faltan.
@@ -263,6 +340,11 @@ export function calcularMatriz(projectData, masterParams) {
   const linea = String(projectData.linea_financiamiento || '').toLowerCase();
   const topeUtm = linea === 'fril' ? num(masterParams?.fril_2026?.tope_utm) : linea === 'fndr_menor_5000' ? num(masterParams?.fndr_menor_5000_2026?.tope_utm_exclusivo) : 0;
   const tope = topeUtm ? { utm: topeUtm, clp: Math.round(topeUtm * U.valor), holgura_clp: Math.round(topeUtm * U.valor) - total, holgura_utm: r2(topeUtm - total / U.valor) } : null;
+  const plazoMax = linea === 'fril' ? num(masterParams?.fril_2026?.plazo_ejecucion_meses) : 0;
+  const crono = calcularCronograma(projectData.cronograma, total, plazoMax);
+  if (!crono.inicio) pendientes.push('mes de inicio del cronograma (licitación)');
+  if (!crono.plazo_dias) pendientes.push('plazo de ejecución de las obras en días corridos');
+  if (!crono.actividades.length) pendientes.push('carta Gantt (actividades con mes de inicio y término)');
   const ev = total ? evaluarCostoEficiencia({ presupuesto: presEval, omAnual, horizonte: H, tsd, masterParams, ueAnuales: projectData.ue_anuales_evaluacion }) : null;
   return {
     utm: U,
@@ -278,6 +360,7 @@ export function calcularMatriz(projectData, masterParams) {
     om,
     om_anual_clp: omAnual,
     evaluacion: ev,
+    cronograma: crono,
     evaluacion_sin_desglose: !pres.filas.length,
     pendientes
   };
