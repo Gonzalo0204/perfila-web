@@ -1,6 +1,7 @@
 // core/qa_validator.js
 // Validador determinístico Anti-RS / Anti-OT / Anti-FI para Perfila (SNI Chile)
 import { calcularMatriz } from './calc_engine.js';
+import { evaluarElegibilidad } from './elegibilidad.js';
 
 // matriz: resultado de calcularMatriz (se calcula aquí si no viene). Los topes y la O&M se revisan con las
 // cifras del motor de cálculo (presupuesto por partida), no con lo que diga el texto.
@@ -8,6 +9,26 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
   const errors = [];
   const warnings = [];
   const montoUtmCalc = matriz.monto_utm;
+
+  // QA-ELEG: la línea elegida debe estar entre las elegibles para la comuna, la tipología y el monto
+  // (core/elegibilidad.js). Si está bloqueada, la validación se detiene aquí con el motivo exacto.
+  const elegibilidad = evaluarElegibilidad({
+    comuna: projectData.comuna,
+    region: projectData.region,
+    tipologia: projectData.tipologia,
+    monto: matriz.monto_clp || Number(projectData.monto_total_declarado_clp || 0),
+    linea: projectData.linea_financiamiento
+  });
+  if (elegibilidad.linea && !elegibilidad.linea.elegible) {
+    return {
+      aprobado: false,
+      bloqueado: true,
+      bloqueo: { linea: elegibilidad.linea.linea, motivo: elegibilidad.linea.motivo },
+      errores_criticos: [elegibilidad.linea.motivo],
+      advertencias: [],
+      elegibilidad
+    };
+  }
 
   const anioBase = String(projectData.anio_base || "2026");
   const esPublico = (projectData.tipo_iniciativa || "publica").toLowerCase() === "publica";
@@ -235,6 +256,7 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
   return {
     aprobado: errors.length === 0,
     errores_criticos: errors,
-    advertencias: warnings
+    advertencias: warnings.concat((elegibilidad.avisos || []).map((x) => `[QA-ELEG] ${x}`)),
+    elegibilidad
   };
 }
