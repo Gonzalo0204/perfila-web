@@ -219,7 +219,7 @@ function buildDoc(P,D,ctx){
  let nT=0;const CAP=(t,f)=>{nT++;return new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Tabla N° '+nT+' '+t+(f?' / Fuente: '+f:''),{size:17,it:true})]})};
  function T(head,rows,widths,o={}){
   const cell=(x,w,h,i,b)=>new TableCell({width:{size:w,type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,borders:{top:brd,bottom:brd,left:brd,right:brd},shading:(h||b)?{type:ShadingType.CLEAR,fill:GRH,color:'auto'}:undefined,margins:{top:40,bottom:40,left:80,right:80},
-   children:[new Paragraph({alignment:h?AlignmentType.CENTER:(i>0&&o.num!==false)?AlignmentType.RIGHT:AlignmentType.LEFT,children:[R(x,{size:18,bold:h||b})]})]});
+   children:[new Paragraph({alignment:h?AlignmentType.CENTER:(i>0&&o.num!==false&&!(o.izq||[]).includes(i))?AlignmentType.RIGHT:AlignmentType.LEFT,children:[R(x,{size:18,bold:h||b})]})]});
   const tr=[new TableRow({tableHeader:true,children:head.map((x,i)=>cell(x,widths[i],true,i))})];
   rows.forEach(r=>tr.push(new TableRow({cantSplit:true,children:r.map((x,i)=>cell(x,widths[i],false,i,r._b))})));
   return new Table({width:{size:widths.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:widths,alignment:AlignmentType.CENTER,rows:tr});
@@ -314,16 +314,32 @@ function buildDoc(P,D,ctx){
    X.push(P_(`En ${F.anio}, la Municipalidad de ${com} registró ingresos totales por $${fmt(F.ing)} millones, de los cuales el ${sh(F.ipp,F.ing)} corresponde a ingresos propios permanentes y el ${sh(F.fcm,F.ing)} al Fondo Común Municipal. El gasto en inversión alcanzó $${fmt(F.inv)} millones (${sh(F.inv,F.gas)} del gasto total). Estos antecedentes permiten dimensionar la capacidad municipal para asumir los costos de operación y mantención del proyecto.`));
    X.push(T(['Finanzas municipales '+F.anio,'Comuna','Región','País'],[['Ingresos totales (MM$)',fmt(F.ing),fmt(FR.ing),fmt(FP.ing)],['Ingreso total por habitante ($)',pc(F.ing,F.pob),pc(FR.ing,FR.pob),pc(FP.ing,FP.pob)],['Ingresos propios permanentes / ingresos',sh(F.ipp,F.ing),sh(FR.ipp,FR.ing),sh(FP.ipp,FP.ing)],['Fondo Común Municipal / ingresos',sh(F.fcm,F.ing),sh(FR.fcm,FR.ing),sh(FP.fcm,FP.ing)],['Gasto en personal / gasto total',sh(F.per,F.gas),sh(FR.per,FR.gas),sh(FP.per,FP.gas)],['Gasto en inversión / gasto total',sh(F.inv,F.gas),sh(FR.inv,FR.gas),sh(FP.inv,FP.gas)]],[3838,1666,1666,1668]));X.push(CAP('Indicadores de finanzas municipales','SUBDERE, SINIM'));X.push(...FU('municipio'));}}
  };
- const ganttT=()=>{
+ const ganttT=(total)=>{
  {const nm=Math.max(12,...P.gantt.map(g=>num(g[2])));const cw=Math.floor(5400/nm),gw=[W-cw*nm].concat(Array(nm).fill(cw));
  const gc=(w,fill,t,center,b)=>new TableCell({width:{size:w,type:WidthType.DXA},margins:{left:center?0:80,right:0},borders:{top:brd,bottom:brd,left:brd,right:brd},shading:fill?{type:ShadingType.CLEAR,fill,color:'auto'}:undefined,children:[new Paragraph({alignment:center?AlignmentType.CENTER:AlignmentType.LEFT,children:t?[R(t,{size:center?14:17,bold:b})]:[]})]});
  X.push(new Table({width:{size:gw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:gw,rows:[new TableRow({tableHeader:true,children:[gc(gw[0],GRH,'Actividad / Mes',false,true)].concat(Array.from({length:nm},(_,i)=>gc(cw,GRH,String(i+1),true,true)))}),...P.gantt.map(([n,a,b])=>new TableRow({cantSplit:true,children:[gc(gw[0],null,n)].concat(Array.from({length:nm},(_,i)=>gc(cw,(i+1>=num(a)&&i+1<=num(b))?'7F7F7F':null,'',true)))}))]}));
  X.push(CAP('Carta Gantt','elaboración propia'));}
+ // Plazo con fechas y estados de pago: los calcula el motor (core/calc_engine.js), sin IA.
+ {const PC=typeof PerfilaCore!=='undefined'?PerfilaCore:null,cr=P.crono||{};
+  if(PC&&PC.calcularCronograma&&num(total)>0&&(num(cr.dias)||String(cr.ep||'').trim()||cr.inicio)){try{
+   const Rc=PC.calcularCronograma({inicio:cr.inicio||null,plazo_dias:num(cr.dias)||null,actividades:P.gantt.map(g=>({actividad:String(g[0]||''),mes_inicio:num(g[1]),mes_termino:num(g[2])})),avance_pct:String(cr.ep||'').split(/[;\s]+/).filter(Boolean).map(num)},num(total));
+   if(Rc.plazo_dias||Rc.inicio_txt)X.push(P_(`Las obras se ejecutan en ${Rc.plazo_dias?fmt(Rc.plazo_dias)+' días corridos':fmt(Rc.meses_obra)+' meses'}${Rc.inicio_txt?`, a partir de ${Rc.inicio_txt}`:''}${Rc.termino_obras_txt?`, con término estimado el ${Rc.termino_obras_txt}`:''}.`));
+   if(Rc.inicio&&Rc.actividades.length){X.push(T(['Actividad','Desde','Hasta','Meses'],Rc.actividades.map(a=>[a.actividad,a.desde||'–',a.hasta||'–',String(a.meses)]),[4238,1700,1700,1200],{num:false}));X.push(CAP('Calendario de actividades','elaboración propia'))}
+   if(Rc.estados_pago.length){X.push(P_(`Los estados de pago siguen el avance físico de la obra${Rc.avance_supuesto?' (avance mensual parejo)':''} y suman el total de la inversión:`));
+    X.push(T(['Estado de pago','Mes','Avance del mes','Avance acumulado','Monto $','Acumulado $'],Rc.estados_pago.map(e=>['N° '+e.n,e.periodo||('Mes '+e.mes),fmt1(e.avance_pct)+'%',fmt1(e.acumulado_pct)+'%',fmt(e.monto_clp),fmt(e.acumulado_clp)]).concat([bold(['Total','','100%','',fmt(num(total)),''])]),[1300,1700,1300,1400,1569,1569]));
+    X.push(CAP('Programación financiera por estado de pago','elaboración propia'))}}catch(e){console.warn('crono',e)}}}
  };
+ // Pie del presupuesto como el Excel del arquitecto (a partir del total con IVA).
+ const RESUMEN=(total,ggPct)=>{total=Math.round(num(total));const sub=Math.round(total/1.19),gg=num(ggPct),neto=gg?Math.round(sub/(1+gg/100)):sub;
+  return [bold(['Costo neto',fmt(neto)])].concat(gg?[['Gastos generales y utilidades '+fmt1(gg)+'%',fmt(sub-neto)],bold(['Subtotal',fmt(sub)])]:[]).concat([['IVA 19%',fmt(total-sub)],bold(['Valor total',fmt(total)])])};
+ // Planos y fotografías que sube el usuario (paso de localización).
+ const FOTOS=()=>(P.imgs||[]).filter(f=>f&&/^data:image\/(jpeg|png);base64,/.test(f.src||'')).flatMap(f=>{const b64=f.src.split(',')[1];let data;try{data=typeof atob==='function'?Uint8Array.from(atob(b64),c=>c.charCodeAt(0)):Buffer.from(b64,'base64')}catch(e){return []}
+  nF++;const w=560,h=Math.round(w*(num(f.h)||3)/(num(f.w)||4));return [new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120},keepNext:true,children:[new ImageRun({type:/png/.test(f.src.slice(0,20))?'png':'jpg',data,transformation:{width:w,height:h},altText:{title:f.t||'Imagen',description:f.t||'Imagen',name:'img'+nF}})]}),
+   new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Figura '+nF+': '+(f.t||'Imagen del proyecto')+' / Fuente: '+(f.fuente||M.institucion||'elaboración propia'),{size:17,it:true})]})]});
  const G2=(typeof PerfilaG2!=='undefined'?PerfilaG2:(typeof require!=='undefined'?require('./gen2.js'):null));
  const G3=(typeof PerfilaV!=='undefined'?PerfilaV:(typeof require!=='undefined'?require('./gen3.js'):null));
- if(G3&&G3.esVia(P)){G3.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,W,AZ,X3,P,M,K,com,ctx});}
- else if(G2&&G2.esGen(P)){G2.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,W,AZ,X3,P,M,K,com,ctx});}
+ if(G3&&G3.esVia(P)){G3.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,RESUMEN,FOTOS,W,AZ,X3,P,M,K,com,ctx});}
+ else if(G2&&G2.esGen(P)){G2.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,RESUMEN,FOTOS,W,AZ,X3,P,M,K,com,ctx});}
  else{
  // ---------- Portada ----------
  const instLines=['MINISTERIO DE SALUD',servicio?'SERVICIO DE SALUD '+servicio.toUpperCase():'SERVICIO DE SALUD [COMPLETAR]',M.region?'REGIÓN '+M.region.toUpperCase().replace(/^REGIÓN\s+(DE\s+)?/,''):'REGIÓN [COMPLETAR]',(M.institucion||'').toUpperCase()].filter(Boolean);
@@ -491,6 +507,13 @@ function buildDoc(P,D,ctx){
  X.push(P_('En síntesis:'));X.push(...FU('concl'));
  }
  {const ti=X.findIndex(x=>x instanceof TableOfContents);if(ti>=0&&TOC.length)X[ti]=new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2',cachedEntries:TOC.map(e=>({title:e.title,level:e.level,page:''}))})}
+ {const PD=P.pptoDet;if(PD&&(PD.items||[]).length&&((G3&&G3.esVia(P))||(G2&&G2.esGen(P)))){
+  X.push(H1('Anexo: presupuesto detallado por partida'));
+  X.push(P_(`Detalle del presupuesto oficial del proyecto${PD.archivo?` (archivo "${PD.archivo}")`:''}, con cantidades y precios unitarios netos. Los gastos generales y utilidades y el IVA se agregan al final.`));
+  const rows=[];let cap=null,sub=0;const cierra=()=>{if(cap!=null&&cap!=='')rows.push(bold(['','Total '+cap.replace(/^\S+\s+/,'').toLowerCase(),'','','',fmt(Math.round(sub))]))};
+  PD.items.forEach(r=>{const c=r[6]||'';if(c!==cap){cierra();cap=c;sub=0;if(c)rows.push(bold([c.split(' ')[0],c.replace(/^\S+\s+/,''),'','','','']))}sub+=num(r[5]);rows.push([String(r[0]||''),String(r[1]||''),String(r[2]||''),fmt2(num(r[3])),fmt(Math.round(num(r[4]))),fmt(Math.round(num(r[5])))])});cierra();
+  X.push(T(['Cód.','Partida','Unidad','Cantidad','P. unitario $','Total $'],rows,[850,3150,800,1000,1400,1638],{izq:[1,2]}));X.push(CAP('Presupuesto detallado por partida','presupuesto oficial del proyecto'));
+  X.push(T(['Resumen','Monto $'],RESUMEN(PD.total,num(PD.gg)*100),[5838,3000]));X.push(CAP('Resumen del presupuesto','presupuesto oficial del proyecto'));}}
  const doc=new Document({creator:'Perfila',title:'Preinversional '+(M.nombre||''),
   styles:{default:{document:{run:{font:'Arial',size:SZ}}},paragraphStyles:[
    {id:'Heading1',name:'Heading 1',basedOn:'Normal',next:'Normal',quickFormat:true,run:{font:'Arial',size:22,bold:true,color:'000000'},paragraph:{spacing:{before:320,after:160},keepNext:true,outlineLevel:0}},

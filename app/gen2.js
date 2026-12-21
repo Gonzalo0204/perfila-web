@@ -179,7 +179,7 @@ function generar(P,soloVacios){
 
 // ---------- documento ----------
 function doc(E){
- const {D,X,H1,H2,P_,R,T:TB,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,cap4,ganttT,W,AZ,X3,P,M,com}=E;
+ const {D,X,H1,H2,P_,R,T:TB,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,cap4,ganttT,RESUMEN,FOTOS,W,AZ,X3,P,M,com}=E;
  const PF=(typeof PerfilaProf!=='undefined'?PerfilaProf:(typeof require!=='undefined'?require('./prof.js'):null));
  const TR=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:(typeof require!=='undefined'?require('./territorio.js'):null));
  const {Paragraph,AlignmentType,TableOfContents,BorderStyle}=D;
@@ -282,7 +282,7 @@ function doc(E){
  else{X.push(H2('Situación base optimizada'));X.push(...txt(g.situacionBase,'situación base optimizada'))}
  X.push(H2('Alternativas analizadas'));
  X.push(TB(['Alternativa','Descripción','Inversión $'],g.alts.map((a,i)=>[a.nombre||'Alternativa '+(i+1),a.desc||'–',fmt(C.alts[i].invM)]),[1800,5038,2000],{num:false}));X.push(CAP('Alternativas de solución','elaboración propia'));
- X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
+ X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));if(FOTOS)X.push(...FOTOS());if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
  // 9. Evaluación social
  X.push(H1('Evaluación social'));
  X.push(H2('Precios sociales'));
@@ -335,7 +335,11 @@ function doc(E){
  X.push(H2('Presupuesto de la alternativa seleccionada'));
  if(A&&A.invM){X.push(TB(['Ítem','Monto $','%'],[['Obras civiles',A.inv.obra],['Equipamiento',A.inv.eqm],['Equipos',A.inv.eq],['Consultorías, gastos administrativos y otros',A.inv.otros],['Terreno',A.inv.ter]].filter(r=>r[1]).map(r=>[r[0],fmt(r[1]),pct(r[1]/A.invM)]).concat([bold(['Total',fmt(A.invM),'100,0%'])]),[4838,2500,1500]));X.push(CAP('Presupuesto de inversión','elaboración propia, valores con IVA'));}
  else X.push(PEND('presupuesto por asignación'));
- X.push(H2('Carta Gantt'));ganttT();
+ {const PA=(g.partidas||[]).filter(r=>num(r[2])>0),tp=PA.reduce((a,r)=>a+num(r[2]),0);if(PA.length&&tp){const CN={obras_civiles:'Obras civiles',equipamiento:'Equipamiento',equipos:'Equipos',asesorias:'Consultorías',gastos_administrativos:'Gastos administrativos',otros:'Otros'};
+  X.push(P_('El presupuesto por partida de la alternativa seleccionada, con gastos generales, utilidades e IVA incluidos en cada monto, es el siguiente:'));
+  X.push(TB(['Partida','Categoría','Monto $','%'],PA.map(r=>[String(r[0]),CN[r[1]]||String(r[1]||''),fmt(num(r[2])),pct(num(r[2])/tp)]).concat([bold(['Total','',fmt(tp),'100,0%'])]),[3838,2000,1700,1300],{izq:[1]}));X.push(CAP('Presupuesto por partida','elaboración propia, valores con IVA'));
+  if(RESUMEN){X.push(TB(['Resumen','Monto $'],RESUMEN(tp,g.gg),[5838,3000]));X.push(CAP('Resumen del presupuesto','elaboración propia'))}}}
+ X.push(H2('Carta Gantt'));ganttT(A&&A.invM);
  // 11. Operación
  X.push(H1('Operación y sostenibilidad'));
  X.push(H2('Costos anuales de operación y mantención'));
