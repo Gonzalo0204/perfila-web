@@ -1,9 +1,15 @@
 
 // Repinta la sección sin quitarle el foco ni el cursor a quien está escribiendo.
+// Los mapas (unidades vecinales y PRC) se montan una vez: al redibujar el paso se reutiliza el mismo nodo si la comuna no cambió.
+// Antes se reemplazaban por "Cargando el mapa…" y la página se movía al responder cualquier pregunta del paso.
+const MAPAS=[['uv-map','uv-res'],['prc-map','prc-res']];
+function mapasVivos(el){const K=(projs[cur]&&projs[cur].claves)||{},out=[];
+ MAPAS.forEach(([m,r])=>{const a=el.querySelector('#'+m);if(a&&a.dataset.mounted&&a.dataset.com===String(K.comuna||'')&&a.children.length)out.push([m,a,r,el.querySelector('#'+r)])});return out}
+function reponerMapas(el,keep){keep.forEach(([m,a,r,b])=>{const n=el.querySelector('#'+m);if(!n)return;n.replaceWith(a);const nr=el.querySelector('#'+r);if(nr&&b)nr.replaceWith(b)})}
 function pintaSec(el){el=el||document.getElementById('sec');if(!el)return;const a=document.activeElement;let key=null,s=null,e2=null,idx=-1;
  const txt=a&&el.contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|file)$/.test(a.type)));
  if(txt){key=a.dataset.k?['data-k',a.dataset.k]:a.dataset.tk?['data-tk',a.dataset.tk]:a.id?['id',a.id]:null;try{s=a.selectionStart;e2=a.selectionEnd}catch(x){}if(!key)idx=[...el.querySelectorAll('input,textarea')].indexOf(a)}
- const y=window.scrollY;el.innerHTML=sec(tab);
+ const y=window.scrollY,keep=mapasVivos(el);el.innerHTML=sec(tab);reponerMapas(el,keep);
  if(txt){let n=null;if(key)n=key[0]==='id'?document.getElementById(key[1]):el.querySelector(`[${key[0]}="${CSS.escape(key[1])}"]`);else if(idx>=0)n=el.querySelectorAll('input,textarea')[idx];
   if(n){if(n.value!==a.value&&a.value!=null&&n.tagName===a.tagName)n.value=a.value;n.focus({preventScroll:true});try{if(s!=null)n.setSelectionRange(s,e2)}catch(x){}}window.scrollTo(0,y)}}
 /* Perfila · flujo de formulación con preguntas clave dentro de cada paso, vías GORE (FRIL, Circular 33, 8%),
@@ -141,9 +147,9 @@ function kqS31(P){if(!PerfilaS31.es(P)||!P.claves.tipo||!P.g)return '';const S=P
  const malos=[];if(C.supera)malos.push(`el costo (${u1(C.utmMonto)} UTM) llega o supera las 5.000 UTM`);C.si.forEach(([k,q])=>malos.push(q.replace(/^¿|\?$/g,'').replace(/^(Es|Requiere|Lo postula|El terreno requiere)/,m=>m.toLowerCase())));
  if(C.etapa==='diseno'&&!R.diseno)malos.push('tu Gobierno Regional no financia diseños en esta modalidad');
  const est=malos.length?`<div class="alert bad"><b>No calza como proyecto menor a 5.000 UTM:</b> ${esc(malos.join('; '))}. Debe postular por el SNI con informe del MDSF. <button type="button" class="btn sm sec" data-fondo="FNDR, Subtítulo 31.02" style="margin-left:6px">Cambiar a FNDR · SNI</button></div>`
-  :`<div class="alert" style="background:#f1f5f9;color:#1e293b">${C.monto?`Costo actual <b>${f$(C.monto)}</b> = <b>${u1(C.utmMonto)} UTM</b> de 5.000 (tope ${f$(C.tope)}, ${esc(R.utmRef||'UTM de referencia')}).`:'El costo se compara con el tope de 5.000 UTM cuando ingreses la inversión estimada.'} ${C.sinResp.length?`Responde las ${C.sinResp.length} preguntas de abajo para confirmar que no debe pasar por el MDSF.`:'Sin exclusiones: la revisa directamente el Gobierno Regional.'}</div>`;
+  :`<div class="alert" style="background:#f1f5f9;color:#1e293b">${C.monto?`Costo actual <b>${f$(C.monto)}</b> = <b>${u1(C.utmMonto)} UTM</b> de 5.000 (tope ${f$(C.tope)}, ${esc(R.utmRef||'UTM de referencia')}).`:'El costo se compara con el tope de 5.000 UTM cuando ingreses la inversión estimada.'} ${C.sinResp.length?'Confirma abajo que no se cumple ninguna de las condiciones que la excluyen: así no debe pasar por el MDSF.':'Sin exclusiones: la revisa directamente el Gobierno Regional.'}</div>`;
  const yn=[['','Elige'],['no','No'],['si','Sí']];
- const ex=PerfilaS31.EXCL.map(([k,q,h])=>F('s31.excl.'+k,q,{sel:yn,h})).join('');
+ const ex=exclS31(P,S);
  const dis=C.etapa==='diseno'?F('s31.preinv','¿Tiene preinversión aprobada (prefactibilidad o factibilidad RS) o un estudio básico de los últimos 5 años?',{sel:yn,h:'Sin eso, un diseño no queda exento del MDSF'}):'';
  const tip=R.tipos&&!S.cat?`<div class="f wide"><label>Tipologías que financia tu Gobierno Regional en esta modalidad</label><p class="st" style="margin:2px 0 6px">${esc(R.tipos)}</p></div>${F('s31.tipoOK','¿Tu proyecto está entre esas tipologías?',{sel:yn})}${S.tipoOK==='no'?F('s31.interes','',{chk:'Es de interés regional y está validado por el Gobernador'}):''}`:'';const dep=R.depPlaza&&S.sub==='Espacios deportivos en plazas'?`<p class="st" style="grid-column:1/-1">En plazas, al menos el 50% del presupuesto debe tener enfoque deportivo (regla regional).</p>`:'';const sbn=R.sbn&&S.cat==='Áreas verdes'&&!(elig(P,true)||{requisitosAdicionales:[]}).requisitosAdicionales.length?`<p class="st" style="grid-column:1/-1">Áreas verdes y paisajismo: deben cumplir la Guía de Diseño con Soluciones basadas en la Naturaleza (SbN).</p>`:'';
  const reg=`<details style="margin-top:12px"><summary class="st"><b>Reglas de tu Gobierno Regional</b> (editables): ${esc(R.nombre)}</summary><p class="st" style="margin:6px 0 10px">${esc(R.instructivo||'')} Cambian por región y año: ajústalas a tu instructivo.</p><div class="grid">
@@ -155,7 +161,18 @@ function kqS31(P){if(!PerfilaS31.es(P)||!P.claves.tipo||!P.g)return '';const S=P
   ${F('s31.reg.plazoObs','Plazo para responder observaciones',{n:'días',h:'Días corridos; en blanco si el instructivo no lo fija'})}
   ${F('s31.reg.sbn','¿Exige la guía de Soluciones basadas en la Naturaleza?',{sel:[['','Según el instructivo ('+(R.sbn?'sí':'no')+')'],['si','Sí'],['no','No']]})}
   ${F('s31.reg.tipos','Tipologías que financia',{area:1,rows:3,h:'En blanco: no hay lista regional y se acepta cualquier tipología'})}</div></details>`;
- return `<h3 style="margin-top:16px">¿Calza como proyecto menor a 5.000 UTM?</h3>${est}<div class="grid">${ex}${dis}${tip}${dep}${sbn}</div>${reg}`}
+ return `<h3 style="margin-top:16px">¿Calza como proyecto menor a 5.000 UTM?</h3>${est}${ex}<div class="grid">${dis}${tip}${dep}${sbn}</div>${reg}`}
+// Las 7 exclusiones (Ord. N° 40/2024 y punto 5.4 de la Res. Ex. 453/2026) en una sola pregunta: "ninguna" o marcar las que aplican.
+// Cada una queda como 'si'/'no' en P.s31.excl: la usan la tabla de admisibilidad del Word y la validación del motor.
+function exclS31(P,S){const ex=S.excl||{},L=PerfilaS31.EXCL,algSi=L.some(([k])=>ex[k]==='si'),todasNo=L.every(([k])=>ex[k]==='no'),modo=S.exclModo||(algSi?'si':todasNo?'no':'');
+ const corto=q=>q.replace(/^¿|\?$/g,'').replace(/^(Es|Requiere|Lo postula|El terreno requiere)/,m=>m.toLowerCase());
+ return `<div class="f wide" style="margin-top:4px"><label>¿Se cumple alguna de estas condiciones? *</label><div class="seg" role="radiogroup" aria-label="Condiciones que excluyen de la modalidad"><label class="segop${modo==='no'?' on':''}"><input type="radio" name="s31exm" data-s31exm="no"${modo==='no'?' checked':''}> No, ninguna <span>Lo habitual en plazas, veredas, canchas y luminarias</span></label><label class="segop${modo==='si'?' on':''}"><input type="radio" name="s31exm" data-s31exm="si"${modo==='si'?' checked':''}> Sí, alguna <span>Marca cuáles: el proyecto debe ir al MDSF</span></label></div>
+ ${(()=>{const ul=`<ul class="excl31">${L.map(([k,q,h])=>`<li><label class="${modo==='si'?'':'off'}"><input type="checkbox" data-s31ex="${k}"${ex[k]==='si'?' checked':''}${modo==='si'?'':' disabled'}><span>${esc(corto(q).replace(/^\w/,c=>c.toUpperCase()))}${h?`<small>${esc(h)}</small>`:''}</span></label></li>`).join('')}</ul>`;
+  return modo==='no'?`<details class="excl31d"><summary class="st">Ninguna de las 7 condiciones del instructivo (punto 5.4). Ver la lista</summary>${ul}</details>`:`${ul}<p class="st" style="margin:6px 0 0">Instructivo, punto 5.4: iniciativas que no se pueden presentar en esta modalidad.</p>`})()}</div>`}
+document.addEventListener('change',e=>{const el=e.target;if(!cur||!projs[cur]||!(el.dataset.s31exm||el.dataset.s31ex))return;const P=projs[cur],S=PerfilaS31.asegurar(P);
+ if(el.dataset.s31exm){S.exclModo=el.dataset.s31exm;PerfilaS31.EXCL.forEach(([k])=>{if(S.exclModo==='no'||!S.excl[k])S.excl[k]='no'})}
+ else{S.excl[el.dataset.s31ex]=el.checked?'si':'no';S.exclModo='si'}
+ touch()},true);
 // Obras territoriales (calles, veredas, plazas, canchas, luminarias, alarmas): se ubican por sector o villa, no por establecimiento.
 const LUG_TERR=['seguridad','alumbrado','deporte','espacio','peatonal','vial'];
 const lugTerr=P=>PerfilaS31.es(P)||LUG_TERR.includes(lugTema(P));
@@ -303,7 +320,10 @@ function domSync(ch){let need=false;
   if(document.querySelector(`#sec [data-tk^="${CSS.escape(p)}|"]`)||document.querySelector(`#sec [data-tk^="${CSS.escape(p.split('.').slice(0,2).join('.'))}|"]`))need=true}
  return need}
 function rerenderSec(){if(!cur||!$('sec'))return;const a=document.activeElement,key=a&&(a.dataset.k||a.id),s=a&&a.selectionStart,y=window.scrollY;
- pintaSec($('sec'));window.scrollTo(0,y);if(key){const el=document.querySelector(`[data-k="${CSS.escape(key)}"]`)||document.getElementById(key);if(el){el.focus({preventScroll:true});try{if(s!=null)el.setSelectionRange(s,s)}catch(e){}}}refreshLive()}
+ pintaSec($('sec'));window.scrollTo(0,y);
+ // Si el cambio vino de un desplegable (select), no se le devuelve el foco: al enfocarlo mientras su lista se cierra el navegador
+ // saltaba ~500 px hacia abajo. Por si acaso, se vuelve a la posición en los cuadros siguientes.
+ const esSel=a&&a.tagName==='SELECT';if(esSel){const fix=()=>{if(Math.abs(window.scrollY-y)>40)window.scrollTo(0,y)};requestAnimationFrame(fix);setTimeout(fix,250)}if(key&&!esSel){const el=document.querySelector(`[data-k="${CSS.escape(key)}"]`)||document.getElementById(key);if(el){el.focus({preventScroll:true});try{if(s!=null)el.setSelectionRange(s,s)}catch(e){}}}refreshLive()}
 let kqT=null;
 function kqChanged(full){const P=projs[cur];if(!P)return;clearTimeout(kqT);
  const run=()=>{const ch=syncAuto(P);if(ch.length){touch();const need=domSync(ch);if(full||need)rerenderSec();else refreshLive()}else if(full){rerenderSec()}};
@@ -377,7 +397,7 @@ function invCard(P){if(!window.PerfilaTerr||!P)return '';const K=P.claves||{},re
  const uv=K.comuna&&!mapaEnLoc(P)&&!PerfilaV.esVia(P)?`<h4 style="margin:14px 0 4px">Unidades vecinales del área de influencia</h4><p class="st" style="margin:0 0 6px">Toca en el mapa la unidad vecinal donde está el proyecto y las que atiende. Fuente: ${esc(PerfilaTerr.UVF)}.</p><div id="uv-map"><p class="st">Cargando unidades vecinales…</p></div><div id="uv-res" class="st"></div>`:'';
  return `<div id="invcard" style="margin-top:18px">${card('Agente Investigador territorial',`<p class="sub" style="margin-top:0">Reúne la información oficial del territorio con su fuente y año, identifica la Estrategia Regional de Desarrollo vigente y los requisitos del Gobierno Regional.</p>${erd}${pla}${uv}${fic}`)}</div>`}
 function uvRes(P,D){const K=P.claves,sel=new Set((K.uv||[]).map(String)),U=(D&&D.u)||[],S=U.filter(u=>sel.has(String(u.c)));const r=document.getElementById('uv-res');const pt=S.reduce((a,u)=>a+pobUV(u),0),h=S.reduce((a,u)=>a+(u.h?u.h[1]:0),0),m=S.reduce((a,u)=>a+(u.h?u.h[2]:0),0),f=n=>Math.round(n).toLocaleString('de-DE');if(r)r.innerHTML=S.length?`<b>Seleccionadas:</b> ${S.map(u=>'UV '+esc(u.c)+(uvNom(u)?' '+esc(uvNom(u)):'')).join(', ')} · ${S.reduce((a,u)=>a+u.k,0).toFixed(2).replace('.',',')} km²${pt?` · <b>${f(pt)} habitantes</b> (${f(h)} hombres y ${f(m)} mujeres, Censo 2024)`:''}`:'Aún no eliges zonas en el mapa.'}
-async function uvMount(){const el=document.getElementById('uv-map');if(!el||el.dataset.mounted)return;el.dataset.mounted='1';const P=projs[cur];if(!P)return;
+async function uvMount(){const el=document.getElementById('uv-map');if(!el||el.dataset.mounted)return;el.dataset.mounted='1';const P=projs[cur];if(!P)return;el.dataset.com=String((P.claves||{}).comuna||'');
  await dcReady;const ctx=DCDATA&&PreinvGen.contexto(P,DCDATA);if(!ctx||!ctx.cut){el.innerHTML='<p class="st">Elige primero la comuna.</p>';return}
  const D=await PerfilaTerr.uv(ctx.cut);if(!document.body.contains(el))return;if(!D||!D.u||!D.u.length){el.innerHTML='<p class="st">No hay unidades vecinales para esta comuna.</p>';return}
  const K=P.claves;if(K.uvN!==D.u.length){K.uvN=D.u.length;touch()}
@@ -762,7 +782,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t
 function prcPaso(P){if(!P.claves||!P.claves.tipo)return -1;if(PerfilaV.esVia(P)){const v=P.v,T=PerfilaV.tipo(v.tip)||{};return v.via==='f8'||T.kind==='anf'||T.kind==='estudio'?-1:2}return 5}
 function prcSlot(P,t){if(!window.PerfilaPRC||t!==prcPaso(P))return '';const K=P.claves;
  return `<div class="prc" style="margin-top:16px"><h3 style="margin:0 0 4px">Ubicación en el Plan Regulador Comunal</h3><p class="sub" style="margin:0 0 10px">Marca el terreno en el mapa: Perfila identifica la zona del PRC, sus usos permitidos y si hay áreas de riesgo, y lo redacta en el capítulo de antecedentes comunales.</p><div id="prc-map" data-cut=""><p class="st">Cargando la zonificación de la comuna…</p></div><div id="prc-res" style="margin-top:10px"></div><div class="grid" style="margin-top:8px">${qk('prcZona','Zona del PRC (solo si no aparece en el mapa)',{ph:'Ej.: ZH-2 Zona habitacional mixta'})}</div></div>`}
-async function prcMount(){const el=document.getElementById('prc-map');if(!el||el.dataset.mounted)return;el.dataset.mounted='1';const P=projs[cur];if(!P)return;
+async function prcMount(){const el=document.getElementById('prc-map');if(!el||el.dataset.mounted)return;el.dataset.mounted='1';const P=projs[cur];if(!P)return;el.dataset.com=String((P.claves||{}).comuna||'');
  await dcReady;const ctx=DCDATA&&G.contexto(P,DCDATA);const cut=ctx&&ctx.cut;if(!cut){el.innerHTML='<p class="st">Elige primero la comuna en el paso 1.</p>';return}
  const D=await PerfilaPRC.load(cut);if(!document.body.contains(el))return;const K=P.claves;
  const show=pt=>{const q=pt?PerfilaPRC.consultar(D,pt[0],pt[1]):null;const r=document.getElementById('prc-res');if(r)r.innerHTML=PerfilaPRC.resumenHTML(D,q,esc)+(pt?'':'<p class="st">Aún no marcas el terreno.</p>')};
