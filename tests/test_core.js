@@ -7,9 +7,10 @@ import path from 'path';
 import vm from 'vm';
 import assert from 'assert/strict';
 import { fileURLToPath } from 'url';
-import { calcularMatriz, calcularPresupuesto, factorSocial } from '../core/calc_engine.js';
+import { calcularMatriz, calcularPresupuesto, factorSocial, calcularCronograma } from '../core/calc_engine.js';
+import { proyectoDesdeWeb } from '../core/desde_web.js';
 import { runQAAudit } from '../core/qa_validator.js';
-import { prepararInforme, ensamblarInforme } from '../core/llm_writer.js';
+import { prepararInforme, ensamblarInforme, limpiarCapitulo } from '../core/llm_writer.js';
 import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
 import { cargarMasterParams } from '../core/chapter_runner.js';
 
@@ -128,6 +129,53 @@ ok('el informe ensamblado no repite el título del capítulo', () => {
   const prep = prepararInforme(base, MP);
   const md = ensamblarInforme(base, prep, prep.capitulos.map((c) => `# ${c.titulo}\n\n### Sección\nTexto.`));
   assert.equal((md.match(/^# 1\./gm) || []).length, 0);
+});
+
+// ---------- Paso 3: proyecto de la app → motor, cronograma y estados de pago ----------
+ok('la app web traduce un FRIL: partidas con GG e IVA prorrateados que cuadran con la app', () => {
+  const P = { meta: { nombre: 'Mejoramiento multicancha' }, claves: { comuna: 'Pirque' },
+    v: { via: 'fril', tip: 'fril-cancha', gg: 20, utm: 69751, partidas: [['Carpeta de hormigón', 'm2', 600, 45000], ['Cierre perimetral', 'ml', 100, 60000], ['Equipamiento deportivo', 'gl', 1, 4000000]], mantCosto: 900000, terreno: 'bnup' } };
+  const t = proyectoDesdeWeb(P);
+  assert.equal(t.ok, true);
+  const M = calcularMatriz(t.proyecto, MP);
+  assert.equal(M.monto_clp, V.calc(JSON.parse(JSON.stringify(P))).total);
+  assert.equal(t.proyecto.presupuesto[2].categoria, 'equipamiento');
+  assert.equal(M.om_anual_clp, 900000);
+});
+
+ok('la app web traduce un menor a 5.000 UTM con exclusiones y detalle por partida', () => {
+  const P = { meta: { nombre: 'Plaza' }, claves: { fondo: 'FNDR, Subtítulo 31.02 menor a 5.000 UTM', terreno: 'bnup' },
+    s31: { cat: 'Áreas verdes', sub: 'Plazas', excl: { seia: 'si' } },
+    g: { etapa: 'ejecucion', alts: [{ obra: 100000000, mant: 1500000 }], partidas: [['Pavimentos', 'obras_civiles', 60000000, 'no'], ['Juegos', 'obras_civiles', 40000000, 'no']] } };
+  const t = proyectoDesdeWeb(P);
+  assert.equal(t.proyecto.tipologia, 'areas_verdes');
+  assert.equal(t.proyecto.requiere_eia_dia, true);
+  const qa = runQAAudit(t.proyecto, MP);
+  assert.ok(qa.errores_criticos.some((e) => e.includes('QA-M5K-04')));
+  P.s31.excl = {}; P.g.partidas[1][2] = 39000000;
+  const qa2 = runQAAudit(proyectoDesdeWeb(P).proyecto, MP);
+  assert.ok(qa2.errores_criticos.some((e) => e.includes('QA-PRES-02')), 'el detalle que no cuadra con la alternativa bloquea');
+  assert.equal(proyectoDesdeWeb({ claves: {}, v: { via: 'f8' } }).ok, false);
+});
+
+ok('estados de pago cuadran al peso y las fechas salen del mes 1 de la carta Gantt', () => {
+  const C = calcularCronograma({ inicio: '2027-11', plazo_dias: 95, actividades: [['Licitación', 1, 3], ['Ejecución de obras', 4, 7]], avance_pct: [10, 30, 30, 30] }, 100000001);
+  assert.equal(C.meses_obra, 4);
+  assert.equal(C.estados_pago.reduce((a, e) => a + e.monto_clp, 0), 100000001);
+  assert.equal(C.estados_pago[0].periodo, 'feb-2028');
+  assert.equal(C.actividades[1].hasta, 'may-2028');
+  assert.equal(C.avisos.length, 0);
+  const D = calcularCronograma({ plazo_dias: 120, actividades: [['Ejecución de obras', 2, 13]], avance_pct: [50, 50] }, 1000);
+  assert.equal(D.avance_supuesto, true);
+  assert.equal(D.avisos.length, 2, D.avisos.join(' | '));
+  const F = calcularCronograma({ plazo_dias: 420 }, 1, 12);
+  assert.ok(F.avisos.some((a) => a.includes('máximo de 12 meses')));
+});
+
+ok('la redacción corrige "e" por "y" y cita un solo criterio OGUC', () => {
+  assert.equal(limpiarCapitulo('Se ordena e agrupa; agua e hielo; norma e índice.'), 'Se ordena y agrupa; agua y hielo; norma e índice.');
+  const prep = prepararInforme(base, MP);
+  assert.ok(prep.capitulos[0].prompt.includes('artículo 2.2.8'));
 });
 
 console.log(`\n${n} pruebas OK\n`);

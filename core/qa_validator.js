@@ -212,11 +212,20 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
     }
   }
 
+  // QA-CRONO: coherencia de la carta Gantt, el plazo en días y el avance mensual (no bloquea).
+  (matriz.cronograma?.avisos || []).forEach((a) => warnings.push(`[QA-CRONO] ${a}`));
+
   // QA-PRES-01: el monto declarado debe cuadrar al peso con el presupuesto por partida.
   const declarado = Number(projectData.monto_utm || 0);
   if (declarado && matriz.presupuesto.filas.length && Math.abs(declarado - matriz.monto_utm) > 0.005) {
     errors.push(
       `[QA-PRES-01 CUADRATURA] El monto declarado (${declarado.toLocaleString("es-CL")} UTM) no cuadra con la suma del presupuesto por partida ($${matriz.monto_clp.toLocaleString("es-CL")} = ${matriz.monto_utm.toLocaleString("es-CL")} UTM a $${matriz.utm.valor.toLocaleString("es-CL")}).`
+    );
+  }
+  const declaradoClp = Number(projectData.monto_total_declarado_clp || 0);
+  if (declaradoClp && matriz.presupuesto.filas.length && Math.abs(declaradoClp - matriz.monto_clp) > 1) {
+    errors.push(
+      `[QA-PRES-02 CUADRATURA] El detalle por partida suma $${matriz.monto_clp.toLocaleString("es-CL")}, pero la inversión de la alternativa es $${Math.round(declaradoClp).toLocaleString("es-CL")} (diferencia $${Math.round(matriz.monto_clp - declaradoClp).toLocaleString("es-CL")}). Iguala ambos montos.`
     );
   }
   if (matriz.pendientes.length) {

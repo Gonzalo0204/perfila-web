@@ -5,6 +5,9 @@
 // POST { accion: 'preparar', proyecto }            → { listo, errores, advertencias, matriz, capitulos:[{capitulo_id, titulo, prompt}] }
 // POST { accion: 'ensamblar', proyecto, textos[] } → { markdown, revision, guardado }  (guarda en Supabase si hay tablas)
 // POST { accion: 'parametros' }                    → parámetros normativos vigentes
+// En 'preparar' y 'ensamblar' se puede mandar `web` (el proyecto tal como lo guarda la app) en vez de `proyecto`:
+// core/desde_web.js lo traduce a los datos del motor.
+import { proyectoDesdeWeb } from '../core/desde_web.js';
 import { prepararInforme, ensamblarInforme } from '../core/llm_writer.js';
 import { cargarMasterParams } from '../core/chapter_runner.js';
 import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
@@ -70,7 +73,12 @@ export default async function handler(req, res) {
   try {
     const MP = await parametros(req);
     if (b.accion === 'parametros') { res.status(200).json(MP); return; }
-    const proyecto = b.proyecto;
+    let proyecto = b.proyecto;
+    if (b.web) {
+      const t = proyectoDesdeWeb(b.web);
+      if (!t.ok) { res.status(422).json({ error: t.error }); return; }
+      proyecto = t.proyecto;
+    }
     if (!proyecto || typeof proyecto !== 'object') { res.status(400).json({ error: 'Falta el proyecto' }); return; }
     const prep = prepararInforme(proyecto, MP);
     if (b.accion === 'ensamblar') {
@@ -80,14 +88,14 @@ export default async function handler(req, res) {
       const markdown = ensamblarInforme(proyecto, prep, textos);
       const revision = ejecutarEditorCoherencia(proyecto, prep.capitulos.map((c, i) => ({ ...c, texto: textos[i] })), prep.matriz);
       const guardado = await guardar(req, u, proyecto, prep, markdown, revision);
-      res.status(200).json({ markdown, revision, guardado });
+      res.status(200).json({ markdown, revision, guardado, matriz: prep.matriz, proyecto });
       return;
     }
     // 'preparar' (por defecto)
     res.status(200).json({
       listo: prep.listo, etapa_detenida: prep.etapa_detenida || null, errores: prep.errores || [],
       advertencias: prep.advertencias || [], ruta_metodologia: prep.ruta_metodologia || null, matriz: prep.matriz,
-      capitulos: prep.capitulos || [],
+      capitulos: prep.capitulos || [], proyecto,
     });
   } catch (e) {
     console.error('api/informe', e);
