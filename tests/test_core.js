@@ -1,0 +1,133 @@
+// tests/test_core.js — pruebas sin IA del motor Core (node tests/test_core.js)
+// 1) El VAC/CAE del Core es el mismo de la app web (app/gen3.js evalAlts) para el mismo presupuesto.
+// 2) La QA bloquea presupuestos que no cuadran, la regla del 50 % deportivo y la O&M vacía.
+// 3) El editor detecta montos que no salen del motor.
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import assert from 'assert/strict';
+import { fileURLToPath } from 'url';
+import { calcularMatriz, calcularPresupuesto, factorSocial } from '../core/calc_engine.js';
+import { runQAAudit } from '../core/qa_validator.js';
+import { prepararInforme, ensamblarInforme } from '../core/llm_writer.js';
+import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
+import { cargarMasterParams } from '../core/chapter_runner.js';
+
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const MP = cargarMasterParams();
+let n = 0;
+const ok = (nombre, fn) => { fn(); n++; console.log('  ✓', nombre); };
+
+// Carga los generadores de la web (código de navegador) en este proceso.
+const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map };
+ctx.globalThis = ctx; ctx.window = ctx;
+vm.createContext(ctx);
+for (const f of ['gen2.js', 'gen3.js']) vm.runInContext(fs.readFileSync(path.join(dir, '..', 'app', f), 'utf8'), ctx, { filename: f });
+const V = ctx.PerfilaV, G2 = ctx.PerfilaG2;
+
+console.log('\nMotor Core');
+
+ok('factores sociales iguales a los de la web (PCPS 2026)', () => {
+  assert.ok(Math.abs(factorSocial('obras_civiles', MP) - G2.FSOC.obra) < 1e-9);
+  assert.ok(Math.abs(factorSocial('equipamiento', MP) - G2.FSOC.eqm) < 1e-9);
+  assert.ok(Math.abs(factorSocial('equipos', MP) - G2.FSOC.eq) < 1e-9);
+});
+
+ok('VAC y CAE iguales a evalAlts de la web (obras + equipamiento, H 10, vida 30/15)', () => {
+  const inv = 298604031, rem = 0.14, mant = 10800000;
+  // Escenario de la web: una alternativa con ese presupuesto, mantención y 14 % de equipamiento.
+  const C = { T: { kind: 'obra' }, total: inv, cd: 100, eqp: 100 * rem };
+  const P = { v: { alt1: {}, alt2: { inv: 1, mant: 1, vida: 30 }, mantCosto: mant, via: 'fril', tip: '' } };
+  const W = V.evalAlts(P, C).alts[0];
+  const M = calcularMatriz({
+    linea_financiamiento: 'fril', anio_base: '2026', tasa_descuento: 0.055, horizonte_evaluacion_anios: 10,
+    presupuesto: [
+      { partida: 'Obras', categoria: 'Obras civiles', monto_clp: inv * (1 - rem) },
+      { partida: 'Equipamiento', categoria: 'Equipamiento', monto_clp: inv * rem }
+    ],
+    om: [{ componente: 'Mantención', monto_anual_clp: mant }]
+  }, MP);
+  assert.equal(W.vida, 30);
+  assert.ok(Math.abs(M.evaluacion.vac - W.vac) <= 2, `VAC core ${M.evaluacion.vac} web ${Math.round(W.vac)}`);
+  assert.ok(Math.abs(M.evaluacion.cae - W.cae) <= 1, `CAE core ${M.evaluacion.cae} web ${Math.round(W.cae)}`);
+  assert.ok(Math.abs(M.evaluacion.valor_residual - W.VR) <= 2);
+});
+
+ok('UTM de enero 2026 ($69.751) y tope FRIL $348.755.000', () => {
+  const M = calcularMatriz({ linea_financiamiento: 'fril', anio_base: '2026', monto_utm: 5000 }, MP);
+  assert.equal(M.utm.valor, 69751);
+  assert.equal(M.tope.clp, 348755000);
+  assert.equal(M.monto_clp, 348755000);
+});
+
+ok('presupuesto: totales, UTM y % deportivo salen del cálculo', () => {
+  const P = calcularPresupuesto([
+    { partida: 'Carpeta deportiva', categoria: 'Obras civiles', monto_clp: '62.000.000', deportivo: true },
+    { partida: 'Bancas', categoria: 'Equipamiento', monto_clp: 38000000 }
+  ], 69751);
+  assert.equal(P.total_clp, 100000000);
+  assert.equal(P.pct_deportivo, 62);
+  assert.equal(P.total_utm, 1433.67);
+});
+
+const base = {
+  project_id: 'T', nombre: 'Plaza de prueba', comuna: 'Puente Alto', tipologia: 'deporte', linea_financiamiento: 'fndr_menor_5000',
+  etapa: 'ejecucion', tipo_iniciativa: 'publica', anio_base: '2026', tasa_descuento: 0.055, horizonte_evaluacion_anios: 10,
+  vida_util_anios: 10, espacio_deportivo_en_plaza: true,
+  presupuesto: [
+    { codigo: 'D1', partida: 'Multicancha', categoria: 'Obras civiles', monto_clp: 120000000, deportivo: true },
+    { codigo: 'N1', partida: 'Paisajismo', categoria: 'Obras civiles', monto_clp: 80000000 }
+  ],
+  om: [{ componente: 'Aseo y riego', monto_anual_clp: 6000000 }]
+};
+
+ok('QA aprueba un caso que cuadra', () => {
+  const qa = runQAAudit(base, MP);
+  assert.deepEqual(qa.errores_criticos, []);
+});
+
+ok('QA-PRES-01: el monto declarado debe cuadrar con las partidas', () => {
+  const qa = runQAAudit({ ...base, monto_utm: 4281 }, MP);
+  assert.ok(qa.errores_criticos.some((e) => e.includes('QA-PRES-01')));
+});
+
+ok('QA-M5K-05: bloquea si lo deportivo es menos del 50 %', () => {
+  const qa = runQAAudit({ ...base, presupuesto: [{ ...base.presupuesto[0], monto_clp: 50000000 }, base.presupuesto[1]] }, MP);
+  assert.ok(qa.errores_criticos.some((e) => e.includes('QA-M5K-05')));
+});
+
+ok('QA-06: sin O&M (ni justificación) bloquea; ya no sirve poner 1', () => {
+  const qa = runQAAudit({ ...base, om: [] }, MP);
+  assert.ok(qa.errores_criticos.some((e) => e.includes('QA-06 OPEX')));
+});
+
+ok('QA-M5K-01: 5.000 UTM o más se rechaza con el monto calculado', () => {
+  const qa = runQAAudit({ ...base, presupuesto: [{ ...base.presupuesto[0], monto_clp: 348755000 }] }, MP);
+  assert.ok(qa.errores_criticos.some((e) => e.includes('QA-M5K-01')));
+});
+
+ok('los pedidos al modelo traen las tablas calculadas y prohíben inventar cifras', () => {
+  const prep = prepararInforme(base, MP);
+  assert.equal(prep.listo, true);
+  assert.equal(prep.capitulos.length, 4);
+  const p3 = prep.capitulos[2].prompt;
+  assert.ok(p3.includes('| D1 | Multicancha | Obras civiles | 120.000.000 |'));
+  assert.ok(p3.includes('NO inventes partidas'));
+  assert.ok(p3.includes(`CAE: $${prep.matriz.evaluacion.cae.toLocaleString('es-CL')}`));
+});
+
+ok('el editor marca montos inventados y acepta los del motor', () => {
+  const prep = prepararInforme(base, MP);
+  const bien = ejecutarEditorCoherencia(base, [{ texto: 'El costo total es $200.000.000 y la multicancha $120.000.000.' }], prep.matriz);
+  assert.equal(bien.aprobado, true, bien.hallazgos.join(' '));
+  const mal = ejecutarEditorCoherencia(base, [{ texto: 'El costo total es $200.000.000; graderías $18.000.000.' }], prep.matriz);
+  assert.ok(mal.hallazgos.some((h) => h.includes('$18.000.000')));
+});
+
+ok('el informe ensamblado no repite el título del capítulo', () => {
+  const prep = prepararInforme(base, MP);
+  const md = ensamblarInforme(base, prep, prep.capitulos.map((c) => `# ${c.titulo}\n\n### Sección\nTexto.`));
+  assert.equal((md.match(/^# 1\./gm) || []).length, 0);
+});
+
+console.log(`\n${n} pruebas OK\n`);

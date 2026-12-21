@@ -9,6 +9,10 @@
   "functions": {
     "api/osm.js": {
       "maxDuration": 60
+    },
+    "api/informe.js": {
+      "maxDuration": 30,
+      "includeFiles": "{core,methodologies}/**"
     }
   }
 }

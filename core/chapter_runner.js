@@ -1,11 +1,13 @@
-// Core/chapter_runner.js
+// core/chapter_runner.js
+// Compuerta QA + matriz numérica + plan de redacción por capítulo (sin IA).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { runQAAudit } from './qa_validator.js';
+import { calcularMatriz, CATEGORIAS } from './calc_engine.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const RAIZ = path.join(__dirname, '..');
 
 // Mapa central de ruteo por línea de financiamiento
 const RUTAS_POR_LINEA = {
@@ -15,59 +17,98 @@ const RUTAS_POR_LINEA = {
   fndr_menor_5000: ['sni_menor_5000', 'menor_5000.json']
 };
 
-function resolverRutaMetodologia(projectData) {
-  const linea = String(projectData.linea_financiamiento || '').toLowerCase();
-
-  if (RUTAS_POR_LINEA[linea]) {
-    const [carpeta, archivo] = RUTAS_POR_LINEA[linea];
-    return path.join(__dirname, '..', 'methodologies', carpeta, archivo);
-  }
-
-  // Fallback: FNDR Tradicional sectorial (ej: salud_sni/salud_cesfam.json)
-  const sector = String(projectData.sector || '').toLowerCase();
-  const tipologia = String(projectData.tipologia || '').toLowerCase();
-  return path.join(
-    __dirname,
-    '..',
-    'methodologies',
-    `${sector}_sni`,
-    `${sector}_${tipologia}.json`
-  );
+export function cargarMasterParams() {
+  return JSON.parse(fs.readFileSync(path.join(__dirname, 'sni_master_params.json'), 'utf8'));
 }
 
-export function prepararPlanRedaccion(projectData) {
-  // 1. Cargar parámetros oficiales SNI
-  const paramsPath = path.join(__dirname, 'sni_master_params.json');
-  const masterParams = JSON.parse(fs.readFileSync(paramsPath, 'utf8'));
+function resolverRutaMetodologia(projectData) {
+  const linea = String(projectData.linea_financiamiento || '').toLowerCase();
+  if (RUTAS_POR_LINEA[linea]) {
+    const [carpeta, archivo] = RUTAS_POR_LINEA[linea];
+    return path.join(RAIZ, 'methodologies', carpeta, archivo);
+  }
+  // Fallback: FNDR tradicional sectorial (ej: salud_sni/salud_cesfam.json)
+  const sector = String(projectData.sector || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  const tipologia = String(projectData.tipologia || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  return path.join(RAIZ, 'methodologies', `${sector}_sni`, `${sector}_${tipologia}.json`);
+}
+
+// ---------- Tablas Markdown con las cifras del motor ----------
+const $ = (n) => '$' + Math.round(n).toLocaleString('es-CL');
+const u = (n) => n.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pc = (n) => n.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
+
+export function tablasMatriz(M, projectData) {
+  const out = [];
+  const P = M.presupuesto;
+  out.push(`UTM de valorización: ${$(M.utm.valor)} (${M.utm.fecha}; ${M.utm.fuente}).`);
+  out.push(`Monto total de la iniciativa: ${M.monto_clp ? `${$(M.monto_clp)} = ${u(M.monto_utm)} UTM` : '[completar: presupuesto]'}.`);
+  if (P.filas.length) {
+    out.push('\nTABLA PRESUPUESTO POR PARTIDA (cópiala tal cual):');
+    out.push('| Cód. | Partida | Categoría BIP | Monto ($) | UTM | % del total |' + (P.deportivo_clp ? ' Deportiva |' : ''));
+    out.push('|---|---|---|---:|---:|---:|' + (P.deportivo_clp ? '---|' : ''));
+    P.filas.forEach((f) => out.push(`| ${f.codigo} | ${f.partida} | ${CATEGORIAS[f.categoria]} | ${$(f.monto_clp).slice(1)} | ${u(f.utm)} | ${pc(f.pct)} |` + (P.deportivo_clp ? ` ${f.deportivo ? 'Sí' : 'No'} |` : '')));
+    out.push(`| | **Total** | | **${$(P.total_clp).slice(1)}** | **${u(P.total_utm)}** | **100 %** |` + (P.deportivo_clp ? ' |' : ''));
+    out.push('\nTABLA RESUMEN POR CATEGORÍA BIP:');
+    out.push('| Categoría | Monto ($) | UTM | % |\n|---|---:|---:|---:|');
+    P.por_categoria.forEach((c) => out.push(`| ${c.nombre} | ${$(c.monto_clp).slice(1)} | ${u(c.utm)} | ${pc(c.pct)} |`));
+    if (P.deportivo_clp) out.push(`\nComponente deportivo: ${$(P.deportivo_clp)} = ${pc(P.pct_deportivo)} del presupuesto (mínimo exigido en espacios deportivos en plazas: 50 % = ${$(M.umbral_deportivo_clp)}).`);
+  }
+  if (M.tope && M.monto_clp) {
+    out.push(`\nVerificación de tope: ${u(M.monto_utm)} UTM frente a ${M.tope.utm.toLocaleString('es-CL')} UTM (${$(M.tope.clp)}). Holgura: ${$(M.tope.holgura_clp)} = ${u(M.tope.holgura_utm)} UTM.`);
+  }
+  if (M.om.filas.length) {
+    out.push('\nTABLA COSTOS ANUALES DE OPERACIÓN Y MANTENCIÓN (cópiala tal cual):');
+    out.push('| Componente | Costo anual ($) | % |\n|---|---:|---:|');
+    M.om.filas.forEach((c) => out.push(`| ${c.componente} | ${$(c.monto_anual_clp).slice(1)} | ${pc(c.pct)} |`));
+    out.push(`| **Total anual** | **${$(M.om.total_anual_clp).slice(1)}** | **100 %** |`);
+  } else if (M.om_anual_clp) {
+    out.push(`\nCosto anual de operación y mantención: ${$(M.om_anual_clp)} (sin desglose por componente).`);
+  }
+  const E = M.evaluacion;
+  if (E) {
+    out.push(`\nEVALUACIÓN COSTO-EFICIENCIA A PRECIOS SOCIALES (TSD ${pc(E.tsd * 100)}, horizonte ${E.horizonte} años):`);
+    out.push('| Categoría | Monto mercado ($) | Factor social | Monto social ($) | Vida útil (años) | Valor residual ($) |\n|---|---:|---:|---:|---:|---:|');
+    E.por_categoria.forEach((c) => out.push(`| ${c.nombre} | ${$(c.monto_clp).slice(1)} | ${c.factor_social.toLocaleString('es-CL')} | ${$(c.monto_social).slice(1)} | ${c.vida_util || '-'} | ${$(c.valor_residual).slice(1)} |`));
+    out.push(`\nInversión a precios sociales: ${$(E.inversion_social)}. O&M anual a precios sociales (sin IVA): ${$(E.om_anual_social)}. Valor residual total (método MDSF): ${$(E.valor_residual)}.`);
+    out.push(`VAC: ${$(E.vac)}. CAE: ${$(E.cae)} por año.` + (E.cae_por_ue ? ` CAE por unidad equivalente (${E.ue_anuales.toLocaleString('es-CL')} UE/año): ${$(E.cae_por_ue)}.` : ''));
+    if (M.evaluacion_sin_desglose) out.push('(Sin presupuesto por partida: toda la inversión se trató como obras civiles. Indícalo como supuesto.)');
+  }
+  if (M.pendientes.length) out.push(`\nDATOS QUE FALTAN (déjalos como [completar: ...], NO los inventes): ${M.pendientes.join('; ')}.`);
+  return out.join('\n');
+}
+
+const CAMPOS_DESCRIPTIVOS = [
+  ['comuna', 'Comuna'], ['sector', 'Sector / villa'], ['region', 'Región'], ['tipologia', 'Tipología'],
+  ['proceso', 'Proceso'], ['etapa', 'Etapa'], ['direccion', 'Dirección'], ['rol', 'Rol de avalúo / BNUP'],
+  ['coordenadas', 'Coordenadas'], ['superficie_m2', 'Superficie (m²)'], ['poblacion_objetivo', 'Población objetivo'],
+  ['beneficiarios_directos', 'Beneficiarios directos'], ['unidad_tecnica', 'Unidad técnica'], ['texto_resumen', 'Descripción']
+];
+
+export function prepararPlanRedaccion(projectData, masterParams = cargarMasterParams()) {
+  // 1. Matriz numérica (compuerta: se cierra antes de redactar)
+  const matriz = calcularMatriz(projectData, masterParams);
 
   // 2. FRENO QA obligatorio antes de redactar
-  const qa = runQAAudit(projectData, masterParams);
+  const qa = runQAAudit(projectData, masterParams, matriz);
   if (!qa.aprobado) {
-    return {
-      listo: false,
-      etapa_detenida: 'QA_GATE',
-      errores: qa.errores_criticos
-    };
+    return { listo: false, etapa_detenida: 'QA_GATE', errores: qa.errores_criticos, advertencias: qa.advertencias, matriz };
   }
 
-  // 3. Resolver y cargar esqueleto metodológico aislado
+  // 3. Esqueleto metodológico aislado
   const methPath = resolverRutaMetodologia(projectData);
-
   if (!fs.existsSync(methPath)) {
-    return {
-      listo: false,
-      etapa_detenida: 'METODOLOGIA_NO_ENCONTRADA',
-      errores: [`No existe metodología en: ${methPath}`]
-    };
+    return { listo: false, etapa_detenida: 'METODOLOGIA_NO_ENCONTRADA', errores: [`No existe metodología para la línea "${projectData.linea_financiamiento || ''}" (${path.relative(RAIZ, methPath)})`], matriz };
   }
-
   const metodologia = JSON.parse(fs.readFileSync(methPath, 'utf8'));
-  const etiquetaRuta =
-    metodologia.linea_financiamiento ||
-    `${metodologia.sector}/${metodologia.tipologia}`;
+  const etiquetaRuta = metodologia.linea_financiamiento || `${metodologia.sector}/${metodologia.tipologia}`;
 
-  // 4. Armar plan de prompts: 1 capítulo a la vez
-  const promptsPorCapitulo = metodologia.capitulos.map((cap) => ({
+  const datos = CAMPOS_DESCRIPTIVOS.filter(([k]) => projectData[k] != null && String(projectData[k]).trim() !== '')
+    .map(([k, n]) => `- ${n}: ${projectData[k]}`);
+  const tablas = tablasMatriz(matriz, projectData);
+
+  // 4. Plan de prompts: 1 capítulo por llamada (se pueden pedir en paralelo)
+  const plan = metodologia.capitulos.map((cap) => ({
     capitulo_id: cap.id,
     titulo: cap.titulo,
     subtemas_obligatorios: cap.subtemas_obligatorios,
@@ -75,20 +116,30 @@ export function prepararPlanRedaccion(projectData) {
       `Actúa como formulador senior del Sistema Nacional de Inversiones (SNI) de Chile.`,
       `Redacta EXCLUSIVAMENTE el capítulo "${cap.titulo}" para el proyecto "${projectData.nombre}".`,
       `Regla estricta: NO mezcles metodologías ni agregues capítulos que no correspondan a "${etiquetaRuta}".`,
+      `No escribas el título del capítulo: empieza directo con la primera sección (### ${cap.titulo.split('.')[0]}.1 ...).`,
       `Subtemas obligatorios a desarrollar con alta profundidad técnica y prosa argumentativa:`,
       ...cap.subtemas_obligatorios.map((s) => `- ${s}`),
-      `Datos validados por QA para usar en este capítulo:`,
-      `- Año base: ${projectData.anio_base}`,
-      `- TSD oficial aplicada: ${projectData.tasa_descuento}`,
-      `- Monto estimado (UTM): ${projectData.monto_utm}`,
-      `- Horizonte / Vida útil: ${projectData.horizonte_evaluacion_anios} / ${projectData.vida_util_anios} años`
+      ``,
+      `Datos del proyecto:`,
+      `- Año base: ${projectData.anio_base} | TSD oficial: ${matriz.tsd} | Horizonte: ${matriz.horizonte} años`,
+      ...datos,
+      ``,
+      `=== MATRIZ NUMÉRICA CALCULADA POR EL MOTOR (única fuente de cifras) ===`,
+      tablas,
+      `=====================================================================`,
+      `REGLAS DE CIFRAS (obligatorias):`,
+      `1. Todo monto, UTM, porcentaje, VAC, CAE, valor residual o factor que escribas debe salir textualmente de la matriz o de los datos del proyecto. Cuando el capítulo trate el presupuesto, la O&M o la evaluación, copia las tablas tal cual.`,
+      `2. NO inventes partidas, montos, cantidades, costos de O&M, poblaciones ni superficies. NO hagas cálculos propios (ni factores de anualidad, ni sumas, ni porcentajes nuevos).`,
+      `3. Si falta un dato, escribe [completar: qué dato y de qué fuente] y sigue.`
     ].join('\n')
   }));
 
   return {
     listo: true,
     ruta_metodologia: etiquetaRuta,
-    total_capitulos: promptsPorCapitulo.length,
-    plan: promptsPorCapitulo
+    total_capitulos: plan.length,
+    plan,
+    matriz,
+    advertencias: qa.advertencias
   };
 }

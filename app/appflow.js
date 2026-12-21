@@ -186,13 +186,10 @@ function autoTerr(P){if(!window.PerfilaTerr||!P||!P.claves)return false;const K=
    if(K.pladeco){K.pladecoImg=L.img||'';K.pladecoDoc=L.dt||''}}}
  if(autoBenef(P))ch=true;
  if(ch&&typeof touch==='function')touch();return ch}
-// UTM del día: se consulta sola (mindicador.cl, que publica el valor del SII) y queda editable, porque algunos instructivos fijan la UTM de un mes dado.
-let UTMQ=null;
-function utmAuto(P){if(!PerfilaV.esVia(P))return;const v=P.v,ed=P.edit||{},hoy=new Date().toISOString().slice(0,10);if(ed['v.utm']||v.utmFecha===hoy||UTMQ)return;
- const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);
- UTMQ=fetch('https://mindicador.cl/api/utm',{signal:ac.signal}).then(r=>r.json()).then(d=>{const s=d&&d.serie&&d.serie[0];if(!s||!(s.valor>0))throw new Error('sin dato');const Q=projs[cur];if(!Q||!Q.v||(Q.edit||{})['v.utm'])return;Q.v.utm=Math.round(s.valor);Q.v.utmFecha=hoy;Q.v.utmMes=String(s.fecha||'').slice(0,7);Q.v.utmFuente='SII, vía mindicador.cl';Q.v.utmErr='';touch();const sc=$('sec');if(sc&&tab===3)pintaSec(sc)})
- .catch(()=>{const Q=projs[cur];if(Q&&Q.v){Q.v.utmErr='No se pudo consultar la UTM en línea; revisa el valor del mes en sii.cl.';const el=document.querySelector('[data-utmnota]');if(el)el.textContent=Q.v.utmErr}}).finally(()=>{clearTimeout(to);setTimeout(()=>UTMQ=null,60000)})}
-const utmNota=v=>{const ed=(projs[cur]&&projs[cur].edit||{})['v.utm'];return ed?'Valor ingresado por ti':v.utmFecha?`UTM de ${v.utmMes||''} consultada el ${v.utmFecha.split('-').reverse().join('-')} (${v.utmFuente})`:(v.utmErr||'Se consulta sola al abrir este paso')};
+// UTM: la del 1 de enero del año presupuestario (instructivos FRIL Res. Ex. 694/2026 y menor a 5.000 UTM Res. Ex. 453/2026), la pone
+// PerfilaV.utmVig. Queda editable por si otro instructivo regional fija otra. Ya no se consulta la UTM del día.
+function utmAuto(P){if(PerfilaV.esVia(P)&&PerfilaV.utmVig)PerfilaV.utmVig(P)}
+const utmNota=v=>{const ed=(projs[cur]&&projs[cur].edit||{})['v.utm'];return ed?'Valor ingresado por ti':v.utmMes?`UTM al 1 de enero de ${String(v.utmMes).slice(0,4)} (SII), la que fijan los instructivos FRIL y menor a 5.000 UTM`:(v.utmErr||'Se completa sola al abrir este paso')};
 function kqBody(P,t){const K=P.claves;if(!K)return '';if(t===3&&K.tipo&&PerfilaV.esVia(P))utmAuto(P);if(t===1&&K.tipo)autoTerr(P);
  if(t===0){s31Fix(P);return fondoSel(K)+tipoSel(P)+kqLoc(P)+kqS31(P)}
  if(!K.tipo)return '';

@@ -2,8 +2,8 @@
   "metadata": {
     "pais": "Chile",
     "organismo": "MIDESO - Sistema Nacional de Inversiones (SNI)",
-    "ultima_actualizacion": "2026-12-20",
-    "nota": "Actualizar anualmente según oficio oficial de Precios Sociales del SNI e Instructivos GORE vigentes."
+    "ultima_actualizacion": "2026-12-21",
+    "nota": "Actualizar anualmente según oficio oficial de Precios Sociales del SNI e Instructivos GORE vigentes. Los factores de mano de obra y la estructura de costos son los de la planilla PCPS del MDSF 2026, los mismos que usa la app web (gen2.js)."
   },
   "impuestos": {
     "iva": 0.19
@@ -15,12 +15,49 @@
     "regla": "El proyecto debe usar obligatoriamente la TSD del año base de formulación."
   },
   "razones_precio_cuenta": {
-    "mano_obra_calificada": 0.98,
-    "mano_obra_semicalificada": 0.68,
-    "mano_obra_no_calificada": 0.62,
-    "materiales_transables": 1.01,
-    "materiales_no_transables": 1.00,
-    "divisa": 1.01
+    "fuente": "Planilla PCPS MDSF v.28-04-2026 (igual que app/gen2.js)",
+    "factor_tipo_cambio": 1,
+    "tasa_arancelaria": 0.0071,
+    "mano_obra_calificada": 0.97,
+    "mano_obra_semicalificada": 0.95,
+    "mano_obra_no_calificada": 0.91,
+    "estructura_costos": {
+      "obras_civiles": {
+        "materiales": 0.65,
+        "nacional": 0.6,
+        "transable": 0.7,
+        "mezcla_mo": [
+          0.25,
+          0.25,
+          0.5
+        ]
+      },
+      "equipamiento": {
+        "materiales": 0.85,
+        "nacional": 0.8,
+        "transable": 0.9,
+        "mezcla_mo": [
+          0.1,
+          0.1,
+          0.8
+        ]
+      },
+      "equipos": {
+        "materiales": 0.9,
+        "nacional": 0.05,
+        "transable": 0.95,
+        "mezcla_mo": [
+          0.1,
+          0.1,
+          0.8
+        ]
+      }
+    },
+    "mezcla_mo_orden": [
+      "no_calificada",
+      "semicalificada",
+      "calificada"
+    ]
   },
   "umbrales_utm": {
     "simplificado_max": 5000
@@ -66,6 +103,9 @@
   },
   "fndr_menor_5000_2026": {
     "resolucion": "Resolución Exenta N° 453 (31-03-2026) - Gobierno Regional Metropolitano de Santiago (Subtítulo 31 < 5.000 UTM)",
+    "region_nombre": "El Gobierno de Santiago (Región Metropolitana)",
+    "financia_diseno": false,
+    "horizonte_evaluacion_anios": 10,
     "marco_normativo": "Ord. N° 2/2024 y Ord. N° 40/2024 (Hacienda/MDSF), Circular N° 05/2026 GORE RM",
     "utm_base_fecha": "2026-01-01",
     "utm_base_valor_clp": 69751,
@@ -82,10 +122,38 @@
       "Reposición"
     ],
     "tipologias_permitidas": {
-      "calzadas": ["Ciclovías", "Demarcación vial", "Luminarias viales", "Señaléticas", "Elementos de seguridad vial", "Semaforización", "Bandejones", "Otros"],
-      "veredas": ["Aceras", "Platabanda", "Luminarias peatonales", "Paraderos", "Otros"],
-      "deporte": ["Canchas", "Multicanchas", "Luminarias", "Polideportivos", "Espacios deportivos en plazas (>=50% presupuesto deportivo)", "Otros"],
-      "areas_verdes": ["Plazas", "Platabanda", "Bandejones", "Espacios públicos", "Otros (exige Guía SbN)"]
+      "calzadas": [
+        "Ciclovías",
+        "Demarcación vial",
+        "Luminarias viales",
+        "Señaléticas",
+        "Elementos de seguridad vial",
+        "Semaforización",
+        "Bandejones",
+        "Otros"
+      ],
+      "veredas": [
+        "Aceras",
+        "Platabanda",
+        "Luminarias peatonales",
+        "Paraderos",
+        "Otros"
+      ],
+      "deporte": [
+        "Canchas",
+        "Multicanchas",
+        "Luminarias",
+        "Polideportivos",
+        "Espacios deportivos en plazas (>=50% presupuesto deportivo)",
+        "Otros"
+      ],
+      "areas_verdes": [
+        "Plazas",
+        "Platabanda",
+        "Bandejones",
+        "Espacios públicos",
+        "Otros (exige Guía SbN)"
+      ]
     },
     "prohibiciones": [
       "No financia etapa de Diseño",
@@ -115,5 +183,18 @@
       "Planos de accesibilidad universal (si aplica)",
       "Oficio ingreso Vialidad MOP + compromiso alcalde no ejecución (si aplica) / Certificado vía no concesionada"
     ]
+  },
+  "vida_util_anios": {
+    "obras_civiles": 30,
+    "equipamiento": 15,
+    "equipos": 10,
+    "nota": "Igual que app/gen2.js (VIDA). Asesorías, consultorías y gastos administrativos no tienen valor residual."
+  },
+  "utm_referencia": {
+    "2026": {
+      "valor_clp": 69751,
+      "fecha": "2026-01-01",
+      "fuente": "UTM al 1 de enero del año presupuestario: Res. Ex. N° 694/2026 (FRIL: \"valorizado al 1 de enero del año presupuestario vigente\") y Res. Ex. N° 453/2026 (menor a 5.000 UTM, considerando 8°)"
+    }
   }
 }

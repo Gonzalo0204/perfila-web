@@ -1,9 +1,13 @@
 // core/qa_validator.js
 // Validador determinístico Anti-RS / Anti-OT / Anti-FI para Perfila (SNI Chile)
+import { calcularMatriz } from './calc_engine.js';
 
-export function runQAAudit(projectData, masterParams) {
+// matriz: resultado de calcularMatriz (se calcula aquí si no viene). Los topes y la O&M se revisan con las
+// cifras del motor de cálculo (presupuesto por partida), no con lo que diga el texto.
+export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(projectData, masterParams)) {
   const errors = [];
   const warnings = [];
+  const montoUtmCalc = matriz.monto_utm;
 
   const anioBase = String(projectData.anio_base || "2026");
   const esPublico = (projectData.tipo_iniciativa || "publica").toLowerCase() === "publica";
@@ -59,13 +63,13 @@ export function runQAAudit(projectData, masterParams) {
 
   // QA-06: Matriz RPC y Costos de Operación > 0
   if (esPublico) {
-    const montoUtm = Number(projectData.monto_utm || 0);
-    if (!projectData.tiene_tabla_rpc && montoUtm >= 5000) {
+    const montoUtm = montoUtmCalc;
+    if (!projectData.tiene_tabla_rpc && !matriz.presupuesto.filas.length && montoUtm >= 5000) {
       errors.push(
         `[QA-06 RPC] Falta matriz de conversión a precios sociales (Sin IVA + RPC) para proyecto >= 5.000 UTM.`
       );
     }
-    const opex = Number(projectData.costo_operacion_anual || 0);
+    const opex = Number(matriz.om_anual_clp || 0);
     if (opex <= 0 && !projectData.justificacion_opex_cero) {
       errors.push(
         `[QA-06 OPEX] Costo de operación anual es 0 o vacío sin justificación técnica.`
@@ -101,8 +105,8 @@ export function runQAAudit(projectData, masterParams) {
     const utmValor = Number(frilCfg.utm_base_valor_clp || 69751);
     const topeClp = Number(frilCfg.tope_clp || topeUtm * utmValor);
 
-    const montoUtm = Number(projectData.monto_utm || 0);
-    const montoClp = montoUtm * utmValor;
+    const montoUtm = montoUtmCalc;
+    const montoClp = matriz.monto_clp;
 
     if (montoUtm > topeUtm) {
       errors.push(
@@ -158,8 +162,8 @@ export function runQAAudit(projectData, masterParams) {
     const utmValor = Number(m5kCfg.utm_base_valor_clp || 69751);
     const topeClp = Number(m5kCfg.tope_clp_exclusivo || topeUtm * utmValor);
 
-    const montoUtm = Number(projectData.monto_utm || 0);
-    const montoClp = montoUtm * utmValor;
+    const montoUtm = montoUtmCalc;
+    const montoClp = matriz.monto_clp;
 
     if (montoUtm >= topeUtm) {
       errors.push(
@@ -172,15 +176,51 @@ export function runQAAudit(projectData, masterParams) {
       );
     }
     if (String(projectData.etapa || "").toLowerCase() === "diseno") {
-      errors.push(
-        `[QA-M5K-03 ETAPA] El Gobierno de Santiago no financia la etapa de Diseño en esta modalidad (Punto 5.4 e).`
-      );
+      if (m5kCfg.financia_diseno === false) {
+        errors.push(
+          `[QA-M5K-03 ETAPA] ${m5kCfg.region_nombre || "Este Gobierno Regional"} no financia la etapa de Diseño en esta modalidad (Punto 5.4 e).`
+        );
+      } else if (!projectData.preinversion_aprobada) {
+        errors.push(
+          `[QA-M5K-03 ETAPA] Un diseño menor a 5.000 UTM solo es exento si tiene preinversión aprobada en el SNI o un estudio básico de los últimos 5 años (Ord. N° 40/2024).`
+        );
+      }
     }
     if (projectData.requiere_eia_dia || projectData.requiere_cmn || projectData.requiere_seim) {
       errors.push(
         `[QA-M5K-04 EXCLUSIÓN] Los proyectos que requieren EIA/DIA, aprobación CMN o SEIM están excluidos de esta modalidad (Punto 5.4 d).`
       );
     }
+    if (projectData.es_empresa_publica || projectData.subsidio_redes_electricas_gas || projectData.requiere_gestion_terreno) {
+      errors.push(
+        `[QA-M5K-06 EXCLUSIÓN] Quedan fuera de esta modalidad los proyectos de empresas públicas, los subsidios a redes eléctricas o de gas y los que requieren gestiones previas de terreno (fusiones, alzamiento de gravámenes, art. 55 LGUC).`
+      );
+    }
+    // Regla del 50 % deportivo (espacios deportivos en plazas), con el presupuesto por partida.
+    const esDeporte = String(projectData.tipologia || "").toLowerCase() === "deporte";
+    if (esDeporte && projectData.espacio_deportivo_en_plaza) {
+      const P = matriz.presupuesto;
+      if (!P.filas.length) {
+        warnings.push(`[QA-M5K-05 50% DEPORTIVO] Falta el presupuesto por partida para verificar que al menos el 50% tenga enfoque deportivo.`);
+      } else if (!P.deportivo_clp) {
+        warnings.push(`[QA-M5K-05 50% DEPORTIVO] Marca qué partidas son deportivas para verificar la regla del 50%.`);
+      } else if (P.pct_deportivo < 50) {
+        errors.push(
+          `[QA-M5K-05 50% DEPORTIVO] Solo el ${P.pct_deportivo.toLocaleString("es-CL")}% del presupuesto ($${P.deportivo_clp.toLocaleString("es-CL")}) tiene enfoque deportivo; el instructivo exige al menos el 50% en espacios deportivos en plazas.`
+        );
+      }
+    }
+  }
+
+  // QA-PRES-01: el monto declarado debe cuadrar al peso con el presupuesto por partida.
+  const declarado = Number(projectData.monto_utm || 0);
+  if (declarado && matriz.presupuesto.filas.length && Math.abs(declarado - matriz.monto_utm) > 0.005) {
+    errors.push(
+      `[QA-PRES-01 CUADRATURA] El monto declarado (${declarado.toLocaleString("es-CL")} UTM) no cuadra con la suma del presupuesto por partida ($${matriz.monto_clp.toLocaleString("es-CL")} = ${matriz.monto_utm.toLocaleString("es-CL")} UTM a $${matriz.utm.valor.toLocaleString("es-CL")}).`
+    );
+  }
+  if (matriz.pendientes.length) {
+    warnings.push(`[QA-DATOS] Faltan datos para cerrar la matriz numérica: ${matriz.pendientes.join("; ")}. El informe los dejará como [completar], sin inventar cifras.`);
   }
 
   return {

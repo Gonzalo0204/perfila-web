@@ -1,25 +1,22 @@
-// Core/llm_writer.js
+// core/llm_writer.js
+// Arma el contexto normativo y los pedidos por capítulo. Las cifras vienen de calc_engine (vía chapter_runner);
+// el modelo solo redacta. En la web los capítulos se piden en paralelo a /api/claude (ver api/informe.js);
+// generarInformeCompleto es la versión de línea de comandos (tests/test_menor_5000.js).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { prepararPlanRedaccion } from './chapter_runner.js';
+import { prepararPlanRedaccion, cargarMasterParams } from './chapter_runner.js';
 import { ejecutarEditorCoherencia } from './agents/editor_agent.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-function cargarMasterParams() {
-  const ruta = path.join(__dirname, 'sni_master_params.json');
-  return JSON.parse(fs.readFileSync(ruta, 'utf8'));
-}
-
-function construirContextoFril(projectData, masterParams) {
+function construirContextoFril(projectData, masterParams, matriz) {
   const fril = masterParams?.fril_2026;
   if (!fril) return '';
 
-  const montoUtm = Number(projectData.monto_utm || 0);
+  const montoUtm = Number(matriz.monto_utm || 0);
   const utmClp = Number(fril.utm_base_valor_clp || 69751);
-  const montoClp = montoUtm * utmClp;
+  const montoClp = Number(matriz.monto_clp || 0);
 
   const prohibiciones = (fril.prohibiciones || []).map((p) => `  - ${p}`).join('\n');
   const checklist = (fril.checklist_bip || []).map((c) => `  - [ ] ${c}`).join('\n');
@@ -31,7 +28,7 @@ function construirContextoFril(projectData, masterParams) {
 - Lineamiento 2026: ${fril.lineamiento_2026}
 - Valor UTM oficial (${fril.utm_base_fecha}): $${utmClp.toLocaleString('es-CL')} (NO uses valores referenciales ni de otros meses)
 - Tope máximo FRIL: ${fril.tope_utm.toLocaleString('es-CL')} UTM ($${Number(fril.tope_clp).toLocaleString('es-CL')})
-- Monto del proyecto: ${montoUtm.toLocaleString('es-CL')} UTM = $${montoClp.toLocaleString('es-CL')} (calculado a UTM enero 2026)
+- Monto del proyecto: ${montoUtm.toLocaleString('es-CL')} UTM = $${montoClp.toLocaleString('es-CL')} (calculado por el motor con la UTM de enero 2026)
 - Plazos clave: Postulación hasta ${fril.plazo_postulacion} | Admisibilidad máxima ${fril.plazo_admisibilidad} | Ejecución hasta ${fril.plazo_ejecucion_meses} meses
 - Prohibiciones del instructivo:
 ${prohibiciones}
@@ -41,20 +38,20 @@ ${checklist}
 `;
 }
 
-function construirContextoMenor5000(projectData, masterParams) {
+function construirContextoMenor5000(projectData, masterParams, matriz) {
   const m5k = masterParams?.fndr_menor_5000_2026;
   if (!m5k) return '';
 
-  const montoUtm = Number(projectData.monto_utm || 0);
+  const montoUtm = Number(matriz.monto_utm || 0);
   const utmClp = Number(m5k.utm_base_valor_clp || 69751);
-  const montoClp = montoUtm * utmClp;
+  const montoClp = Number(matriz.monto_clp || 0);
   const tipologia = String(projectData.tipologia || '').toLowerCase();
 
   // Reglas y porcentajes obligatorios por tipología (Págs. 12-13 y 16 del Instructivo Res. Ex. N° 453/2026)
   const reglasPorTipologia = {
     deporte: `
   - TIPOLOGÍA "DEPORTE" (Canchas, Multicanchas, Luminarias, Polideportivos, Espacios deportivos en plazas):
-    * REGLA DE PORCENTAJE: Si es un espacio deportivo en plaza, AL MENOS EL 50% del presupuesto total (>= ${Math.ceil(montoUtm * 0.5).toLocaleString('es-CL')} UTM / $${Math.ceil(montoClp * 0.5).toLocaleString('es-CL')}) DEBE tener enfoque estrictamente deportivo (carpeta/superficie deportiva, arcos, cierres perimetrales deportivos, iluminación de cancha, graderías, máquinas de ejercicio, etc.).
+    * REGLA DE PORCENTAJE: Si es un espacio deportivo en plaza, AL MENOS EL 50% del presupuesto total (>= ${(montoUtm * 0.5).toLocaleString('es-CL', { maximumFractionDigits: 2 })} UTM / $${Math.ceil(montoClp * 0.5).toLocaleString('es-CL')}) DEBE tener enfoque estrictamente deportivo (carpeta/superficie deportiva, arcos, cierres perimetrales deportivos, iluminación de cancha, graderías, máquinas de ejercicio, etc.).
     * NO requiere aprobación del IND (Nota pág. 16).
     * Si incorpora áreas verdes o paisajismo, exigir Certificado de Aprobación Guía SbN.`,
     areas_verdes: `
@@ -91,7 +88,7 @@ function construirContextoMenor5000(projectData, masterParams) {
 - Indicador de evaluación exigido: ${m5k.indicador_evaluacion}
 - Valor UTM oficial (${m5k.utm_base_fecha}): $${utmClp.toLocaleString('es-CL')} (NO uses valores referenciales ni de otros meses)
 - Tope estricto: < ${m5k.tope_utm_exclusivo.toLocaleString('es-CL')} UTM (< $${Number(m5k.tope_clp_exclusivo).toLocaleString('es-CL')})
-- Monto del proyecto: ${montoUtm.toLocaleString('es-CL')} UTM = $${montoClp.toLocaleString('es-CL')} (calculado a UTM enero 2026)
+- Monto del proyecto: ${montoUtm.toLocaleString('es-CL')} UTM = $${montoClp.toLocaleString('es-CL')} (calculado por el motor con la UTM de enero 2026)
 - Plazo máximo respuesta observaciones UEI: ${m5k.plazo_respuesta_observaciones_dias_corridos} días corridos
 - Procesos válidos: ${(m5k.procesos_validos || []).join(', ')}
 
@@ -115,113 +112,111 @@ async function llamarClaude(promptUsuario, apiKey) {
       'anthropic-version': '2023-06-01'
     },
     body: JSON.stringify({
-      model: 'claude-sonnet-5-5',
+      model: process.env.PERFILA_MODEL_CORE || 'claude-sonnet-5-5',
       max_tokens: 16000,
       messages: [{ role: 'user', content: promptUsuario }]
     })
   });
-
   if (!response.ok) {
     const errText = await response.text();
-    throw new Error(`Error API Claude (${response.status}): ${errText}`);
+    throw new Error(`Error API Claude (${response.status}): ${errText.replace(/sk-ant-[\w-]+/g, 'sk-ant-…')}`);
   }
-
   const data = await response.json();
   const bloqueTexto = data.content.find((b) => b.type === 'text');
   return bloqueTexto ? bloqueTexto.text : '';
 }
 
+export function construirContextoNormativo(projectData, masterParams, matriz) {
+  const linea = String(projectData.linea_financiamiento || '').toLowerCase();
+  if (linea === 'fril') return construirContextoFril(projectData, masterParams, matriz);
+  if (linea === 'fndr_menor_5000') return construirContextoMenor5000(projectData, masterParams, matriz);
+  return '';
+}
+
+/**
+ * Todo lo que no usa IA: QA, matriz numérica y los pedidos listos para enviar (uno por capítulo).
+ * Lo usa api/informe.js y la versión de línea de comandos.
+ */
+export function prepararInforme(projectData, masterParams = cargarMasterParams()) {
+  const planRes = prepararPlanRedaccion(projectData, masterParams);
+  if (!planRes.listo) return planRes;
+  const contexto = construirContextoNormativo(projectData, masterParams, planRes.matriz);
+  return {
+    ...planRes,
+    capitulos: planRes.plan.map((cap) => ({
+      capitulo_id: cap.capitulo_id,
+      titulo: cap.titulo,
+      prompt: contexto ? `${contexto}\n${cap.instruccion_llm}` : cap.instruccion_llm
+    }))
+  };
+}
+
+/** Quita el título que el modelo a veces repite al inicio del capítulo. */
+export function limpiarCapitulo(texto) {
+  return String(texto || '').replace(/^\s*#{1,2}\s+[^\n]*\n+/, '').trim();
+}
+
+/** Ensambla el informe en Markdown con los capítulos redactados (en el orden del plan). */
+export function ensamblarInforme(projectData, prep, textos) {
+  const M = prep.matriz;
+  const partes = [
+    `# ${projectData.nombre}\n`,
+    `**ID Proyecto:** ${projectData.project_id || ''}  `,
+    `**Línea / Metodología:** ${prep.ruta_metodologia}  `,
+    `**Año Base:** ${projectData.anio_base} | **TSD:** ${M.tsd} | **Monto:** ${M.monto_clp ? `$${M.monto_clp.toLocaleString('es-CL')} = ${M.monto_utm.toLocaleString('es-CL')} UTM (UTM ${M.utm.fecha}: $${M.utm.valor.toLocaleString('es-CL')})` : '[completar]'}\n`,
+    `---\n`
+  ];
+  prep.capitulos.forEach((c, i) => partes.push(`\n## ${c.titulo}\n\n${limpiarCapitulo(textos[i])}\n`));
+  return partes.join('\n');
+}
+
 export async function generarInformeCompleto(projectData) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    throw new Error(
-      'Falta la variable de entorno ANTHROPIC_API_KEY. Defínela en la terminal antes de ejecutar.'
-    );
-  }
-
-  const masterParams = cargarMasterParams();
-  const linea = (projectData.linea_financiamiento || '').toLowerCase();
-  let contextoNormativo = '';
-  let utmClp = null;
-
-  if (linea === 'fril') {
-    contextoNormativo = construirContextoFril(projectData, masterParams);
-    utmClp = masterParams?.fril_2026?.utm_base_valor_clp;
-  } else if (linea === 'fndr_menor_5000') {
-    contextoNormativo = construirContextoMenor5000(projectData, masterParams);
-    utmClp = masterParams?.fndr_menor_5000_2026?.utm_base_valor_clp;
+    throw new Error('Falta la variable de entorno ANTHROPIC_API_KEY. Defínela en la terminal antes de ejecutar.');
   }
 
   console.log(`\n========================================`);
-  console.log(`🚀 PERFILA MULTI-AGENTE: ${projectData.nombre}`);
+  console.log(`PERFILA MULTI-AGENTE: ${projectData.nombre}`);
   console.log(`========================================`);
 
-  // AGENTE 1 (QA_Agent) + AGENTE 2 (Router_Agent)
-  console.log(`\n[QA_Agent] Auditando parámetros y reglas normativas 2026...`);
-  const planRes = prepararPlanRedaccion(projectData);
-
-  if (!planRes.listo) {
-    console.log(`[QA_Agent] ⛔ BLOQUEADO EN ${planRes.etapa_detenida}:`);
-    planRes.errores.forEach((e) => console.log(' -', e));
+  console.log(`\n[QA_Agent] Cerrando la matriz numérica y auditando reglas normativas...`);
+  const prep = prepararInforme(projectData);
+  if (!prep.listo) {
+    console.log(`[QA_Agent] BLOQUEADO EN ${prep.etapa_detenida}:`);
+    prep.errores.forEach((e) => console.log(' -', e));
     return null;
   }
+  (prep.advertencias || []).forEach((w) => console.log('[QA_Agent] Advertencia:', w));
+  const M = prep.matriz;
+  console.log(`[Calc_Engine] Monto ${M.monto_clp.toLocaleString('es-CL')} = ${M.monto_utm} UTM` + (M.evaluacion ? ` | VAC ${M.evaluacion.vac.toLocaleString('es-CL')} | CAE ${M.evaluacion.cae.toLocaleString('es-CL')}` : ''));
+  console.log(`[Router_Agent] Metodología: "${prep.ruta_metodologia}" (${prep.total_capitulos} capítulos).`);
 
-  console.log(`[QA_Agent] ✅ Parámetros validados sin bloqueos.`);
-  console.log(
-    `[Router_Agent] ✅ Metodología asignada: "${planRes.ruta_metodologia}" (${planRes.total_capitulos} capítulos).`
+  const outDir = path.join(__dirname, '..', 'output', String(projectData.project_id || 'sin-id').replace(/[^\w.-]/g, '_'));
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'matriz.json'), JSON.stringify(M, null, 2), 'utf8');
+
+  // Writer_Agent: los capítulos en paralelo (cada uno es independiente: las cifras ya están cerradas).
+  console.log(`\n[Writer_Agent] Redactando ${prep.capitulos.length} capítulos en paralelo...`);
+  const textos = await Promise.all(
+    prep.capitulos.map(async (cap) => {
+      const texto = apiKey === 'MOCK'
+        ? `### Borrador simulado\n\nTexto de prueba del capítulo "${cap.titulo}" por ${M.monto_utm} UTM.`
+        : await llamarClaude(cap.prompt, apiKey);
+      fs.writeFileSync(path.join(outDir, `${cap.capitulo_id}.md`), texto, 'utf8');
+      console.log(`  [Writer_Agent] ${cap.capitulo_id} listo.`);
+      return texto;
+    })
   );
 
-  // Crear carpeta de salida output/<project_id>/
-  const outDir = path.join(__dirname, '..', 'output', projectData.project_id);
-  fs.mkdirSync(outDir, { recursive: true });
-
-  const utmInfo = utmClp
-    ? ` ($${(Number(projectData.monto_utm || 0) * utmClp).toLocaleString('es-CL')} a UTM ene-2026: $${utmClp.toLocaleString('es-CL')})`
-    : '';
-
-  const seccionesEnsambladas = [
-    `# ${projectData.nombre}\n`,
-    `**ID Proyecto:** ${projectData.project_id}  `,
-    `**Línea / Metodología:** ${planRes.ruta_metodologia}  `,
-    `**Año Base:** ${projectData.anio_base} | **TSD:** ${projectData.tasa_descuento} | **Monto:** ${projectData.monto_utm} UTM${utmInfo}\n`,
-    `---\n`
-  ];
-
-  // AGENTE 3 (Writer_Agent): redacta capítulo por capítulo
-  console.log(`\n[Writer_Agent] Iniciando redacción por capítulos...`);
-  const capitulosRedactados = [];
-
-  for (const cap of planRes.plan) {
-    console.log(`  [Writer_Agent] ✍️  Redactando ${cap.capitulo_id}: ${cap.titulo}...`);
-    const promptFinal = contextoNormativo
-      ? `${contextoNormativo}\n${cap.instruccion_llm}`
-      : cap.instruccion_llm;
-
-    const texto =
-      apiKey === 'MOCK'
-        ? `[Borrador simulado para ${cap.capitulo_id}]\n\nEste texto prueba la generación y ensamblado automático del capítulo "${cap.titulo}" por un monto validado de ${projectData.monto_utm} UTM.`
-        : await llamarClaude(promptFinal, apiKey);
-
-    const archivoCap = path.join(outDir, `${cap.capitulo_id}.md`);
-    fs.writeFileSync(archivoCap, texto, 'utf8');
-
-    capitulosRedactados.push({ capitulo_id: cap.capitulo_id, titulo: cap.titulo, texto });
-    seccionesEnsambladas.push(`\n## ${cap.titulo}\n\n${texto}\n`);
-  }
-
-  // AGENTE 4 (Editor_Agent): revisa coherencia antes de cerrar
-  const revision = ejecutarEditorCoherencia(projectData, capitulosRedactados);
-
+  const revision = ejecutarEditorCoherencia(projectData, prep.capitulos.map((c, i) => ({ ...c, texto: textos[i] })), M);
   if (!revision.aprobado) {
     console.log('  [Editor_Agent] Observaciones encontradas:');
     revision.hallazgos.forEach((h) => console.log('   -', h));
   }
 
-  // Guardar el informe completo ensamblado
   const archivoFinal = path.join(outDir, 'INFORME_COMPLETO.md');
-  fs.writeFileSync(archivoFinal, seccionesEnsambladas.join('\n'), 'utf8');
-
-  console.log(`\n✅ Flujo de 4 agentes completado.`);
-  console.log(`📄 Informe final en: ${archivoFinal}\n`);
+  fs.writeFileSync(archivoFinal, ensamblarInforme(projectData, prep, textos), 'utf8');
+  console.log(`\nInforme final en: ${archivoFinal}\n`);
   return archivoFinal;
 }

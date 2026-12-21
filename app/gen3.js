@@ -115,10 +115,14 @@ function nuevoV(tid){const T=tipo(tid)||{},via=T.via||'fril';
    Si el usuario no la editó y no hay consulta en línea del mes, se usa la del mes en curso (o la última publicada). */
 const UTM_SII={'2026-01':69751,'2026-02':69611,'2026-03':69889,'2026-04':69889,'2026-05':70588,'2026-06':71506,'2026-07':71649,'2026-08':71649,'2026-09':71721,'2026-10':72151,'2026-11':72440,'2026-12':72802};
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-function utmVig(P){const v=P.v;if(!v||(P.edit||{})['v.utm'])return;const mes=new Date().toISOString().slice(0,7);
- if(v.utmFecha&&String(v.utmMes||'').slice(0,7)===mes&&num(v.utm)>0)return;
- const ks=Object.keys(UTM_SII).filter(m=>m<=mes).sort(),m=ks[ks.length-1]||Object.keys(UTM_SII).sort().pop();
- v.utm=UTM_SII[m];v.utmMes=m;v.utmFecha=new Date().toISOString().slice(0,10);v.utmFuente='SII';v.utmErr=''}
+// La iniciativa se valoriza con la UTM del 1 de enero del año presupuestario: lo fijan el instructivo FRIL (Res. Ex. N° 694/2026,
+// "valorizado al 1 de enero del año presupuestario vigente", $348.755.000) y el de proyectos menores a 5.000 UTM (Res. Ex. N° 453/2026).
+// Es la misma regla del motor Core (core/sni_master_params.json, utm_referencia). Agregar cada enero la UTM del año a UTM_SII.
+const UTM_ENERO_FUENTE='SII, UTM al 1 de enero del año presupuestario';
+function utmEneroMes(){const y=String(new Date().getFullYear());return UTM_SII[y+'-01']?y+'-01':Object.keys(UTM_SII).filter(k=>/-01$/.test(k)).sort().pop()}
+function utmVig(P){const v=P.v;if(!v||(P.edit||{})['v.utm'])return;const m=utmEneroMes();
+ if(v.utmMes===m&&num(v.utm)===UTM_SII[m]&&v.utmFuente===UTM_ENERO_FUENTE)return;
+ v.utm=UTM_SII[m];v.utmMes=m;v.utmFecha=new Date().toISOString().slice(0,10);v.utmFuente=UTM_ENERO_FUENTE;v.utmErr=''}
 const mesTxt=m=>{const [a,b]=String(m||'').split('-');return b?MESES[+b-1]+' de '+a:''};
 function calc(P){
  utmVig(P);const v=P.v,T=tipo(v.tip)||{},k=T.kind,utm=num(v.utm)||1,out={T,via:v.via,kind:k};
@@ -409,7 +413,7 @@ function doc(E){
  else if(k==='anf'){X.push(TB(['Concepto','Valor'],[['Precio unitario de la alternativa elegida (IVA incluido)',$(C.unit)],['Cantidad',fmt(C.cant)],['Neto',$(C.neto)],['IVA',$(C.iva)],bold(['Total',$(C.total)]),['Total en UTM',fmt1(C.totUTM)+' UTM (UTM $'+fmt(C.utm)+(v.utmFecha&&!(P.edit||{})['v.utm']?', consultada el '+v.utmFecha.split('-').reverse().join('-'):'')+')']],[5838,3000]));X.push(CAP('Presupuesto de la adquisición','elaboración propia'))}
  else{X.push(C.pa.length?TB(['Partida','Unidad','Cantidad','Precio unitario ($)','Total ($)'],C.pa.map(r=>[r.item,r.unidad,fmt(r.cant),fmt(r.pu),fmt(r.tot)]).concat(k==='estudio'?[bold(['Total','','','',fmt(C.total)])]:[['Costo directo','','','',fmt(C.cd)],['Gastos generales y utilidades ('+num(v.gg)+'%)','','','',fmt(C.ggM)],['Neto','','','',fmt(C.neto)],['IVA 19%','','','',fmt(C.iva)],bold(['Total','','','',fmt(C.total)])]),[3638,800,1000,1700,1700]):PEND('presupuesto detallado por partida'));
   X.push(CAP('Presupuesto detallado','elaboración propia'));
-  X.push(P_(`El costo total asciende a ${$(C.total)}, equivalente a ${fmt1(C.totUTM)} UTM (UTM de ${(P.edit||{})['v.utm']?'$'+fmt(C.utm)+', valor indicado por el formulador':(v.utmMes?mesTxt(v.utmMes)+', ':'')+'$'+fmt(C.utm)+(v.utmFuente?', '+v.utmFuente.replace(/, vía.*/,''):'')}).`+(v.via==='fril'?` El máximo FRIL considerado es de ${fmt(num(v.umbralUTM))} UTM.`:'')))}
+  X.push(P_(`El costo total asciende a ${$(C.total)}, equivalente a ${fmt1(C.totUTM)} UTM (UTM de ${(P.edit||{})['v.utm']?'$'+fmt(C.utm)+', valor indicado por el formulador':(v.utmMes?mesTxt(v.utmMes)+', ':'')+'$'+fmt(C.utm)+(v.utmFuente?', '+v.utmFuente.replace(/, vía.*/,''):'')}).`+(v.via==='fril'?` El máximo FRIL es de ${fmt(num(v.umbralUTM))} UTM valorizadas al 1 de enero del año presupuestario ($${fmt(num(v.umbralUTM)*C.utm)}).`:'')))}
  // 7. Cronograma
  X.push(H1('Cronograma'));{const pt=Math.max(0,...(P.gantt||[]).map(g=>num(g[2])||0)),pl=num(v.plazo),lbl=k==='f8'?'de ejecución del proyecto':k==='estudio'?'de desarrollo del estudio':k==='anf'?'de la adquisición':'de ejecución física de las obras';X.push(P_(pl?`El plazo ${lbl} es de ${pl} meses.`+(pt>pl?` El plazo total de la iniciativa, que incluye ${k==='anf'?'la compra, la adjudicación y la entrega':k==='estudio'?'la licitación de la consultoría':'la licitación, la entrega de terreno y la recepción provisoria'}, es de ${pt} meses, como muestra la carta Gantt.`:''):`El plazo ${lbl} es de [DATO PENDIENTE: plazo en meses].`))}if((P.gantt||[]).length)ganttT();else X.push(PEND('carta Gantt'));
  // 8. Operación
@@ -427,6 +431,6 @@ function doc(E){
   X.push(P_(`Por lo anterior, se solicita al Gobierno Regional ${v.via==='f8'?'adjudicar el financiamiento del proyecto':'financiar la iniciativa'} con cargo ${/^Fondo/.test(V.largo)?'al '+V.largo:'a '+V.largo}.`))}
 }
 
-const API={VIAS,TIPOS,PROB,DOCS,tipo,tiposDe,esVia,viaDeFondo,docsDe,nuevoV,calc,evalAlts,altDef,altTxt,ACCS,accDe,existeDe,unObj,laObj,deObj,conAlts,observaciones,generar,doc,TSD};
+const API={VIAS,TIPOS,PROB,DOCS,tipo,tiposDe,esVia,viaDeFondo,docsDe,nuevoV,calc,evalAlts,altDef,altTxt,ACCS,accDe,existeDe,unObj,laObj,deObj,conAlts,observaciones,generar,doc,TSD,utmVig};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaV=API;
 })(typeof window!=='undefined'?window:globalThis);
