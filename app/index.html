@@ -238,28 +238,28 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261221g"></script>
+<script src="perfila-runtime.js?v=20261221i"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261221g"></script>
-<script src="docx.js?v=20261221g"></script>
-<script src="fund.js?v=20261221g"></script>
-<script src="salud.js?v=20261221g"></script>
-<script src="aps.js?v=20261221g"></script>
-<script src="gen.js?v=20261221g"></script>
-<script src="prof.js?v=20261221g"></script>
-<script src="gen2.js?v=20261221g"></script>
-<script src="planillas.js?v=20261221g"></script>
-<script src="informe.js?v=20261221g"></script>
-<script src="ppto.js?v=20261221g"></script>
-<script type="module">import * as C from "../core/calc_engine.js?v=20261221g";window.PerfilaCore=C;</script>
-<script src="gen3.js?v=20261221g"></script>
-<script src="s31.js?v=20261221g"></script>
-<script src="appgen.js?v=20261221g"></script>
-<script src="appflow.js?v=20261221g"></script>
-<script src="prc.js?v=20261221g"></script>
-<script src="territorio.js?v=20261221g"></script>
-<script src="agentes.js?v=20261221g"></script>
-<script src="figs.js?v=20261221g"></script>
+<script src="perfila-auth.js?v=20261221i"></script>
+<script src="docx.js?v=20261221i"></script>
+<script src="fund.js?v=20261221i"></script>
+<script src="salud.js?v=20261221i"></script>
+<script src="aps.js?v=20261221i"></script>
+<script src="gen.js?v=20261221i"></script>
+<script src="prof.js?v=20261221i"></script>
+<script src="gen2.js?v=20261221i"></script>
+<script src="planillas.js?v=20261221i"></script>
+<script src="informe.js?v=20261221i"></script>
+<script src="ppto.js?v=20261221i"></script>
+<script type="module">import * as C from "../core/calc_engine.js?v=20261221i";window.PerfilaCore=C;</script>
+<script src="gen3.js?v=20261221i"></script>
+<script src="s31.js?v=20261221i"></script>
+<script src="appgen.js?v=20261221i"></script>
+<script src="appflow.js?v=20261221i"></script>
+<script src="prc.js?v=20261221i"></script>
+<script src="territorio.js?v=20261221i"></script>
+<script src="agentes.js?v=20261221i"></script>
+<script src="figs.js?v=20261221i"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -769,6 +769,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261221g"></script>
+<script src="perfila-admin.js?v=20261221i"></script>
 </body>
 </html>

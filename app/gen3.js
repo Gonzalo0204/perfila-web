@@ -145,6 +145,37 @@ function calc(P){
  out.monto=k==='f8'?out.solicitado:out.total;
  return out}
 
+// ---------- Oferta, demanda y déficit (FRIL y Circular 33) ----------
+// Igual que el preinversional municipal de referencia: la población objetivo se proyecta 10 años con la tasa del INE para la comuna,
+// la demanda es la magnitud de la obra (m², ml…) y crece con la población, y la oferta es lo que hoy está en buen estado (constante sin proyecto).
+function ofertaDemanda(E,P,Tp,k){const {H2,P_,T:TB,CAP,PEND,X3}=E,v=P.v,K=P.claves||{},out=[],u=Tp.unidad||'unidades',H=10;
+ const fmt=x=>Math.round(num(x)).toLocaleString('es-CL');
+ const pob0=num(v.benefDir)||(K.uvInfo||[]).reduce((a,x)=>a+num(x&&(x.p||x.pob||x.poblacion)),0);const dem0=num(v.cant);
+ const anio=new Date().getFullYear(),pc=X3&&X3.proyC||[],ix=y=>y-2002;
+ const fac=y=>{const a=pc[ix(Math.min(anio,2035))],b=pc[ix(Math.min(y,2035))];let f=a&&b?b/a:Math.pow(1.006,y-anio);if(y>2035&&a&&pc[ix(2035)]&&pc[ix(2034)])f*=Math.pow(pc[ix(2035)]/pc[ix(2034)],y-2035);return f};
+ const r=Math.pow(fac(anio+H),1/H)-1,fuente=pc.length?'la tasa de crecimiento que proyecta el INE para la comuna':'una tasa de crecimiento referencial de 0,6% anual';
+ const nueva=/^Construcci|^Instalaci|^Habilitaci/i.test(String(v.accion||P.meta.nombre||''));
+ const ofTxt=v.ofertaBuena;const of=num(ofTxt)||0,ofDato=nueva||(ofTxt!==undefined&&ofTxt!==''&&ofTxt!==null);
+ if(!pob0||!dem0){out.push(H2('Oferta, demanda y déficit'));out.push(PEND(!pob0?'población objetivo (beneficiarios directos)':'magnitud de la obra ('+u+')'));return out}
+ const yrs=Array.from({length:H+1},(_,i)=>anio+i);
+ out.push(H2('Proyección de la población objetivo'));
+ out.push(P_(`La población objetivo del proyecto es de ${fmt(pob0)} habitantes (${anio}). Para proyectarla a ${H} años se aplica ${fuente} (${(r*100).toFixed(2).replace('.',',')}% anual promedio).`));
+ out.push(TB(['Año','Población objetivo'],yrs.map(y=>[String(y),fmt(pob0*fac(y))]),[3000,3000]));out.push(CAP('Proyección a '+H+' años de la población objetivo',pc.length?'INE, Estimaciones y proyecciones de población, y elaboración propia':'elaboración propia'));
+ out.push(H2('Oferta actual y proyectada'));
+ out.push(P_(nueva?`Hoy no existe en el área de influencia ${String(Tp.objeto||'la obra')} que el proyecto construye, por lo que la oferta actual es de 0 ${u}. Sin proyecto, la oferta se mantiene en cero durante todo el horizonte.`:
+  ofDato?`La oferta actual corresponde a la superficie que hoy está en condiciones de uso adecuadas: ${fmt(of)} ${u} de un total de ${fmt(dem0)} ${u} existentes (${dem0?Math.round(of/dem0*100):0}%). El resto no presta el servicio en condiciones aceptables por su estado. Sin proyecto no hay inversiones comprometidas que la aumenten, por lo que la oferta se mantiene constante.`:
+  `La oferta actual corresponde a la parte de los ${fmt(dem0)} ${u} existentes que hoy está en condiciones de uso adecuadas.`));
+ if(!ofDato)out.push(PEND(`${u} que hoy están en buen estado (oferta actual)`));
+ out.push(H2('Demanda actual y proyectada'));
+ out.push(P_(`La demanda actual corresponde a ${fmt(dem0)} ${u} en buenas condiciones de uso, que es la magnitud que requiere la población objetivo. La demanda proyectada crece en proporción a la población, como muestra la tabla siguiente.`));
+ out.push(TB(['Año','Población','Demanda ('+u+')'],yrs.map(y=>[String(y),fmt(pob0*fac(y)),fmt(dem0*fac(y))]),[2200,3000,3000]));out.push(CAP('Demanda actual y proyectada','elaboración propia'));
+ out.push(H2('Déficit actual y proyectado'));
+ if(ofDato){out.push(P_(`El déficit es la diferencia entre la oferta en buen estado y la demanda. En ${anio} alcanza ${fmt(dem0-of)} ${u}, y sin proyecto ${r>0.001?'crece cada año, porque la oferta se mantiene y la demanda aumenta con la población':'se mantiene, porque la oferta no aumenta y la demanda sigue a la población'}.`));
+  out.push(TB(['Año','Oferta ('+u+')','Demanda ('+u+')','Déficit ('+u+')'],yrs.map(y=>[String(y),fmt(of),fmt(dem0*fac(y)),'-'+fmt(dem0*fac(y)-of)]),[1800,2300,2300,2300]));out.push(CAP('Déficit actual y proyectado','elaboración propia'));
+  out.push(P_(`Al final del horizonte (${anio+H}) el déficit llega a ${fmt(dem0*fac(anio+H)-of)} ${u}. El proyecto cubre ese déficit al dejar los ${fmt(dem0)} ${u} en buenas condiciones de uso.`))}
+ else out.push(P_('El déficit se calcula al ingresar la oferta actual en buen estado.'));
+ return out}
+
 // ---------- dos alternativas (obras, conservación, vial y emergencia) ----------
 // Se comparan por costo-eficiencia (VAC y CAE a precios sociales, horizonte 10 años, TSD 5,5%), igual que la planilla oficial
 // "Cálculo de Indicadores VAC-CAE": inversión año 0, reinversión al fin de la vida útil, mantención sin IVA y valor residual MDSF en el año H.
@@ -355,25 +386,26 @@ function doc(E){
  X.push(H2('Problema'));X.push(...txt(P.problema.central,'problema central'));
  {const DT=P.problema.det||{},Ls=x=>String(x||'').split('\n').map(z=>z.trim()).filter(Boolean),LC=campo=>Ls(P.problema[campo]).filter(l=>!(campo==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>{const z=l.replace(/^[-•*]\s*/,'').replace(/^(efectos?|causas?)\s+(directos?|indirectos?|directas?|indirectas?)\s*:\s*/i,'');return z.charAt(0).toUpperCase()+z.slice(1)}),CE=(campo,tc,lbl)=>{const ls=LC(campo),hay=ls.some(l=>(DT[tc]||[]).some(x=>x.t===l));if(!hay)return LIS(ls.join('\n'),lbl);return ls.map(l=>{const dd=(DT[tc]||[]).find(x=>x.t===l);return dd?P_([R(l.replace(/\.+$/,'')+'. ',{bold:true}),String(dd.d||'')]):P_([R(l,{bold:true})])})};
  X.push(P_(LC('causas').some(l=>(DT.c||[]).some(x=>x.t===l))?'El problema se origina en las siguientes causas, que se describen con los antecedentes que las respaldan:':'Sus principales causas son:'));X.push(...CE('causas','c','causas del problema'));
- X.push(P_(LC('efectos').some(l=>(DT.e||[]).some(x=>x.t===l))?'A su vez, el problema produce los siguientes efectos sobre la población:':'Sus principales efectos son:'));X.push(...CE('efectos','e','efectos del problema'));}
+ X.push(P_(LC('efectos').some(l=>(DT.e||[]).some(x=>x.t===l))?'A su vez, el problema produce los siguientes efectos sobre la población:':'Sus principales efectos son:'));X.push(...CE('efectos','e','efectos del problema'));if(v.via!=='f8')X.push(...FIG('arbol'));}
  if(PF){X.push(...PF.poblacion(E,S));X.push(...PF.evolucion(E,S));}if(TR){X.push(...TR.vulnSeccion(E,S));X.push(...TR.uvSeccion(E,S));X.push(...TR.evSeccion(E,S));X.push(...TR.fuentesSeccion(E,S))}
  else{X.push(H2('Beneficiarios'));
  X.push(TB(['Beneficiarios','Cantidad','Descripción'],[['Directos',fmt(num(v.benefDir)),Tp.unidad&&v.via==='f8'?Tp.unidad:'personas que usan directamente la obra o el servicio'],['Indirectos',fmt(num(v.benefInd)),'población del área de influencia']],[2400,1800,4638]));X.push(CAP('Beneficiarios de la iniciativa','elaboración propia'));}
  X.push(P_(`Los beneficiarios directos corresponden a ${(P.claves&&(P.claves.uvInfo||[]).length)?'la población del área de influencia marcada en el mapa, según el Censo 2024 (INE)':'la población que usará directamente la obra o el servicio'} y los indirectos a la población de la comuna (INE, Censo 2024).`));
  if(String(v.benefJust||'').trim())X.push(...txt(v.benefJust,'fundamento de los beneficiarios'));
+ if(['obra','cons','vial'].includes(k))X.push(...ofertaDemanda(E,P,Tp,k));
  X.push(H2('Justificación'));X.push(...txt(v.justificacion,'justificación'));
  if(PF){X.push(...PF.beneficios(E,S));if(k!=='f8'&&k!=='estudio'&&k!=='emerg')X.push(...PF.optimizacion(E,S))}
  // 4. Objetivos y descripción
  X.push(H1('Objetivos y descripción'));
  X.push(H2('Objetivo general'));X.push(...txt(P.objetivos.general,'objetivo general'));
- X.push(H2('Objetivos específicos'));X.push(...LIS(P.objetivos.especificos,'objetivos específicos'));
+ X.push(H2('Objetivos específicos'));X.push(...LIS(P.objetivos.especificos,'objetivos específicos'));if(v.via!=='f8')X.push(...FIG('objetivos'));
  if(v.via==='f8'){X.push(H2('Actividades'));
   X.push((v.actividades||[]).length?TB(['Actividad','Mes','Descripción'],v.actividades.map(a=>[String(a[0]||''),String(a[1]||''),String(a[2]||'')]),[3000,900,4938],{num:false}):PEND('actividades del proyecto'));if((v.actividades||[]).length)X.push(CAP('Actividades','elaboración propia'));
   X.push(H2('Difusión'));X.push(...txt(v.difusionTxt,'plan de difusión'))}
  else{X.push(H2(k==='anf'?'Descripción de la adquisición':k==='estudio'?'Descripción del estudio':'Descripción de las obras'));X.push(...txt(v.descripcion,'descripción'));
   if(num(v.cant))X.push(P_(`Magnitud: ${fmt(num(v.cant))} ${Tp.unidad||''}.`));
   if(k==='estudio'){X.push(H2('Términos de referencia'));X.push(...txt(v.tdrObjetivo,'objetivo del estudio según los términos de referencia'));X.push(...LIS(v.tdrProductos,'productos esperados'))}
-  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));if(FOTOS)X.push(...FOTOS())}}
+  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS())}}
  // 5. Evaluación
  if(k==='anf'){X.push(H1('Evaluación de alternativas de compra'));
   X.push(P_(`Se comparan las cotizaciones recibidas con el ${C.igual?'Valor Actual de Costos (VAC), porque todas tienen la misma vida útil':'Costo Anual Equivalente (CAE), porque las vidas útiles difieren'}, a la tasa social de descuento de ${pct(TSD)}, considerando el precio de compra y el costo anual de operación y mantención. Se elige la alternativa de menor ${C.igual?'VAC':'CAE'}.`));

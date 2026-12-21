@@ -282,7 +282,7 @@ function doc(E){
  else{X.push(H2('Situación base optimizada'));X.push(...txt(g.situacionBase,'situación base optimizada'))}
  X.push(H2('Alternativas analizadas'));
  X.push(TB(['Alternativa','Descripción','Inversión $'],g.alts.map((a,i)=>[a.nombre||'Alternativa '+(i+1),a.desc||'–',fmt(C.alts[i].invM)]),[1800,5038,2000],{num:false}));X.push(CAP('Alternativas de solución','elaboración propia'));
- X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));if(FOTOS)X.push(...FOTOS());if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
+ X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS());if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
  // 9. Evaluación social
  X.push(H1('Evaluación social'));
  X.push(H2('Precios sociales'));

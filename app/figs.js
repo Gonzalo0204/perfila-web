@@ -237,6 +237,24 @@ async function figCatastro(ctx,P){const ev=P.ev||{},rows=((window.PerfilaTerr&&P
  if(rows.length>24)txt(g,'y '+(rows.length-24)+' más (ver tabla)',1282,y,{s:15,c:MUTED});
  txt(g,'Fuente: © colaboradores de OpenStreetMap;',1250,H-108,{s:14,c:MUTED});txt(g,'MDSF, unidades vecinales.',1250,H-88,{s:14,c:MUTED});
  return out(c)}
+// Plano de ubicación del terreno sobre cartografía OSM (como el "Plano de Ubicación" de los preinversionales municipales).
+async function figUbic(ctx,P){const K=P.claves||{};if(!Array.isArray(K.ubic)||!isFinite(+K.ubic[0])||!isFinite(+K.ubic[1]))return null;
+ const pt=[+K.ubic[1],+K.ubic[0]],lat=pt[1],kx=Math.cos(lat*Math.PI/180),h=0.0042,bb=[pt[0]-h/kx*1.45,pt[1]-h,pt[0]+h/kx*1.45,pt[1]+h];
+ const W=1700,H=1150,[c,g]=mk(W,H),R=[20,80,W-40,H-120],f=proj(bb,R[0],R[1],R[2],R[3],0);
+ txt(g,'Plano de ubicación del proyecto',W/2,40,{a:'center',b:1,s:28});
+ g.save();g.beginPath();g.rect(...R);g.clip();g.fillStyle='#F7F7F7';g.fillRect(...R);
+ const fondo=await tilesCanvas(g,bb,f,R);
+ const U=(ctx.uv&&ctx.uv.D&&ctx.uv.D.u)||[],sel=new Set(((ctx.uv&&ctx.uv.sel)||[]).map(String));
+ U.forEach(u=>{if(!sel.has(String(u.c)))return;drawPolys(g,u.p,f,'rgba(157,195,230,0.25)','#1F4E79',3)});
+ const [px,py]=f(pt);g.beginPath();g.arc(px,py,60,0,7);g.lineWidth=5;g.strokeStyle='#C00000';g.stroke();g.beginPath();g.arc(px,py,14,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke();
+ const lugar=String((P.v&&(P.v.direccion||P.v.lugar))||(P.g&&P.g.lugar)||K.lugar||'').trim();
+ if(lugar){const t=lugar.length>60?lugar.slice(0,59)+'…':lugar;g.font='bold 20px Arial';const w=g.measureText(t).width+24;const bx=Math.min(Math.max(px-w/2,R[0]+10),R[0]+R[2]-w-10),by=Math.max(py-110,R[1]+10);g.fillStyle='rgba(255,255,255,0.92)';g.fillRect(bx,by,w,34);g.strokeStyle='#C00000';g.lineWidth=2;g.strokeRect(bx,by,w,34);txt(g,t,bx+w/2,by+24,{a:'center',b:1,s:20,c:'#000'})}
+ if(!fondo)txt(g,'(sin cartografía de fondo disponible)',W/2,R[1]+30,{a:'center',s:18,c:MUTED});
+ g.restore();g.strokeStyle='#BFBFBF';g.lineWidth=2;g.strokeRect(...R);north(g,70,150);
+ const m=(()=>{const span=(bb[2]-bb[0])*111.32*kx*1000,st=[50,100,200,250,500];let u=st[0];for(const v of st)if(v<=span/4)u=v;return u})();const [s1]=f([bb[0],bb[1]]),[s2]=f([bb[0]+m/(111320*kx),bb[1]]);g.fillStyle='#000';g.fillRect(40,H-70,s2-s1,8);txt(g,m+' m',40+(s2-s1)/2,H-84,{a:'center',s:16});
+ txt(g,'Emplazamiento del proyecto (círculo rojo)'+(sel.size?' · área de influencia en azul':''),W-40,H-80,{a:'right',s:17});
+ txt(g,'Coordenadas: '+(+K.ubic[0]).toFixed(5)+', '+(+K.ubic[1]).toFixed(5)+' · Fuente: © colaboradores de OpenStreetMap',W-40,H-56,{a:'right',s:15,c:MUTED});
+ return out(c)}
 async function generar(ctx,GEO,P,loadDet){const r={};const add=async(k,fn,titulo,fuente)=>{try{const o=await fn();if(o)r[k]=Object.assign(o,{titulo,fuente})}catch(e){console.warn('fig',k,e)}};
  const n=ctx.c0.n;let GD=GEO;
  if(GEO&&loadDet){try{const ids=[...new Set(ctx.regCut.concat(ctx.ssCut))];const arr=await Promise.all(ids.map(j=>loadDet(j).catch(()=>null)));GD=Object.assign({},GEO);ids.forEach((j,i)=>{if(arr[i]&&arr[i].length)GD[j]=arr[i]})}catch(e){GD=GEO}}
@@ -246,6 +264,7 @@ async function generar(ctx,GEO,P,loadDet){const r={};const add=async(k,fn,titulo
  await add('uv',()=>figUV(ctx),'Unidades vecinales de la comuna y área de influencia del proyecto','Elaboración propia a partir de MDSF, Registro Social de Hogares, unidades vecinales (junio 2026)');
  await add('prc',()=>figPRC(ctx),'Zonificación del Plan Regulador Comunal en el entorno del proyecto','Elaboración propia a partir de la zonificación PRC del Portal IPT y GeoIDE MINVU (2026)');
  await add('catastro',()=>figCatastro(ctx,P),'Catastro de la oferta existente en el entorno del proyecto','Elaboración propia a partir de OpenStreetMap (colaboradores de OSM), Overture Maps y MDSF, unidades vecinales (junio 2026)');
+ await add('ubic',()=>figUbic(ctx,P),'Plano de ubicación del proyecto','Elaboración propia sobre cartografía © colaboradores de OpenStreetMap');
  await add('arbol',()=>figArbol(P),'Árbol de problemas','Elaboración propia según metodología MDSF');
  await add('objetivos',()=>figObjetivos(P),'Árbol de objetivos','Elaboración propia según metodología MDSF');
  if(GEO)await add('zona',()=>figZona(ctx,GD,P),'Área de influencia del proyecto','Elaboración propia a partir de INE, Censo 2024 y BCN');
