@@ -1,0 +1,48 @@
+{
+  "linea_financiamiento": "circular_33_conservacion",
+  "subtitulo": "31",
+  "requiere_mdsf": false,
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_municipal_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "tecnica_operativa_directa"
+  },
+  "capitulos": [
+    {
+      "id": "C33C-01",
+      "titulo": "1. Identificación y Diagnóstico del Bien a Conservar",
+      "subtemas_obligatorios": [
+        "Identificación del edificio, recinto o espacio público existente",
+        "Estado actual de deterioro y necesidad de conservación",
+        "Justificación de por qué corresponde a conservación (sin ampliación)"
+      ]
+    },
+    {
+      "id": "C33C-02",
+      "titulo": "2. Alcance Técnico de la Conservación",
+      "subtemas_obligatorios": [
+        "Partidas de mantención o reparación mayor propuestas",
+        "Verificación expresa de 0 m2 de aumento de superficie original",
+        "Cumplimiento normativo y especificaciones técnicas"
+      ]
+    },
+    {
+      "id": "C33C-03",
+      "titulo": "3. Presupuesto y Programación",
+      "subtemas_obligatorios": [
+        "Presupuesto detallado por partidas",
+        "Cronograma de ejecución física y financiera"
+      ]
+    },
+    {
+      "id": "C33C-04",
+      "titulo": "4. Operación y Mantención Posterior",
+      "subtemas_obligatorios": [
+        "Responsable de la administración del inmueble o espacio público",
+        "Plan básico de mantención preventiva posterior"
+      ]
+    }
+  ]
+}

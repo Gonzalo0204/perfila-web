@@ -1,0 +1,49 @@
+{
+  "linea_financiamiento": "fndr_menor_5000",
+  "subtitulo": "31",
+  "requiere_mdsf": false,
+  "tope_utm": 5000,
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_municipal_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "tecnica_simplificada_completa"
+  },
+  "capitulos": [
+    {
+      "id": "M5K-01",
+      "titulo": "1. Diagnóstico y Justificación de la Iniciativa",
+      "subtemas_obligatorios": [
+        "Identificación del problema o necesidad a resolver y localización",
+        "Población objetivo, oferta actual, demanda y brecha",
+        "Alineamiento estratégico con PLADECO y ERD"
+      ]
+    },
+    {
+      "id": "M5K-02",
+      "titulo": "2. Descripción Técnica de la Alternativa Seleccionada",
+      "subtemas_obligatorios": [
+        "Descripción técnica de la solución y programa arquitectónico o de obra",
+        "Acreditación de no fraccionamiento de proyecto (no corresponde a etapa/tramo)",
+        "Verificación de permisos o factibilidades básicas"
+      ]
+    },
+    {
+      "id": "M5K-03",
+      "titulo": "3. Presupuesto y Programación",
+      "subtemas_obligatorios": [
+        "Presupuesto detallado en pesos y equivalente en UTM (< 5.000 UTM)",
+        "Cronograma de ejecución física y financiera"
+      ]
+    },
+    {
+      "id": "M5K-04",
+      "titulo": "4. Operación y Mantención",
+      "subtemas_obligatorios": [
+        "Identificación del responsable de administración y mantención",
+        "Estimación anual de costos de operación y mantención"
+      ]
+    }
+  ]
+}

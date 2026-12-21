@@ -1,0 +1,22 @@
+{
+  "project_id": "DEMO-SAL-2026-001",
+  "nombre": "Reposición CESFAM Demo",
+  "sector": "salud",
+  "tipologia": "cesfam",
+  "anio_base": "2026",
+  "tipo_iniciativa": "publica",
+  "tipo_poblacion_objetivo": "validada_fonasa",
+  "tasa_descuento": 0.055,
+  "horizonte_evaluacion_anios": 20,
+  "vida_util_anios": 20,
+  "incluye_valor_residual": false,
+  "bases_censales_usadas": ["INE_CENSO_2017"],
+  "texto_resumen": "Proyecto de reposición de CESFAM para atender la demanda comunal.",
+  "entidades_ajenas_blacklist": ["La Pintana", "Maipú"],
+  "ue_anuales_matriz": 32000,
+  "ue_anuales_evaluacion": 32000,
+  "monto_utm": 45000,
+  "tiene_tabla_rpc": true,
+  "costo_operacion_anual": 180000000,
+  "justificacion_opex_cero": false
+}
