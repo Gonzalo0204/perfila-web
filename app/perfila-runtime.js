@@ -30,7 +30,7 @@
     opts = opts || {};
     const headers = { 'Content-Type': 'application/json' };
     const t = token(); if (t) headers.Authorization = 'Bearer ' + t;
-    const body = JSON.stringify({ prompt, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '' });
+    const body = JSON.stringify({ prompt, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '', ...(opts.pdf ? { pdf: opts.pdf } : {}) });
     let r = await fetch('/api/claude', { method: 'POST', headers, body });
     if (r.status === 401 && await window.PERFILA_REFRESCAR()) { headers.Authorization = 'Bearer ' + token(); r = await fetch('/api/claude', { method: 'POST', headers, body }); }
     if (!r.ok) {
