@@ -76,6 +76,7 @@ function porGrupo(R){const L=capitulos(R),s=L.reduce((a,g)=>a+g.base,0);L.forEac
 
 /** Aplica la lectura al proyecto. Devuelve un resumen para mostrar. */
 function aplicar(P,R){
+ P.pptoDet={items:R.items.map(x=>[x.codigo||'',x.partida,x.unidad||'',x.cantidad,Math.round(x.pu*100)/100,Math.round(x.total*100)/100,x.cap?((x.capCod?x.capCod+' ':'')+x.cap):'']),gg:R.gg,conIVA:R.conIVA,total:R.total};
  if(P.v&&P.v.via==='f8'){const v=P.v;v.items=capitulos(R).map(c=>c.item?c.item:{partida:c.partida,cantidad:1,pu:c.base}).map(x=>[x.partida,/equip|implement|mobiliar/i.test(x.partida)?'equip':/honorar|monitor|profesor|tallerista/i.test(x.partida)?'honor':/difusi|afiche|pendon|publicidad/i.test(x.partida)?'difusion':'gestion',Math.round(x.cantidad*10000)/10000,Math.round(x.pu*(1+R.gg)*(R.conIVA?1.19:1))]);return {destino:'v.items',filas:v.items.length}}
  if(P.v){const v=P.v;v.partidas=capitulos(R).map(c=>c.item?[c.partida,c.item.unidad||'gl',Math.round(c.item.cantidad*10000)/10000,Math.round(c.item.pu)]:[c.partida,'gl',1,Math.round(c.base)]);
   v.gg=Math.round(R.gg*10000)/100;v.montoEst=R.totalDecl&&R.cuadra?Math.round(R.totalDecl):0;return {destino:'v.partidas',filas:v.partidas.length}}

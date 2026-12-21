@@ -307,7 +307,7 @@ function generar(P,soloVacios){
 
 // ---------- documento Word ----------
 function doc(E){
- const {D,X,H1,H2,P_,R,T:TB,CAP,FIG,PEND,LI,LIS,txt,PP,bold,cap4,ganttT,W,AZ,X3,P,M,com}=E;
+ const {D,X,H1,H2,P_,R,T:TB,CAP,FIG,PEND,LI,LIS,txt,PP,bold,cap4,ganttT,FOTOS,W,AZ,X3,P,M,com}=E;
  const {Paragraph,AlignmentType,TableOfContents,BorderStyle}=D;
  const v=P.v,C=calc(P),Tp=C.T||{},k=Tp.kind,V=VIAS[v.via],$=x=>'$'+fmt(x);
  const reg=(M.region||'').replace(/^Región\s+(de\s+)?/i,'');
@@ -373,7 +373,7 @@ function doc(E){
  else{X.push(H2(k==='anf'?'Descripción de la adquisición':k==='estudio'?'Descripción del estudio':'Descripción de las obras'));X.push(...txt(v.descripcion,'descripción'));
   if(num(v.cant))X.push(P_(`Magnitud: ${fmt(num(v.cant))} ${Tp.unidad||''}.`));
   if(k==='estudio'){X.push(H2('Términos de referencia'));X.push(...txt(v.tdrObjetivo,'objetivo del estudio según los términos de referencia'));X.push(...LIS(v.tdrProductos,'productos esperados'))}
-  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'))}}
+  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));if(FOTOS)X.push(...FOTOS())}}
  // 5. Evaluación
  if(k==='anf'){X.push(H1('Evaluación de alternativas de compra'));
   X.push(P_(`Se comparan las cotizaciones recibidas con el ${C.igual?'Valor Actual de Costos (VAC), porque todas tienen la misma vida útil':'Costo Anual Equivalente (CAE), porque las vidas útiles difieren'}, a la tasa social de descuento de ${pct(TSD)}, considerando el precio de compra y el costo anual de operación y mantención. Se elige la alternativa de menor ${C.igual?'VAC':'CAE'}.`));
@@ -415,7 +415,7 @@ function doc(E){
   X.push(CAP('Presupuesto detallado','elaboración propia'));
   X.push(P_(`El costo total asciende a ${$(C.total)}, equivalente a ${fmt1(C.totUTM)} UTM (UTM de ${(P.edit||{})['v.utm']?'$'+fmt(C.utm)+', valor indicado por el formulador':(v.utmMes?mesTxt(v.utmMes)+', ':'')+'$'+fmt(C.utm)+(v.utmFuente?', '+v.utmFuente.replace(/, vía.*/,''):'')}).`+(v.via==='fril'?` El máximo FRIL es de ${fmt(num(v.umbralUTM))} UTM valorizadas al 1 de enero del año presupuestario ($${fmt(num(v.umbralUTM)*C.utm)}).`:'')))}
  // 7. Cronograma
- X.push(H1('Cronograma'));{const pt=Math.max(0,...(P.gantt||[]).map(g=>num(g[2])||0)),pl=num(v.plazo),lbl=k==='f8'?'de ejecución del proyecto':k==='estudio'?'de desarrollo del estudio':k==='anf'?'de la adquisición':'de ejecución física de las obras';X.push(P_(pl?`El plazo ${lbl} es de ${pl} meses.`+(pt>pl?` El plazo total de la iniciativa, que incluye ${k==='anf'?'la compra, la adjudicación y la entrega':k==='estudio'?'la licitación de la consultoría':'la licitación, la entrega de terreno y la recepción provisoria'}, es de ${pt} meses, como muestra la carta Gantt.`:''):`El plazo ${lbl} es de [DATO PENDIENTE: plazo en meses].`))}if((P.gantt||[]).length)ganttT();else X.push(PEND('carta Gantt'));
+ X.push(H1('Cronograma'));{const pt=Math.max(0,...(P.gantt||[]).map(g=>num(g[2])||0)),pl=num(v.plazo),lbl=k==='f8'?'de ejecución del proyecto':k==='estudio'?'de desarrollo del estudio':k==='anf'?'de la adquisición':'de ejecución física de las obras';X.push(P_(pl?`El plazo ${lbl} es de ${pl} meses.`+(pt>pl?` El plazo total de la iniciativa, que incluye ${k==='anf'?'la compra, la adjudicación y la entrega':k==='estudio'?'la licitación de la consultoría':'la licitación, la entrega de terreno y la recepción provisoria'}, es de ${pt} meses, como muestra la carta Gantt.`:''):`El plazo ${lbl} es de [DATO PENDIENTE: plazo en meses].`))}if((P.gantt||[]).length)ganttT(C.total);else X.push(PEND('carta Gantt'));
  // 8. Operación
  if(k!=='f8'&&k!=='estudio'){X.push(H1('Operación y mantención'));X.push(...txt(v.mantTxt,'compromiso de operación y mantención'));if(num(v.mantCosto)){const pm=C.total?num(v.mantCosto)/C.total:0,ya=/certificado/i.test(String(v.mantTxt||''));if(ya){if(pm)X.push(P_(`El costo anual estimado equivale al ${fmt1(pm*100)}% de la inversión${pm<=0.03?', un monto compatible con el presupuesto municipal corriente':''}.`))}else X.push(P_(`El costo anual de operación y mantención se estima en ${$(num(v.mantCosto))}${pm?`, equivalente al ${fmt1(pm*100)}% de la inversión`:''}. Este monto ${pm&&pm<=0.03?'es acotado y compatible con el presupuesto municipal corriente':'debe quedar comprometido en el presupuesto municipal de cada año'}, y se respalda con el certificado de compromiso de operación y mantención firmado por la autoridad${v.via==='fril'?' y el acuerdo del Concejo Municipal':''}. Sin este financiamiento la obra perdería estándar antes del término de su vida útil, por lo que es condición para su sostenibilidad.`))}}
  // Los antecedentes por adjuntar y los certificados van a la hoja de revisión interna (pedido de Gonzalo, 15-dic): el Word es solo el preinversional.
