@@ -238,28 +238,29 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261221i"></script>
+<script src="perfila-runtime.js?v=20261221j"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261221i"></script>
-<script src="docx.js?v=20261221i"></script>
-<script src="fund.js?v=20261221i"></script>
-<script src="salud.js?v=20261221i"></script>
-<script src="aps.js?v=20261221i"></script>
-<script src="gen.js?v=20261221i"></script>
-<script src="prof.js?v=20261221i"></script>
-<script src="gen2.js?v=20261221i"></script>
-<script src="planillas.js?v=20261221i"></script>
-<script src="informe.js?v=20261221i"></script>
-<script src="ppto.js?v=20261221i"></script>
-<script type="module">import * as C from "../core/calc_engine.js?v=20261221i";window.PerfilaCore=C;</script>
-<script src="gen3.js?v=20261221i"></script>
-<script src="s31.js?v=20261221i"></script>
-<script src="appgen.js?v=20261221i"></script>
-<script src="appflow.js?v=20261221i"></script>
-<script src="prc.js?v=20261221i"></script>
-<script src="territorio.js?v=20261221i"></script>
-<script src="agentes.js?v=20261221i"></script>
-<script src="figs.js?v=20261221i"></script>
+<script src="perfila-auth.js?v=20261221j"></script>
+<script src="docx.js?v=20261221j"></script>
+<script src="fund.js?v=20261221j"></script>
+<script src="salud.js?v=20261221j"></script>
+<script src="aps.js?v=20261221j"></script>
+<script src="gen.js?v=20261221j"></script>
+<script src="prof.js?v=20261221j"></script>
+<script src="gen2.js?v=20261221j"></script>
+<script src="planillas.js?v=20261221j"></script>
+<script src="informe.js?v=20261221j"></script>
+<script src="ppto.js?v=20261221j"></script>
+<script type="module">import * as C from "../core/calc_engine.js?v=20261221j";window.PerfilaCore=C;</script>
+<script type="module">import * as E from "../core/elegibilidad.js?v=20261221j";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
+<script src="gen3.js?v=20261221j"></script>
+<script src="s31.js?v=20261221j"></script>
+<script src="appgen.js?v=20261221j"></script>
+<script src="appflow.js?v=20261221j"></script>
+<script src="prc.js?v=20261221j"></script>
+<script src="territorio.js?v=20261221j"></script>
+<script src="agentes.js?v=20261221j"></script>
+<script src="figs.js?v=20261221j"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -706,7 +707,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.asub){projs[cur].claves.sub=+t.dataset.asub;touch();$('sec').innerHTML=asist(projs[cur]);window.scrollTo(0,0);return}
  if(t.dataset.anext){const P=projs[cur],n=+t.dataset.anext,e=asistErr(P,n);if(e){$('bloq').innerHTML=`<div class="bloq" role="alert">${esc(e)}</div>`;$('bloq').scrollIntoView({block:'center'});return}P.claves.sub=n+1;touch();$('sec').innerHTML=asist(P);window.scrollTo(0,0);return}
  if(t.dataset.next!==undefined){const P=projs[cur],tb=+t.dataset.next,es=erroresPaso(P,tb);if(es.length){$('bloq').innerHTML=`<div class="bloq" role="alert"><b>Para seguir, completa esto:</b><ul>${es.map(o=>`<li>${esc(o.t)}</li>`).join('')}</ul></div>`;$('bloq').scrollIntoView({block:'center'});return}P.paso=Math.max(pasoDe(P),stepIdx(tb)+1);touch();location.hash='#p/'+cur+'/'+(tb+1);return}
- if(t.id==='dl'){descargar(t);return}
+ if(t.id==='dl'){if(typeof eligBloqueo==='function'&&cur&&projs[cur]&&eligBloqueo(projs[cur])){rerenderSec();return}descargar(t);return}
  if(t.id==='dlrev'){descargarRev(t);return}
  if(t.id==='dlxl'){descargarXL(t);return}
  if(t.id==='dlof'){descargarXL(t,true);return}
@@ -769,6 +770,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261221i"></script>
+<script src="perfila-admin.js?v=20261221j"></script>
 </body>
 </html>

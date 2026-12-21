@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url';
 import { calcularMatriz, calcularPresupuesto, factorSocial, calcularCronograma } from '../core/calc_engine.js';
 import { proyectoDesdeWeb } from '../core/desde_web.js';
 import { runQAAudit } from '../core/qa_validator.js';
+import { evaluarElegibilidad, FRIL_2026 } from '../core/elegibilidad.js';
 import { prepararInforme, ensamblarInforme, limpiarCapitulo } from '../core/llm_writer.js';
 import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
 import { resumenCostos } from '../core/chapter_runner.js';
@@ -103,9 +104,45 @@ ok('QA-06: sin O&M (ni justificación) bloquea; ya no sirve poner 1', () => {
   assert.ok(qa.errores_criticos.some((e) => e.includes('QA-06 OPEX')));
 });
 
-ok('QA-M5K-01: 5.000 UTM o más se rechaza con el monto calculado', () => {
+ok('5.000 UTM o más: la elegibilidad detiene la validación con el monto calculado', () => {
   const qa = runQAAudit({ ...base, presupuesto: [{ ...base.presupuesto[0], monto_clp: 348755000 }] }, MP);
-  assert.ok(qa.errores_criticos.some((e) => e.includes('QA-M5K-01')));
+  assert.equal(qa.bloqueado, true);
+  assert.deepEqual(qa.errores_criticos, ['El monto alcanza o supera las 5.000 UTM ($348.755.000).']);
+});
+
+ok('elegibilidad: Puente Alto bloquea FRIL y recomienda menor a 5.000 UTM (plaza con SbN)', () => {
+  const r = evaluarElegibilidad({ comuna: 'Puente Alto', region: 'Región Metropolitana de Santiago', tipologia: 'Plaza', monto: 320967477 });
+  assert.equal(r.recomendada, 'fndr_menor_5000');
+  assert.ok(!r.elegibles.includes('fril'));
+  assert.equal(r.bloqueadas[0].motivo, 'Puente Alto es comuna urbana. FRIL 2026 (Res. Ex. N° 694/2026) solo aplica a las 18 comunas rurales.');
+  assert.equal(r.requisitosAdicionales.length, 1);
+  assert.ok(r.requisitosAdicionales[0].includes('SbN'));
+});
+
+ok('elegibilidad: comunas rurales, tipologías de Vialidad y Movilidad Rural y tope FRIL', () => {
+  assert.equal(FRIL_2026.comunas_rurales_elegibles.length, 18);
+  const ok1 = evaluarElegibilidad({ comuna: 'Pirque', tipologia: 'v:fril-veredas', monto: 300000000, linea: 'fril' });
+  assert.equal(ok1.recomendada, 'fril');
+  assert.equal(ok1.linea.elegible, true);
+  const plaza = evaluarElegibilidad({ comuna: 'San José de Maipo', tipologia: 'fril-plaza', linea: 'fril' });
+  assert.equal(plaza.linea.elegible, false);
+  assert.ok(plaza.linea.motivo.includes('Vialidad y Movilidad Rural'));
+  assert.equal(plaza.recomendada, 'fndr_menor_5000');
+  const caro = evaluarElegibilidad({ comuna: 'Tiltil', tipologia: 'iluminacion_publica', monto: 348755001, linea: 'fril' });
+  assert.ok(caro.linea.motivo.includes('supera el tope FRIL'));
+  assert.equal(caro.recomendada, 'fndr_sni');
+  const otra = evaluarElegibilidad({ comuna: 'Temuco', region: 'La Araucanía', tipologia: 'fril-plaza', linea: 'fril' });
+  assert.equal(otra.linea.elegible, true);
+  assert.equal(otra.avisos.length, 1);
+});
+
+ok('QA: FRIL en comuna urbana se detiene con el motivo exacto', () => {
+  const qa = runQAAudit({ ...base, linea_financiamiento: 'fril', tipologia: 'fril-veredas' }, MP);
+  assert.equal(qa.bloqueado, true);
+  assert.deepEqual(qa.errores_criticos, ['Puente Alto es comuna urbana. FRIL 2026 (Res. Ex. N° 694/2026) solo aplica a las 18 comunas rurales.']);
+  const prep = prepararInforme({ ...base, linea_financiamiento: 'fril', tipologia: 'fril-veredas' }, MP);
+  assert.equal(prep.listo, false);
+  assert.equal(prep.etapa_detenida, 'ELEGIBILIDAD');
 });
 
 ok('los pedidos al modelo traen las tablas calculadas y prohíben inventar cifras', () => {

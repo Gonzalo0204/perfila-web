@@ -127,7 +127,7 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
   // 2. FRENO QA obligatorio antes de redactar
   const qa = runQAAudit(projectData, masterParams, matriz);
   if (!qa.aprobado) {
-    return { listo: false, etapa_detenida: 'QA_GATE', errores: qa.errores_criticos, advertencias: qa.advertencias, matriz };
+    return { listo: false, etapa_detenida: qa.bloqueado ? 'ELEGIBILIDAD' : 'QA_GATE', errores: qa.errores_criticos, bloqueo: qa.bloqueo, advertencias: qa.advertencias, matriz };
   }
 
   // 3. Esqueleto metodológico aislado
