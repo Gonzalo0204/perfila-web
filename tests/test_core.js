@@ -178,4 +178,13 @@ ok('la redacción corrige "e" por "y" y cita un solo criterio OGUC', () => {
   assert.ok(prep.capitulos[0].prompt.includes('artículo 2.2.8'));
 });
 
+ok('las líneas sin MDSF no piden RS, RATE ni SEREMI', () => {
+  const prep = prepararInforme(base, MP);
+  assert.ok(prep.capitulos[2].prompt.includes('NO pasa por el Ministerio de Desarrollo Social'));
+  const r = ejecutarEditorCoherencia(base, [{ texto: 'La iniciativa está exenta del RATE. [completar: fecha estimada de obtención de RS].' }], prep.matriz);
+  assert.ok(r.hallazgos.some((h) => h.includes('obtención de RS')));
+  const ok2 = ejecutarEditorCoherencia(base, [{ texto: 'La iniciativa está exenta del RATE y no requiere RS.' }], prep.matriz);
+  assert.ok(!ok2.hallazgos.some((h) => h.includes('RS, RATE')));
+});
+
 console.log(`\n${n} pruebas OK\n`);

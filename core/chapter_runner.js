@@ -156,7 +156,8 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
       `4. Los textos del formulador (problema, situación actual, descripción, justificación) son la base: mejóralos y ordénalos, sin contradecirlos.`,
       `REGLAS DE NORMATIVA (iguales en todos los capítulos):`,
       `- Accesibilidad universal (Ley N° 20.422 y OGUC): en espacio público (plazas, áreas verdes, veredas, calzadas) cita solo el artículo 2.2.8 de la OGUC; el artículo 4.1.7 solo si la obra incluye una edificación (sede, baños, camarines). No alternes artículos entre secciones.`,
-      `- Cronograma: usa solo la carta Gantt, el plazo y los estados de pago de la matriz; no inventes fechas ni porcentajes.`
+      `- Cronograma: usa solo la carta Gantt, el plazo y los estados de pago de la matriz; no inventes fechas ni porcentajes.`,
+      ...(metodologia.requiere_mdsf === false ? [`- Esta línea NO pasa por el Ministerio de Desarrollo Social: no hay RS, RATE ni pronunciamiento de la SEREMI. No los pidas, no pidas sus fechas ni los pongas como hito del cronograma. La admisibilidad y la revisión técnica las hace el Gobierno Regional; si hace falta, di solo que la iniciativa está exenta del RATE.`] : [])
     ].join('\n')
   }));
 
