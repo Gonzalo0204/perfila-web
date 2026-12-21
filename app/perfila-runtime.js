@@ -6,6 +6,12 @@
   window.PERFILA_WEB = true;
 
   function token() { return window.PERFILA_TOKEN || null; }
+  // Si el reloj del computador va atrasado, el token puede vencer en el servidor antes de que Supabase lo renueve:
+  // ante un 401 se renueva la sesión una vez y se reintenta.
+  window.PERFILA_REFRESCAR = async function () {
+    try { const sb = window.PERFILA_SB; if (!sb) return false; const { data } = await sb.auth.refreshSession(); if (data && data.session) { window.PERFILA_TOKEN = data.session.access_token; return true; } } catch (e) {}
+    return false;
+  };
 
   const downloads = {
     async save({ filename, data }) {
@@ -24,7 +30,9 @@
     opts = opts || {};
     const headers = { 'Content-Type': 'application/json' };
     const t = token(); if (t) headers.Authorization = 'Bearer ' + t;
-    const r = await fetch('/api/claude', { method: 'POST', headers, body: JSON.stringify({ prompt, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '' }) });
+    const body = JSON.stringify({ prompt, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '' });
+    let r = await fetch('/api/claude', { method: 'POST', headers, body });
+    if (r.status === 401 && await window.PERFILA_REFRESCAR()) { headers.Authorization = 'Bearer ' + token(); r = await fetch('/api/claude', { method: 'POST', headers, body }); }
     if (!r.ok) {
       let m = ''; try { m = (await r.json()).error || ''; } catch (x) {}
       const e = new Error(m || ('No se pudo usar Claude (' + r.status + ')'));

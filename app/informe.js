@@ -10,7 +10,8 @@ function soporta(P){if(!P)return false;const f=(P.claves&&P.claves.fondo)||(P.me
  if(P.g&&FONDO_S31.test(f))return true;const v=P.v;return !!(v&&(v.via==='fril'||(v.via==='c33'&&v.tip!=='c33-est')))}
 
 async function api(body){const tk=root.PERFILA_TOKEN;if(!tk)throw new Error('Inicia sesión en Perfila web para usar el motor (no funciona en la vista previa).');
- const r=await fetch('/api/informe',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(body)});
+ const pide=t=>fetch('/api/informe',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+ let r=await pide(tk);if(r.status===401&&root.PERFILA_REFRESCAR&&await root.PERFILA_REFRESCAR())r=await pide(root.PERFILA_TOKEN);
  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('Error '+r.status)),{errores:j.errores||[]});return j}
 
 // ---------- Markdown → Word ----------
