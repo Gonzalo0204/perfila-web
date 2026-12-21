@@ -104,6 +104,7 @@ function desdeVia(P, linea) {
     const vida = num(v.alt1 && v.alt1.vida);
     presupuesto = prorratear(pa.map((r, i) => ({ codigo: String(i + 1), partida: r.partida, categoria: categoriaPartida(r.partida), base: r.base })), total)
       .map((r) => (vida && r.categoria === 'obras_civiles' ? { ...r, vida_util_anios: vida } : r));
+    if (gg) d.gastos_generales_pct = num(v.gg);
     d.nota_presupuesto = gg ? `Cada partida incluye su parte de los gastos generales y utilidades (${num(v.gg)} %) y del IVA (19 %).` : 'Cada partida incluye su parte del IVA (19 %).';
   }
   const om = num(v.mantCosto) ? [{ componente: txt(v.mantResp) ? `Mantención anual (${txt(v.mantResp)})` : 'Mantención anual', monto_anual_clp: num(v.mantCosto) }] : [];
@@ -172,6 +173,7 @@ function desdeS31(P) {
     compromiso_om: txt(g.gestion),
     // Con detalle por partida, el total de la alternativa se declara para que la QA verifique que cuadren al peso.
     monto_total_declarado_clp: det.length && invAlt ? invAlt : undefined,
+    gastos_generales_pct: det.length && num(g.gg) ? num(g.gg) : undefined,
     presupuesto: det.length ? det : agregados,
     om
   });

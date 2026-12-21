@@ -38,6 +38,15 @@ const $ = (n) => '$' + Math.round(n).toLocaleString('es-CL');
 const u = (n) => n.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pc = (n) => n.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
 
+/** Costo neto, gastos generales y utilidades, subtotal, IVA y valor total, a partir del total con IVA (como el pie del presupuesto del arquitecto). */
+export function resumenCostos(total, ggPct) {
+  const sub = Math.round(total / 1.19), gg = Number(ggPct) > 0 ? Number(ggPct) : 0, neto = gg ? Math.round(sub / (1 + gg / 100)) : sub;
+  const L = [{ concepto: 'Costo neto', monto: neto, negrita: true }];
+  if (gg) L.push({ concepto: `Gastos generales y utilidades ${String(gg).replace('.', ',')} %`, monto: sub - neto }, { concepto: 'Subtotal', monto: sub, negrita: true });
+  L.push({ concepto: 'IVA 19 %', monto: total - sub }, { concepto: 'Valor total', monto: total, negrita: true });
+  return L;
+}
+
 export function tablasMatriz(M, projectData) {
   const out = [];
   const P = M.presupuesto;
@@ -49,6 +58,10 @@ export function tablasMatriz(M, projectData) {
     out.push('|---|---|---|---:|---:|---:|' + (P.deportivo_clp ? '---|' : ''));
     P.filas.forEach((f) => out.push(`| ${f.codigo} | ${f.partida} | ${CATEGORIAS[f.categoria]} | ${$(f.monto_clp).slice(1)} | ${u(f.utm)} | ${pc(f.pct)} |` + (P.deportivo_clp ? ` ${f.deportivo ? 'Sí' : 'No'} |` : '')));
     out.push(`| | **Total** | | **${$(P.total_clp).slice(1)}** | **${u(P.total_utm)}** | **100 %** |` + (P.deportivo_clp ? ' |' : ''));
+    const R = resumenCostos(P.total_clp, projectData && projectData.gastos_generales_pct);
+    out.push('\nTABLA RESUMEN DE COSTOS (cópiala tal cual, debajo del presupuesto):');
+    out.push('| Concepto | Monto ($) |\n|---|---:|');
+    R.forEach((r) => out.push(r.negrita ? `| **${r.concepto}** | **${$(r.monto).slice(1)}** |` : `| ${r.concepto} | ${$(r.monto).slice(1)} |`));
     out.push('\nTABLA RESUMEN POR CATEGORÍA BIP:');
     out.push('| Categoría | Monto ($) | UTM | % |\n|---|---:|---:|---:|');
     P.por_categoria.forEach((c) => out.push(`| ${c.nombre} | ${$(c.monto_clp).slice(1)} | ${u(c.utm)} | ${pc(c.pct)} |`));
