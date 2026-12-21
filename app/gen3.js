@@ -405,7 +405,7 @@ function doc(E){
  else{X.push(H2(k==='anf'?'Descripción de la adquisición':k==='estudio'?'Descripción del estudio':'Descripción de las obras'));X.push(...txt(v.descripcion,'descripción'));
   if(num(v.cant))X.push(P_(`Magnitud: ${fmt(num(v.cant))} ${Tp.unidad||''}.`));
   if(k==='estudio'){X.push(H2('Términos de referencia'));X.push(...txt(v.tdrObjetivo,'objetivo del estudio según los términos de referencia'));X.push(...LIS(v.tdrProductos,'productos esperados'))}
-  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));if(FOTOS)X.push(...FOTOS())}}
+  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS())}}
  // 5. Evaluación
  if(k==='anf'){X.push(H1('Evaluación de alternativas de compra'));
   X.push(P_(`Se comparan las cotizaciones recibidas con el ${C.igual?'Valor Actual de Costos (VAC), porque todas tienen la misma vida útil':'Costo Anual Equivalente (CAE), porque las vidas útiles difieren'}, a la tasa social de descuento de ${pct(TSD)}, considerando el precio de compra y el costo anual de operación y mantención. Se elige la alternativa de menor ${C.igual?'VAC':'CAE'}.`));
