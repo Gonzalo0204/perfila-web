@@ -1,0 +1,21 @@
+{
+  "project_id": "DEMO-FRIL-2026-001",
+  "nombre": "Mejoramiento Plaza y Luminarias Demo",
+  "linea_financiamiento": "fril",
+  "anio_base": "2026",
+  "tipo_iniciativa": "publica",
+  "tasa_descuento": 0.055,
+  "horizonte_evaluacion_anios": 10,
+  "vida_util_anios": 10,
+  "incluye_valor_residual": false,
+  "bases_censales_usadas": ["INE_CENSO_2017"],
+  "texto_resumen": "Proyecto FRIL de mejoramiento de plaza comunitaria y luminarias LED.",
+  "entidades_ajenas_blacklist": ["La Pintana", "Maipú"],
+  "ue_anuales_matriz": 850,
+  "ue_anuales_evaluacion": 850,
+  "monto_utm": 4500,
+  "tiene_tabla_rpc": false,
+  "terreno_regularizado": true,
+  "costo_operacion_anual": 1800000,
+  "justificacion_opex_cero": false
+}

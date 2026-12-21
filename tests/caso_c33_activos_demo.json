@@ -1,0 +1,13 @@
+{
+  "project_id": "DEMO-C33A-2026-001",
+  "nombre": "Adquisición Camión Recolector Demo",
+  "linea_financiamiento": "circular_33_activos",
+  "anio_base": "2026",
+  "tipo_iniciativa": "publica",
+  "tasa_descuento": 0.055,
+  "horizonte_evaluacion_anios": 10,
+  "vida_util_anios": 10,
+  "monto_utm": 2800,
+  "incluye_obra_civil": true,
+  "cotizaciones_respaldo": 2
+}

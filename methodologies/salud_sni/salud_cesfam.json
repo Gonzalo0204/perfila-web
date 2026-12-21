@@ -1,0 +1,51 @@
+{
+  "sector": "salud",
+  "tipologia": "cesfam",
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_senior_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "alta_argumentacion_tecnica"
+  },
+  "capitulos": [
+    {
+      "id": "CAP-01",
+      "titulo": "1. Diagnóstico del Sector Salud",
+      "subtemas_obligatorios": [
+        "Contexto comunal y red asistencial de salud",
+        "Área de influencia",
+        "Población objetivo (Validada Fonasa)",
+        "Oferta actual y brecha de infraestructura/atención"
+      ]
+    },
+    {
+      "id": "CAP-02",
+      "titulo": "2. Planteamiento del Problema",
+      "subtemas_obligatorios": [
+        "Definición del problema central",
+        "Árbol de problemas (causas y efectos)",
+        "Árbol de objetivos y medios-fines"
+      ]
+    },
+    {
+      "id": "CAP-03",
+      "titulo": "3. Selección de la Alternativa",
+      "subtemas_obligatorios": [
+        "Identificación de alternativas de solución",
+        "Evaluación técnica y económica de alternativas",
+        "Justificación de la alternativa seleccionada"
+      ]
+    },
+    {
+      "id": "CAP-04",
+      "titulo": "4. Proyecto Definitivo",
+      "subtemas_obligatorios": [
+        "Descripción técnica y programa arquitectónico",
+        "Presupuesto e inversión a precios sociales (Sin IVA + RPC)",
+        "Costos de operación y mantención",
+        "Plan de implementación y sostenibilidad"
+      ]
+    }
+  ]
+}
