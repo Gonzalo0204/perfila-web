@@ -456,7 +456,7 @@ function doc(E){
  X.push(H1('Conclusión'));
  const O=observaciones(P,C).filter(o=>o.nivel==='error');
  {const ea=S.ea,b=ea&&ea.alts[ea.best],bd=num(v.benefDir),pc=String((P.problema&&P.problema.central)||'').trim().replace(/\.$/,'');
-  const frase=/^(las?|los?|el|\d)/i.test(pc)&&/\b(ven|tienen|carecen|presentan|sufren|no cuentan|enfrentan|deben)\b/i.test(pc);
+  const frase=LIMP()?LIMP().esOracion(pc):/^(las?|los?|el|\d)/i.test(pc)&&/\b(ven|tienen|carecen|presentan|sufren|no cuentan|enfrentan|deben)\b/i.test(pc);
   const c1=`La iniciativa ${M.nombre||''} responde ${pc?(frase?'al problema central identificado en el diagnóstico: '+(/^\d/.test(pc)?pc:low(pc)):'al problema de '+low(pc)):'al problema identificado en el diagnóstico'}${bd&&!/afecta|personas|habitantes/i.test(pc)?`, que afecta directamente a ${fmt(bd)} personas`:''}.`;
   const c2=b?` La alternativa seleccionada, ${low(b.nombre)}, tiene el menor costo anual equivalente (CAE de ${$(b.cae)}${b.caeB?`, ${$(b.caeB)} por beneficiario al año`:''}) evaluada a precios sociales con la tasa social de descuento de 5,5%, por lo que es la solución más eficiente para la sociedad.`:'';
   const c3=` Su costo total es de ${$(C.monto)}${C.totUTM?` (${fmt1(C.totUTM)} UTM)`:''}${v.via==='fril'&&num(v.umbralUTM)?`, dentro del máximo de ${fmt(num(v.umbralUTM))} UTM del FRIL`:''}, y su operación y mantención queda financiada por ${S.mantResp||'la institución responsable'}.`;

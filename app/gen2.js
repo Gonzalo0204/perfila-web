@@ -270,9 +270,9 @@ function doc(E){
  X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),String(P.problema.central)]):PEND('problema central')); // como texto (md): limpia marcadores y markdown
  {const SX=CE_SECT[Tp.sector]||{c:[],e:[]},pobIng=X3&&X3.nivel&&X3.nivel.com.pobIng!=null?(X3.nivel.com.pobIng<1?pct(X3.nivel.com.pobIng):fmt1(X3.nivel.com.pobIng)+'%'):null;
   const Dce={com,u,C,fmt,pct,pobIng};
-  const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>x.t===l);if(dd)return P_([R(l+'. ',{bold:true}),R(dd.d)]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
+  const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>x.t===l);const lt=l.replace(/[.\s]+$/,'');if(dd)return P_([R(lt+'. ',{bold:true}),R(dd.d)]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
    if(!t){const m=SX[tipoCE].concat(CE_GEN[tipoCE]).find(x=>x[0]===l);if(m)t=m[1].replace(/\{com\}/g,com)}
-   return t?P_([R(l+'. ',{bold:true}),R(t)]):LI(l)};
+   return t?P_([R(lt+'. ',{bold:true}),R(t)]):LI(l)};
   X.push(P_(`El problema central se origina en un conjunto de causas directas e indirectas y produce efectos sobre la población del área de influencia. A continuación se describe cada una con los antecedentes que la respaldan.`));
   X.push(P_([R('Causas',{bold:true})]));const cs=lines(P.problema.causas);if(cs.length)cs.forEach(l=>X.push(par(l,'c')));else X.push(PEND('causas'));
   X.push(P_([R('Efectos',{bold:true})]));const es=lines(P.problema.efectos);if(es.length)es.forEach(l=>X.push(par(l,'e')));else X.push(PEND('efectos'));}X.push(...FIG('arbol'));
@@ -300,7 +300,9 @@ function doc(E){
   if(CFw){const r=TXw.corregirCifrasDemanda(x,CFw,CFw.unidad);if(r.cambios.length){x=r.texto;(P.revNotas=P.revNotas||{})['g.'+k]=r.cambios.map(c=>'Cifra corregida: '+c)}}return x};
  X.push(H2('Oferta actual'));X.push(...txt(fixW('ofertaDesc',g.ofertaDesc),'descripción de la oferta actual (infraestructura existente, capacidad y estado)'));
  const apsRed=(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);return AP&&AP.es(P)&&g.tip==='cesfam'})();
- if(!apsRed){X.push(P_(`La capacidad actual se estima en ${fmt(C.of)} ${u}${/anual/.test(u)?'':' al año'}.`));if(/^(salud|educacion)$/.test(S.tema||''))X.push(...FIG('oferta'))} // el mapa de salud y educación solo es oferta del mismo servicio en esas tipologías; en el resto el catastro ya va en el área de influencia
+ if(!apsRed){// Mismo catastro que el área de influencia y la localización: existencia física ≠ capacidad efectiva cuantificada.
+  const TRo=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null,cco=TRo&&TRo.catConteo&&((P.ev||{}).cat||[]).length?TRo.catConteo(recintosCat(P),K):null,ua=`${u}${/anual/.test(u)?'':' al año'}`;
+  X.push(P_(cco&&cco.total?`Según el catastro, ${TRo.catFrase(cco).replace(/^el catastro registra /,'existen ')}. Su existencia física no equivale a oferta disponible: mientras su capacidad y su estado no se verifiquen con fichas de terreno, la oferta efectiva cuantificada para el balance es de ${fmt(C.of)} ${ua}${C.of>0?', según la capacidad informada por el formulador':''}.`:`La capacidad actual se estima en ${fmt(C.of)} ${ua}.`));if(/^(salud|educacion)$/.test(S.tema||''))X.push(...FIG('oferta'))} // el mapa de salud y educación solo es oferta del mismo servicio en esas tipologías; en el resto el catastro ya va en el área de influencia
  X.push(H2('Demanda'));X.push(...txt(fixW('demandaDesc',g.demandaDesc),'método de estimación de la demanda'));
  if(!apsRed){
  X.push(H2('Déficit'));
@@ -398,7 +400,9 @@ function doc(E){
  {const TXc=typeof window!=='undefined'&&window.PerfilaTxt,pc=String(P.problema.central||'').trim(),ed=(P.edit||{})['problema.centralCorto']&&String(P.problema.centralCorto||'').trim();
   const res=(ed||(TXc?TXc.resumirNodo(pc):pc.split(/(?<=\.)\s/)[0])||'una oferta insuficiente del servicio').replace(/\.$/,'');
   // Cierre breve: problema (frase corta, nunca el párrafo entero), población objetivo, demanda y déficit del año 1.
-  X.push(P_(`El problema que aborda el estudio en la comuna de ${com} es ${low(res)}. Afecta a ${num(g.pobObj)?fmt(num(g.pobObj))+' personas de la población objetivo':'la población objetivo'}${g.lugar?' de '+g.lugar:''}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}, lo que deja un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`))}
+  // "es que …" si el problema es una oración con verbo ("Los vecinos tienen…"); "es …" si es un sintagma nominal.
+  const LP=LIMP(),frP=LP?LP.fraseProblema(res):low(res);
+  X.push(P_(`El problema que aborda el estudio en la comuna de ${com} es ${frP}. Afecta a ${num(g.pobObj)?fmt(num(g.pobObj))+' personas de la población objetivo':'la población objetivo'}${g.lugar?' de '+g.lugar:''}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}, lo que deja un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`))}
  if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)} y un ${(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:null;const ce=AP&&AP.es(P)?(AP.cea(P,C,X3)||[])[C.best]:null;return ce?'costo equivalente por atención de '+$(ce.ceaCon)+' (incluido el costo de los usuarios)':indNom+' de '+$(A.ind)})()}.`));
  X.push(P_(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?`Por tratarse de un proyecto menor a 5.000 UTM, exento del informe del Ministerio de Desarrollo Social y Familia, se solicita al Gobierno Regional su revisión técnica y su declaración de admisibilidad para financiar la etapa de ${etapaNom(g.etapa).toLowerCase()} con cargo al Subtítulo 31.`:`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
 

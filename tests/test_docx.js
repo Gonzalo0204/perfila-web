@@ -54,12 +54,14 @@ function proyecto() {
   P.g.alts[1] = Object.assign(P.g.alts[1], { desc: 'Reposición completa de los recintos. | Indicador | Alternativa 1 | Alternativa 2 | |---|---|---| | VAC | 100 | 200 | | CAE | 10 | 20 | Su vida útil es de 30 años.', obra: 260000000, eqm: 15000000, mant: 2500000 });
   // Catastro: 6 recintos, 2 dentro de la UV del área de influencia.
   P.ev = { cat: [0, 1, 2, 3, 4, 5].map((i) => ['Plaza de prueba ' + (i + 1), 'Plaza', '', 150 + i * 150, 'OpenStreetMap; UV ' + (i < 2 ? 'X1' : 'X' + (i + 1)), [-33.6 + i * 0.001, -70.6]]), enc: [], conteo: [] };
-  P.g.ofertaDesc = 'En el entorno se identifican 4 recintos deportivos catastrados. Se excluyen 2 recintos ubicados a más de 800 m por su distancia. Su capacidad se describe en la sección "Descripción de la oferta".';
+  P.g.ofertaDesc = 'En el entorno se identifican 4 recintos deportivos catastrados. Se excluyen 2 recintos ubicados a más de 800 m por su distancia. El catastro de oferta no registra recintos que presten actualmente el servicio. Su capacidad se describe en la sección "Descripción de la oferta".';
+  P.g.terreno = 'El catastro registra 6 recintos en el entorno, de los cuales 2 se ubican dentro de la unidad vecinal X1. Los otros 6 recintos del entorno se ubican en unidades vecinales vecinas.';
   P.g.demandaDesc = 'La demanda se estima según el "Marco de política" del sector y lo indicado en "Alcance".\n\nComparación de indicadores:\n\n| Indicador | Alternativa 1 | Alternativa 2 |\n|---|---|---|\n| Inversión | 160 | 275 |';
   P.g.gestion = 'La Municipalidad operará el recinto. [DATO PENDIENTE: convenio de operación]. Ver "Terreno" y "Modelo de gestión".';
   P.problema = Object.assign(P.problema || {}, {
-    central: 'Déficit de espacios deportivos en buen estado en el área de influencia',
-    causas: 'Deterioro de las superficies de juego\nFalta de iluminación\nSe depuran del árbol las causas que carecen de respaldo en el diagnóstico.',
+    central: 'Los 5.000 habitantes de la unidad vecinal X1 tienen restringida la práctica deportiva por el mal estado de sus plazas.',
+    det: { c: [{ t: 'Deterioro de las superficies de juego.', d: 'Las superficies están gastadas en las plazas..' }], e: [{ t: 'Baja práctica deportiva', d: 'Disminuye el uso de los recintos.. ' }] },
+    causas: 'Deterioro de las superficies de juego.\nFalta de iluminación\nSe depuran del árbol las causas que carecen de respaldo en el diagnóstico.',
     efectos: 'Baja práctica deportiva\nUso de espacios inseguros\nSe depuran del árbol los efectos que carecen de respaldo en el diagnóstico, y se conservan los que tienen evidencia.',
   });
   P.objetivos = Object.assign(P.objetivos || {}, { general: 'Mejorar los espacios deportivos', especificos: 'Renovar superficies\nIluminar los recintos' });
@@ -106,7 +108,27 @@ await ok('un solo conteo de recintos (total del entorno y dentro de la UV)', () 
   assert.ok(!/Se excluyen 2 recintos/.test(txt), 'quedó la exclusión por distancia');
   assert.ok(/6 recintos[^.]*de los cuales 2 se ubican dentro de la unidad vecinal X1/.test(txt), 'falta la frase oficial del catastro');
   const ns = [...txt.matchAll(/\b(\d+) recintos/g)].map((m) => +m[1]);
-  assert.ok(ns.every((x) => x === 6 || x === 2), 'otro número de recintos: ' + ns.join(', '));
+  assert.ok(ns.every((x) => x === 6 || x === 2 || x === 4), 'otro número de recintos (total 6, dentro 2, fuera 4): ' + ns.join(', '));
+});
+await ok('sin puntos dobles ni espacios antes de la puntuación (los puntos suspensivos se respetan)', () => {
+  assert.ok(!/(?<!\.)\.[ \t]*\.(?!\.)/.test(txt), 'quedó ".." en: ' + (txt.match(/[^\n]{0,40}(?<!\.)\.\s*\.(?!\.)[^\n]{0,10}/) || [''])[0]);
+  assert.ok(!/\S[ \t]+[,;]/.test(txt), 'quedó un espacio antes de una coma o punto y coma');
+  assert.equal(L.puntuacion('en las plazas.. Fin... Total , 2 .'), 'en las plazas. Fin... Total, 2.');
+});
+await ok('Conclusiones: "es que …" con una oración y "es …" con un sintagma nominal', () => {
+  assert.ok(/El problema que aborda el estudio en la comuna de Comuna Prueba es que los 5\.000 habitantes/.test(txt), 'falta "es que los 5.000 habitantes"');
+  assert.ok(!/ es los /.test(txt));
+  assert.equal(L.fraseProblema('Déficit de espacios deportivos en buen estado'), 'déficit de espacios deportivos en buen estado');
+  assert.equal(L.fraseProblema('La población carece de espacios seguros.'), 'que la población carece de espacios seguros');
+  assert.equal(L.fraseProblema('Insuficiente oferta de recintos que están habilitados'), 'insuficiente oferta de recintos que están habilitados');
+});
+await ok('recintos: los otros = total − dentro de la UV; la oferta no niega lo que el catastro registra', () => {
+  assert.ok(/Los otros 4 recintos del entorno/.test(txt), 'los "otros" deben ser 4 (6 − 2)');
+  assert.ok(!/no registra recintos que presten/.test(txt));
+  assert.ok(/Según el catastro, existen 6 recintos[^.]*\. Su existencia física no equivale a oferta disponible[^.]*oferta efectiva cuantificada para el balance es de 0/.test(txt), '7.1 no distingue existencia y capacidad');
+  const D = ctx.PerfilaAg && ctx.PerfilaAg.resumen ? ctx.PerfilaAg.resumen(P, G2.calc(P)) : null;
+  assert.ok(D, 'PerfilaAg.resumen no disponible');
+  assert.deepEqual([D.catastro_conteo_oficial.total_recintos_entorno, D.catastro_conteo_oficial.recintos_en_uv_directa, D.catastro_conteo_oficial.recintos_fuera_uv], [6, 2, 4]);
 });
 await ok('el cálculo económico y la Carta Gantt no cambian', () => {
   assert.equal(JSON.stringify(G2.calc(P)), calcAntes);

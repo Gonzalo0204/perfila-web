@@ -74,15 +74,40 @@ function refsIndice(t,toc){const idx=Array.isArray(toc)&&toc.length&&toc[0].full
 /* ---------- Conteo de recintos del catastro ---------- */
 const NUMREC=/\b(\d{1,3})\s+(recintos?|espacios(?:\s+deportivos|\s+p[uú]blicos)?|equipamientos?|instalaciones)\b/gi;
 const CTXREC=/catastr|identific|registr|entorno|existen|cuenta con|se ubican|emplazad|levantad|oferta/i;
-const SUB=/^.{0,45}?(a menos de|en (mal|regular|buen) estado|m[aá]s cercan|dentro de|fuera de|de los cuales|con (iluminaci|cierre|camarines))/i;
+const SUB=/^.{0,45}?(a menos de|en (mal|regular|buen) estado|m[aá]s cercan|con (iluminaci|cierre|camarines))/i;
 function corregirConteoRecintos(t,cc){const cambios=[],s=String(t==null?'':t);if(!cc||!cc.total||!/recinto|espacio|equipamiento|instalaci/i.test(s))return {texto:s,cambios};
- const ok=new Set([cc.total,cc.dentro].filter(x=>x!=null));
+ const fuera=cc.dentro!=null?cc.total-cc.dentro:null,ok=new Set([cc.total,cc.dentro,fuera].filter(x=>x!=null));
  const out=parrafos(s,p=>p.split(ORAC).filter(o=>{
    // No se excluyen recintos del conteo por distancia: esa oración se quita (el total es uno solo).
    if(/\b(se\s+)?(excluy\w*|descart\w*|omit\w*|no\s+se\s+consider\w*|se\s+dejan?\s+fuera)\b[^.]*\b(recintos?|espacios|equipamientos?)\b/i.test(o)&&/\d\s*(m|km|metros)\b|distancia/i.test(o)){cambios.push('Se quitó: '+o.trim().slice(0,120));return false}return true})
-  .map(o=>{if(!CTXREC.test(o))return o;return o.replace(NUMREC,(m,n,w,off,all)=>{const k=+n;if(ok.has(k)||SUB.test(all.slice(off+m.length)))return m;
-   const v=cc.dentro!=null&&/unidad(es)? vecinal|\bUV\b|influencia directa/i.test(all)&&!/entorno|total/i.test(all)?cc.dentro:cc.total;if(v===k)return m;cambios.push(`"${m}" → "${v} ${w}" en: ${o.trim().slice(0,90)}`);return v+' '+w})}).join(' '));
+  .map(o=>{if(!CTXREC.test(o))return o;return o.replace(NUMREC,(m,n,w,off,all)=>{const k=+n;
+   // Cada cifra se compara con la que le corresponde: dentro de la UV, fuera de ella ("los otros N") o el total del entorno.
+   const pre=all.slice(0,off),antes=pre.slice(-30),despues=all.slice(off+m.length,off+m.length+60);let v;
+   if(cc.dentro!=null&&(/^[^.]{0,40}\bdentro de (la|las|los) (unidad|UV|[aá]rea de influencia directa)/i.test(despues)||/\bdentro de (la|las|los) (unidad|UV|[aá]rea de influencia directa)[^,;]*$/i.test(pre)))v=cc.dentro;
+   else if(fuera!=null&&(/\b(otros|restantes|dem[aá]s)\s*$/i.test(antes)||/^[^.]{0,40}\b(fuera de|en otras? unidad)/i.test(despues)))v=fuera;
+   else if(/\b(de los cuales|de ellos|de estos)\b[^,;]*$/i.test(pre)||SUB.test(despues))return m;
+   else if(k===cc.total||(k===cc.dentro||k===fuera)&&/unidad(es)? vecinal|\bUV\b|influencia directa/i.test(all))return m;else v=cc.total;
+   if(v===k)return m;cambios.push(`"${m}" → "${v} ${w}" en: ${o.trim().slice(0,90)}`);return v+' '+w})}).join(' '));
  return {texto:out,cambios}}
+
+
+/* ---------- Puntuación ---------- */
+// ".." → "." (sin tocar los puntos suspensivos "..."), ",." → ".", y sin espacios antes de , ; : .
+const puntuacion=t=>String(t==null?'':t).replace(/(?<!\.)\.[ \t]*\.(?!\.)/g,'.').replace(/,[ \t]*\./g,'.').replace(/[ \t]+([,;:]|\.(?!\.|\d))/g,'$1');
+
+/* ---------- Problema central dentro de una oración ("El problema … es …") ---------- */
+// Si el problema es una oración con verbo conjugado ("Los vecinos tienen…"), va como "es que los vecinos tienen…";
+// si es un sintagma nominal ("Déficit de espacios…"), va como "es déficit de espacios…". El verbo de una subordinada ("… que están …") no cuenta.
+const VERBO=/(^|\s)(tiene|tienen|presenta|presentan|carece|carecen|cuenta|cuentan|existe|existen|es|son|est[aá]|est[aá]n|enfrenta|enfrentan|sufre|sufren|dispone|disponen|accede|acceden|requiere|requieren|ha|han|hay|debe|deben|puede|pueden|utiliza|utilizan|usa|usan|practica|practican|vive|viven|registra|registran|muestra|muestran|alcanza|alcanzan|se\s+\p{L}+(?:a|e|an|en))(?=\s|[,.;]|$)/iu;
+function esOracion(t){const s=String(t||'').trim();if(!s)return false;const sinSub=s.replace(/\b(que|quienes|donde|cuando|cuyo|cuya|cuyos|cuyas|el cual|la cual|los cuales|las cuales)\b[^,;]*/gi,' ');return VERBO.test(sinSub)}
+const minus=t=>String(t||'').replace(/^(\s*)(\p{Lu})(?!\p{Lu})/u,(m,a,c)=>a+c.toLowerCase());
+function fraseProblema(t){const s=String(t||'').trim().replace(/\.$/,'');return esOracion(s)?'que '+minus(s):minus(s)}
+
+/* ---------- Oraciones que niegan recintos que el catastro sí tiene ---------- */
+const NIEGA=/\b(no\s+(se\s+)?(identifica|registra|observa|encuentra|detecta|reconoce|existe|hay|cuenta\s+con)n?|ning[uú]n|sin)\s+(\p{L}+\s+){0,3}?(recintos?|espacios?\s+(deportivos?|p[uú]blicos?|comunitarios?)|instalaciones|equipamientos?|canchas?)\b(?![^.]*\b(en\s+buen\s+estado|habilitad|certificad|con\s+capacidad\s+cuantificada|cuantificad))/iu;
+const niegaRecintos=t=>NIEGA.test(String(t||''));
+function sinNegacionCatastro(t,total){const q=[],s=String(t==null?'':t);if(!total||!niegaRecintos(s))return {texto:s,quitadas:q};
+ return {texto:parrafos(s,p=>p.split(ORAC).filter(o=>{if(niegaRecintos(o)){q.push(o.trim());return false}return true}).join(' ')),quitadas:q}}
 
 /* ---------- Detector para pruebas y para la hoja de revisión ---------- */
 const VIEJAS=['Marco de política','Descripción de la oferta'];
@@ -93,7 +118,7 @@ function problemasTexto(t){const s=String(t||''),p=[];
  VIEJAS.forEach(v=>{if(new RegExp('["“«‘]'+v,'i').test(s))p.push('remisión antigua: '+v)});
  return p}
 
-const API={norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
+const API={puntuacion,esOracion,fraseProblema,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.PerfilaLimpio=API;
 })(typeof window!=='undefined'?window:globalThis);

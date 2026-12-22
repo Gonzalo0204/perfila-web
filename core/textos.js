@@ -117,7 +117,7 @@ const conDistancia = (x) => nombreRecinto(x.nombre) + (x.distancia_m ? ` (a ${fm
 export function limpiarDistanciaDoble(t) {
   return String(t || '').replace(/\(\s*(?:a\s+)?([\d.,]+)\s*(m|km)\s*\)\s*\(\s*a\s+\1\s*\2\s*\)/gi, '(a $1 $2)');
 }
-const NIEGA_RECINTOS = /no se (identifican|registran|observan|encuentran|detectan|reconocen)\s+(recintos|espacios|instalaciones|equipamientos?|canchas|infraestructuras?)|no (existen|hay) (recintos|espacios deportivos|instalaciones|canchas|equipamientos?)|no corresponde informar distancias/i;
+const NIEGA_RECINTOS = /no se (identifican|registran|observan|encuentran|detectan|reconocen)\s+(recintos|espacios|instalaciones|equipamientos?|canchas|infraestructuras?)|no (se )?(identifica|registra|observa|encuentra|detecta|reconoce)n?\s+(ning[uú]n\s+)?(recintos?|espacios? (deportivos?|p[uú]blicos?)|instalaciones|equipamientos?|canchas?)\b(?![^.]*(en buen estado|habilitad|cuantificad))|no (existen|hay) (recintos|espacios deportivos|instalaciones|canchas|equipamientos?)|no corresponde informar distancias/i;
 export function contradiceCatastro(texto, nRecintos) {
   return Number(nRecintos) > 0 && NIEGA_RECINTOS.test(String(texto || ''));
 }
@@ -131,7 +131,8 @@ export function reglaOfertaCatastro(recintos, unidad, conteo) {
   // Un solo conteo: el total del entorno (sin excluir ninguno por distancia) y, si se conoce, cuántos están dentro de la unidad vecinal.
   const c = conteo || {};
   const ent = `en el entorno${c.radio ? ' de hasta ' + c.radio : ''} del proyecto`;
-  const dentro = c.dentro != null ? `, de los cuales ${c.dentro} se ubica${c.dentro === 1 ? '' : 'n'} dentro de la unidad vecinal del área de influencia directa` : '';
+  const fuera = c.dentro != null ? (c.fuera != null ? c.fuera : r.length - c.dentro) : null;
+  const dentro = c.dentro != null ? `, de los cuales ${c.dentro} se ubica${c.dentro === 1 ? '' : 'n'} dentro de la unidad vecinal del área de influencia directa${fuera > 0 ? ` y ${fuera} fuera de ella (los otros o restantes recintos son siempre ${fuera}, nunca el total)` : ''}` : '';
   return `El catastro registra ${r.length} recinto${r.length > 1 ? 's' : ''} ${ent}${dentro}: ${lista}. Usa exactamente ${r.length === 1 ? 'esa cifra' : 'esas cifras'} en todas las secciones; no excluyas recintos por su distancia ni escribas otro número. PROHIBIDO escribir "no se identifican recintos" o que no existe oferta. Escribe que ${ent} se identifican ${r.length} recintos catastrados${dentro} (nómbralos con su distancia), que no cuentan con capacidad efectiva cuantificada en ${u} ni estado de conservación verificado en terreno, y que por eso, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`;
 }
 
