@@ -80,9 +80,9 @@ function comunes(P, linea) {
     erd: txt(K.erd),
     pladeco: txt([K.pladeco, K.pladecoAnio && `(${K.pladecoAnio})`].filter(Boolean).join(' ')),
     problema: txt(pr.central),
-    problema_central_resumen: txt(pr.centralCorto) || resumirNodo(pr.central),
+    problema_central_resumen: ((P.edit || {})['problema.centralCorto'] && txt(pr.centralCorto)) || resumirNodo(pr.central),
     objetivo_general: txt((P.objetivos || {}).general),
-    objetivo_general_resumen: txt((P.objetivos || {}).generalCorto) || resumirNodo((P.objetivos || {}).general),
+    objetivo_general_resumen: ((P.edit || {})['objetivos.generalCorto'] && txt((P.objetivos || {}).generalCorto)) || resumirNodo((P.objetivos || {}).general),
     justificacion: txt(T.justificacion),
     cronograma: cronogramaDe(P)
   };

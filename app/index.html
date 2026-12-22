@@ -239,31 +239,31 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261221l"></script>
+<script src="perfila-runtime.js?v=20261222a"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261221l"></script>
-<script src="docx.js?v=20261221l"></script>
-<script src="fund.js?v=20261221l"></script>
-<script src="salud.js?v=20261221l"></script>
-<script src="aps.js?v=20261221l"></script>
-<script src="gen.js?v=20261221l"></script>
-<script src="prof.js?v=20261221l"></script>
-<script src="gen2.js?v=20261221l"></script>
-<script src="planillas.js?v=20261221l"></script>
-<script src="informe.js?v=20261221l"></script>
-<script src="ppto.js?v=20261221l"></script>
-<script type="module">import * as C from "../core/calc_engine.js?v=20261221l";window.PerfilaCore=C;</script>
-<script type="module">import * as T from "../core/textos.js?v=20261221l";window.PerfilaTxt=T;</script>
-<script type="module">import * as PR from "../core/prompts_campos.js?v=20261221l";window.PerfilaPrompts=PR;</script>
-<script type="module">import * as E from "../core/elegibilidad.js?v=20261221l";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
-<script src="gen3.js?v=20261221l"></script>
-<script src="s31.js?v=20261221l"></script>
-<script src="appgen.js?v=20261221l"></script>
-<script src="appflow.js?v=20261221l"></script>
-<script src="prc.js?v=20261221l"></script>
-<script src="territorio.js?v=20261221l"></script>
-<script src="agentes.js?v=20261221l"></script>
-<script src="figs.js?v=20261221l"></script>
+<script src="perfila-auth.js?v=20261222a"></script>
+<script src="docx.js?v=20261222a"></script>
+<script src="fund.js?v=20261222a"></script>
+<script src="salud.js?v=20261222a"></script>
+<script src="aps.js?v=20261222a"></script>
+<script src="gen.js?v=20261222a"></script>
+<script src="prof.js?v=20261222a"></script>
+<script src="gen2.js?v=20261222a"></script>
+<script src="planillas.js?v=20261222a"></script>
+<script src="informe.js?v=20261222a"></script>
+<script src="ppto.js?v=20261222a"></script>
+<script type="module">import * as C from "../core/calc_engine.js?v=20261222a";window.PerfilaCore=C;</script>
+<script type="module">import * as T from "../core/textos.js?v=20261222a";window.PerfilaTxt=T;</script>
+<script type="module">import * as PR from "../core/prompts_campos.js?v=20261222a";window.PerfilaPrompts=PR;</script>
+<script type="module">import * as E from "../core/elegibilidad.js?v=20261222a";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
+<script src="gen3.js?v=20261222a"></script>
+<script src="s31.js?v=20261222a"></script>
+<script src="appgen.js?v=20261222a"></script>
+<script src="appflow.js?v=20261222a"></script>
+<script src="prc.js?v=20261222a"></script>
+<script src="territorio.js?v=20261222a"></script>
+<script src="agentes.js?v=20261222a"></script>
+<script src="figs.js?v=20261222a"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -571,12 +571,12 @@ function secBody(i){
  const P=projs[cur];useP(P);const C=G.calc(P);if(PerfilaG2.esGen(P))return secGen(i,P,C);
  switch(i){
  case 0:return card('Datos de la iniciativa',`<div class="grid">${F('meta.nombre','Nombre de la iniciativa',{wide:1,h:'Como aparecerá en el BIP: acción + objeto + localización'})}${F('meta.idi','Código IDI (BIP)',{h:'Déjalo vacío si aún no tiene'})}${F('meta.etapa','Etapa',{sel:[['Ejecución','Ejecución']],h:'El SAR es prototipo MINSAL: postula directo a ejecución'})}${F('meta.comuna','Comuna',{list:'dl-com',ph:'Escribe y elige de la lista',h:'Al elegirla se completa la región'})}${F('meta.region','Región',{sel:[['','Elige una región']].concat(REGIONES.map(r=>[r,r]))})}${F('meta.servicio','Servicio de Salud',{ph:'Ej.: Metropolitano Sur Oriente',h:'Aparece en la portada'})}${F('meta.institucion','Institución responsable',{list:'dl-inst',ph:'Elige o escribe',h:'Quien postula la iniciativa'})}${F('meta.unidadTecnica','Unidad técnica',{list:'dl-ut',ph:'Elige o escribe',h:'Quien formula y ejecuta técnicamente'})}${F('meta.fuente','Fuente de financiamiento',{selg:FUENTES})}${F('meta.fecha','Fecha del estudio',{h:'Ej.: Enero 2027'})}</div><p class="sub" id="fuente-h" style="margin-top:12px"></p>${dl('dl-com',comList(P))}${dl('dl-inst',sugInst(P))}${dl('dl-ut',sugUT(P))}`,'Tipología: Salud › Atención primaria de urgencia › SAR. Metodología APS 2025 y PCPS 2026.');
- case 1:return card('1. Presentación',`<div class="grid">${F('textos.politica','Política sectorial',{area:1,rows:7,ai:1,h:'Separa los párrafos con una línea en blanco'})}${F('textos.alcance','Alcance del dispositivo SAR',{area:1,ai:1})}</div>`)+card('2. Objetivos',`<div class="grid">${F('objetivos.general','Objetivo general',{area:1,rows:2,ai:1})}${F('objetivos.generalCorto','Objetivo general para el árbol (máx. 25 palabras)',{ph:nodoPh(P,'o'),h:'Frase corta para la caja central del árbol de objetivos. En blanco se resume sola.'})}${F('objetivos.especificos','Objetivos específicos',{area:1,rows:7,ai:1,h:'Uno por línea'})}</div>`);
+ case 1:return card('1. Presentación',`<div class="grid">${F('textos.politica','Política sectorial',{area:1,rows:7,ai:1,h:'Separa los párrafos con una línea en blanco'})}${F('textos.alcance','Alcance del dispositivo SAR',{area:1,ai:1})}</div>`)+card('2. Objetivos',`<div class="grid">${F('objetivos.general','Objetivo general',{area:1,rows:2,ai:1})}${FCorto(P,'o')}${F('objetivos.especificos','Objetivos específicos',{area:1,rows:7,ai:1,h:'Uno por línea'})}</div>`);
  case 2:return resumenDC(P)+(P.diag.autoComuna?`<div class="alert" style="background:var(--okbg);color:var(--ok)">Datos de <b>${esc(P.diag.autoComuna)}</b> completados automáticamente: Censo 2024 (INE) y estimación comunal de pobreza 2024 (MDSF). Puedes corregirlos.</div>`:`<div class="alert">Elige la comuna en Identificación o en Preguntas clave y estos datos se completan solos.</div>`)+card('4. Antecedentes comunales: población',`<div class="grid">${F('diag.pobComuna','Población comunal',{n:'hab.'})}${F('diag.pobRegion','Población regional',{n:'hab.'})}${F('diag.viviendas','Viviendas',{n:'viv.'})}${F('diag.pob65','Personas de 65 años o más',{n:'hab.'})}${F('diag.pob014','Personas de 0 a 14 años',{n:'hab.'})}${F('diag.superficie','Superficie comunal (opcional)',{n:'km²'})}${F('diag.influencia','Área de influencia',{area:1,rows:3})}</div>`,'Fuente: Censo de Población y Vivienda 2024 (INE).')+
   card('4.3 y 4.4 Características socioeconómicas y pobreza',`<div class="grid">${F('diag.pobreza','Pobreza por ingresos',{n:'%'})}${F('diag.pobrezaPers','Personas en pobreza',{n:'pers.'})}${F('diag.hacin','Viviendas con hacinamiento',{n:'%'})}${F('diag.hacinViv','Viviendas hacinadas',{n:'viv.'})}</div>`,'Pobreza: estimación comunal 2024 del MDSF (áreas pequeñas, CASEN). Hacinamiento: Censo 2024.')+
   card('6. Red de urgencia de la comuna',TB('diag.red',[{t:'Establecimiento',w:240},{t:'Atenciones último año',n:1}])+`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn sm sec" type="button" id="reddeis">Traer atenciones DEIS 2025</button><span class="st">Sin IA: usa la base de Atenciones de Urgencia del DEIS (SAPU, SAR y SUR de la comuna). Puedes corregir las cifras con el informe del Servicio.</span></div>`,'Atenciones de urgencia de APS por establecimiento. Se completan con el DEIS 2025; el Word agrega la variación 2024-2025, causas y edades.')+
   card('8. Oferta actual',`<div class="grid">${F('diag.supActual','Superficie actual del SAPU',{n:'m²'})}${F('textos.oferta','Descripción de la oferta actual',{area:1,ai:1})}</div>`);
- case 3:return card('7.1 Problemática de salud (árbol de problemas)',`<div class="grid">${F('problema.central','Problema central',{area:1,rows:3,ai:1})}${F('problema.centralCorto','Problema central para el árbol (máx. 25 palabras)',{ph:nodoPh(P,'p'),h:'Frase corta para la caja central de la figura. En blanco se usa la primera oración del problema, recortada sin puntos suspensivos.'})}${F('problema.causas','Causas',{area:1,rows:7,ai:1,h:'Una por línea'})}${F('problema.efectos','Efectos',{area:1,rows:6,ai:1,h:'Uno por línea'})}</div>`);
+ case 3:return card('7.1 Problemática de salud (árbol de problemas)',`<div class="grid">${F('problema.central','Problema central',{area:1,rows:3,ai:1})}${FCorto(P,'p')}${F('problema.causas','Causas',{area:1,rows:7,ai:1,h:'Una por línea'})}${F('problema.efectos','Efectos',{area:1,rows:6,ai:1,h:'Uno por línea'})}</div>`);
  case 4:return card('7.5 a 9. Proyección y demanda',`<div class="grid">${F('demanda.base','Año base',{n:''})}${F('demanda.crec','Crecimiento anual',{n:'%',h:P.demanda.fuenteCrec?'Automático: '+P.demanda.fuenteCrec:'Se completa con la región de la comuna'})}${F('demanda.coef','Consultas de urgencia por habitante',{n:'/año'})}${F('demanda.produccion','Producción actual del SAPU',{n:'aten.'})}${F('demanda.sectores','Sectores del área de influencia')}${F('demanda.pobSectores','Población de esos sectores (Censo)',{n:'hab.',h:'Para contrastar con la población objetivo'})}${F('demanda.respaldo','Respaldo de la población objetivo',{area:1,rows:3,h:'Ej.: población inscrita validada FONASA 2025 del CES'})}</div>`)+
   `<div class="kp" id="live-dem"></div>`;
  case 5:return card('11. Proyecto definitivo: alternativas',`<div class="grid">${F('textos.alternativaBase','Situación base optimizada',{area:1,ai:1,h:'Por qué no basta con mejorar la gestión actual'})}</div>`+P.alts.map((a,i)=>`<h3 style="margin:18px 0 8px">${esc(a.nombre||'Alternativa '+(i+1))}</h3><div class="grid">${F(`alts.${i}.nombre`,'Nombre corto')}${F(`alts.${i}.desc`,'Descripción',{wide:1})}${F(`alts.${i}.terreno`,'Situación del terreno')}${F(`alts.${i}.valorTerreno`,'Valor del terreno',{n:'$',h:'0 si no tiene costo de oportunidad'})}${F(`alts.${i}.cambiaLocalizacion`,'',{chk:'Cambia la localización respecto de la situación actual'})}</div>`).join(''),'Ambas alternativas comparten programa, equipos y dotación; se diferencian por el terreno y las obras.')+
@@ -773,6 +773,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261221l"></script>
+<script src="perfila-admin.js?v=20261222a"></script>
 </body>
 </html>
