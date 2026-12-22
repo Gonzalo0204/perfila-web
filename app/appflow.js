@@ -539,11 +539,11 @@ function agObsHtml(P,A){if(!A.ia||!A.ia.length)return '';const ia=SAMPLE||(typeo
  A.ia.forEach(o=>{if(!o.tipo)PerfilaAg.clasificarObs(P,o)});
  const pend=agPendIA(A),corriendo=A.ia.some(o=>o.estado==='corrigiendo');
  const todas=pend.length>1?`<div class="agtodas"><button class="btn sm" type="button" data-agiaall="1"${corriendo||!ia?' disabled':''}>${corriendo?'Reescribiendo con IA…':`Reescribir las ${pend.length} secciones observadas con IA`}</button><span class="st">Usa IA y consume créditos. Puedes deshacer cada una.</span></div>`:'';
- return `<h4 style="margin:10px 0 4px">Observaciones del analista</h4>${todas}<ul class="obs agobs">${A.ia.map((o,i)=>{const ok=o.estado==='corregida',run=o.estado==='corrigiendo',ir=ok?null:agIr(P,o,o.tipo!=='accion_usuario'&&!!o.campo);
+ return `<h4 style="margin:10px 0 4px">Observaciones del analista</h4>${todas}<ul class="obs agobs">${A.ia.map((o,i)=>{const ok=o.estado==='corregida',run=o.estado==='corrigiendo',ir=ok?null:o.tipo==='auto_deterministico'&&o.campo?{k:o.campo,paso:pasoDeCampo(P,o.campo)}:agIr(P,o,o.tipo!=='accion_usuario'&&!!o.campo);if(ir&&ir.paso==null)ir=null;
   const bts=ok?`<button class="btn ghost sm" type="button" data-agiaundo="${i}">Deshacer</button>`:[
    o.tipo==='auto_deterministico'?`<button class="btn sm" type="button" data-agdet="${i}">Corregir ahora (sin IA)</button>`:'',
    o.campo&&o.tipo!=='auto_deterministico'?`<button class="btn ${o.tipo==='accion_usuario'?'ghost':''} sm" type="button" data-agia="${i}"${run||!ia?' disabled':''} title="Usa IA (consume créditos)">${run?'Reescribiendo…':o.tipo==='accion_usuario'?'Reescribir la redacción con IA':'Reescribir esta sección con IA'}</button>`:'',
-   ir?`<a class="btn ghost sm" href="#p/${cur}/${ir.paso}" data-irk="${esc(ir.k)}" data-paso="${ir.paso}">${o.tipo==='accion_usuario'?'Ir al campo':'Adjuntar el respaldo'} →</a>`:''].join('');
+   ir?`<a class="btn ghost sm" href="#p/${cur}/${ir.paso}" data-irk="${esc(ir.k)}" data-paso="${ir.paso}">${o.tipo==='accion_usuario'||o.tipo==='auto_deterministico'?'Ir al campo':'Adjuntar el respaldo'} →</a>`:''].join('');
   return `<li class="${ok?'ok':o.nivel}">${ic(ok?'check':o.nivel==='error'?'alert':'bulb')}<div class="agtx"><b>${esc(o.t)}</b>${o.sug?'<br><span class="st">'+esc(o.sug)+'</span>':''}<br><span class="st">${ok?'Corregida'+(o.via?' · '+esc(o.via):''):esc(TIPO_TX[o.tipo]||'')}${o.campo&&!ok?' · '+esc(agTit(P,o.campo)):''}${o.err?' · '+esc(o.err):''}</span>${bts?`<div class="agbt">${bts}</div>`:''}</div></li>`}).join('')}</ul>${!ia&&A.ia.some(o=>o.campo&&o.tipo!=='auto_deterministico')?'<p class="st">La reescritura con IA necesita permiso para usar Claude.</p>':''}`}
 const agPendIA=A=>((A&&A.ia)||[]).map((o,i)=>[o,i]).filter(([o])=>o.campo&&o.tipo==='auto_ia'&&o.estado!=='corregida'&&o.estado!=='corrigiendo').map(([,i])=>i);
 function agTit(P,k){const L=Object.fromEntries(PerfilaAg.campos(P).concat(PerfilaAg.altCampos(P)));return L[k]||k}
@@ -558,14 +558,14 @@ async function agRun(){const P=projs[cur];if(AGRUN)return;AGRUN=true;AGMSG='Revi
  try{useP(P);const sm=(typeof SAMPLE!=='undefined'&&SAMPLE)||null;
   AGMSG='Corrigiendo sin IA…';upd();const a0=PerfilaAg.auditar(P,G),det=agDet(P);touch();
   const r=await PerfilaAg.ciclo(sm,P,G,{rondas:2,onStep:m=>{AGMSG=m;upd()},onEdit:k=>markEdit(P,k)});
-  r.correcciones=det.concat(r.correcciones);(r.ia||[]).forEach(o=>{if(o.tipo==='auto_deterministico'){const L=det.filter(c=>!o.campo||c.campo===o.campo);if(L.length){o.estado='corregida';o.via='sin IA, al auditar';o.det=L}}});r.antes={score:a0.score,errores:a0.errores};P.auditoria=r;touch()}
+  r.correcciones=det.concat(r.correcciones);(r.ia||[]).forEach(o=>{if(o.tipo==='auto_deterministico'){const L=det.filter(c=>!o.campo||c.campo===o.campo);if(!L.length){const G2=PerfilaAg.corregirSegunObs(P,G,o);G2.forEach(c=>markEdit(P,c.campo));if(G2.length){r.correcciones=G2.concat(r.correcciones);L.push(...G2)}else o.tipo=o.campo?'auto_ia':'accion_usuario'}if(L.length){o.estado='corregida';o.via='sin IA, al auditar';o.det=L}}});r.antes={score:a0.score,errores:a0.errores};P.auditoria=r;touch()}
  catch(e){AGMSG='No se pudo completar la auditoría'}
  AGRUN=false;AGMSG='';const s=$('sec');if(s)pintaSec(s);else upd()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.id==='auditar'){agRun();return}
  if(t.dataset.agia!=null){agIA(+t.dataset.agia);return}
  if(t.dataset.agiaall){const P=projs[cur],L=agPendIA(P.auditoria);(async()=>{const cola=L.slice();for(const i of cola)await agIA(i)})();return}
- if(t.dataset.agdet!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agdet];const L=agDet(P);if(o){if(L.length){o.estado='corregida';o.via='sin IA';o.antes=null;o.det=L}else o.err='no se encontró nada que corregir sin IA; usa la reescritura con IA'}if(A&&L.length)A.correcciones=L.concat(A.correcciones||[]);touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja();return}
+ if(t.dataset.agdet!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agdet];useP(P);let L=agDet(P);if(o&&!L.length){L=PerfilaAg.corregirSegunObs(P,G,o);L.forEach(c=>markEdit(P,c.campo))}if(o){if(L.length){o.estado='corregida';o.via='sin IA';o.antes=null;o.det=L;o.err=''}else{o.tipo=o.campo?'auto_ia':'accion_usuario';o.err='no había una cifra que cambiar sin IA: reescríbela con IA o corrígela en su campo'}}if(A&&L.length)A.correcciones=L.concat(A.correcciones||[]);touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja();return}
  if(t.dataset.agiaundo!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agiaundo];if(!o)return;
   if(o.antes!=null&&o.campo){set(P,o.campo,Array.isArray(get(P,o.campo))?o.antes.split('\n'):o.antes)}
   else if(o.det)o.det.forEach(c=>{set(P,c.campo,Array.isArray(get(P,c.campo))?c.antes.split('\n'):c.antes);const x=(A.correcciones||[]).find(y=>y.campo===c.campo&&y.antes===c.antes);if(x)x.error='deshecho'});

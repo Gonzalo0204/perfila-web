@@ -255,11 +255,23 @@ function motorDesfasado(P,eng){const [k,fn]=altKey(P),cur=txt(get(P,k));if(!cur.
  let C={};try{C=eng.calc(P)}catch(e){}const V=vista(P,C),ok=new Set(montos(nuevo).concat([V.monto].filter(Boolean).map(x=>String(Math.round(x)))));
  const malos=montos(cur).filter(m=>+m>=10000&&!ok.has(m)),vOk=new Set(vidas(nuevo)),vMal=vidas(cur).filter(v=>vOk.size&&!vOk.has(v));
  if(!malos.length&&!vMal.length)return null;return {k,nuevo,malos:malos.map(m=>'$'+fmtN(+m)),vidas:vMal}}
+/* Corrección guiada por la observación: "indica 2.100 beneficiarios … los DATOS indican 7.202" → cambia 2.100 por 7.202
+   en todas las secciones y descripciones de alternativas (también las editadas a mano; queda Deshacer). */
+function corregirSegunObs(P,eng,o){let C={};try{C=eng.calc(P)}catch(e){}const V=vista(P,C),ok=cifrasOK(P,V).filter(x=>x>0);
+ const nums=(String(o.t||'')+' '+String(o.sug||'')).match(/\d{1,3}(?:\.\d{3})+|\d{3,}/g)||[];const vals=nums.map(x=>({raw:x,n:num(x)})).filter(x=>x.n>=50&&!(x.n>=1990&&x.n<=2100&&!/\./.test(x.raw)));
+ const bueno=vals.find(x=>cerca(x.n,V.benef))||vals.find(x=>ok.some(y=>cerca(x.n,y)));if(!bueno)return [];
+ const malos=[...new Set(vals.filter(x=>!ok.some(y=>cerca(x.n,y))).map(x=>x.n))];if(!malos.length)return [];
+ const L=Object.fromEntries(campos(P).concat(altCampos(P))),log=[];
+ Object.keys(L).forEach(k=>{const v0=get(P,k);if(v0==null)return;const t0=txt(v0);let t=t0;
+  malos.forEach(n=>{const R=new RegExp('(^|[^\\d.])('+fmtN(n).replace(/\./g,'\\.')+'|'+n+')(?=\\s*(?:\\S+\\s+){0,3}?(?:beneficiari|habitante|persona|usuari|poblaci|vecin))','gi');t=t.replace(R,(m,a)=>a+fmtN(bueno.n))});
+  if(t!==t0){setp(P,k,Array.isArray(v0)?t.split('\n'):t);log.push({tipo:'sin IA',campo:k,titulo:L[k]||k,obs:['Cifra '+malos.map(fmtN).join(', ')+' → '+fmtN(bueno.n)+' según la observación del analista'],antes:t0})}});
+ return log}
 /* Corrige sin IA y deja cada cambio con su texto anterior para poder deshacerlo. */
 function corregirSinIA(P,eng,onEdit){const L=Object.fromEntries(campos(P).concat(altCampos(P))),ks=Object.keys(L),ak=altKey(P)[0];if(!ks.includes(ak))ks.push(ak);
  const orig={},mot={},snap=()=>Object.fromEntries(ks.map(k=>[k,JSON.stringify(get(P,k)==null?'':get(P,k))]));ks.forEach(k=>orig[k]=txt(get(P,k)));
  const paso=(m,fn)=>{const a=snap();try{fn()}catch(e){console.warn('corregirSinIA',m,e)}const b=snap();ks.forEach(k=>{if(a[k]!==b[k])(mot[k]=mot[k]||[]).push(typeof m==='function'?m(k):m)})};
  paso('Beneficiarios y marcadores igualados a los datos del estudio',()=>arreglosRapidos(P,eng,null));
+ paso('Beneficiarios de las alternativas igualados a los datos del estudio',()=>{let C={};try{C=eng.calc(P)}catch(e){}const V=vista(P,C);if(V.benef>0)benefMalos(P,V,altCampos(P)).forEach(m=>{const t=txt(get(P,m.k));if(t.includes(m.raw))setp(P,m.k,t.split(m.raw).join(m.raw.replace(/^[\d.]+/,fmtN(V.benef))))})});
  paso('Cifras de demanda y oferta igualadas al motor',()=>{if(P.g&&typeof root.fixCifras==='function')root.fixCifras(P)});
  const TX=root.PerfilaTxt;paso('Distancias y nombres duplicados limpiados (ej. «(140 m) (a 140 m)» → «(a 140 m)»)',()=>{if(TX&&TX.limpiarDistanciaDoble)ks.forEach(k=>{const v=get(P,k);if(typeof v==='string'){const d=TX.limpiarDistanciaDoble(v);if(d!==v)setp(P,k,d)}})});
  const md=motorDesfasado(P,eng);if(md)paso('CAE, VAC, O&M y vida útil sincronizados con el motor de cálculo'+(md.malos.length?' (cifras sin respaldo: '+md.malos.slice(0,4).join(', ')+')':''),()=>setp(P,md.k,md.nuevo));
@@ -524,6 +536,6 @@ function altJustSar(P){try{const GS=(typeof PreinvGen!=='undefined'?PreinvGen:nu
  out.push(`Por lo anterior, se selecciona ${nb(ib)} por presentar el menor costo equivalente por atención, con la misma capacidad resolutiva y la misma dotación que la alternativa descartada.`);
  return out.join('\n\n')}catch(e){return ''}}
 
-const API={corregirSinIA,clasificarObs,altCampos,motorDesfasado,altJustCalc,altJustGen,altJustSar,arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
+const API={corregirSinIA,corregirSegunObs,clasificarObs,altCampos,motorDesfasado,altJustCalc,altJustGen,altJustSar,arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaAg=API;
 })(typeof window!=='undefined'?window:globalThis);
