@@ -143,7 +143,8 @@ function boxText(g,t,x,y,w,h,fill,stroke,o={}){g.fillStyle=fill;g.strokeStyle=st
  const lh=s*1.25,maxL=Math.floor((h-16)/lh),sh=ls.slice(0,maxL);if(ls.length>maxL&&sh.length)sh[sh.length-1]=sh.at(-1).replace(/\s*\S*$/,'')+'…';
  sh.forEach((q,i)=>txt(g,q,x+w/2,y+h/2-(sh.length-1)*lh/2+i*lh,{a:'center',s,b:o.b,c:o.c||INK}))}
 function arrow(g,x1,y1,x2,y2){g.strokeStyle='#555';g.lineWidth=2.5;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1);g.fillStyle='#555';g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-14*Math.cos(a-0.4),y2-14*Math.sin(a-0.4));g.lineTo(x2-14*Math.cos(a+0.4),y2-14*Math.sin(a+0.4));g.closePath();g.fill()}
-const lin=t=>String(t||'').split('\n').map(x=>x.replace(/^[-•\s]+/,'').trim()).filter(Boolean);
+// Las cajas de los árboles (Figuras de problemas y de objetivos) nunca muestran notas editoriales o del auditor.
+const lin=t=>String(t||'').split('\n').map(x=>x.replace(/^[-•\s]+/,'').trim()).filter(Boolean).filter(x=>!(window.PerfilaLimpio&&window.PerfilaLimpio.esMeta(x)));
 function tree(titulo,top,center,bottom,lbl,col){const W=1400,H=1080,[c,g]=mk(W,H);txt(g,titulo,W/2,36,{a:'center',b:1,s:28});const L=90;
  const row=(items,y,h,fill,stroke)=>{const k=items.length;if(!k)return [];const gap=12,w=Math.min(300,(W-L-20-gap*(k-1))/k),x0=L+(W-20-L-(w*k+gap*(k-1)))/2;return items.map((t,i)=>{const x=x0+i*(w+gap);boxText(g,t,x,y,w,h,fill,stroke,{s:h<150?15:k>5?17:19});return [x+w/2,y,y+h]})};
  const vlab=(t,y,cl)=>{g.save();g.translate(40,y);g.rotate(-Math.PI/2);txt(g,t,0,0,{a:'center',b:1,s:20,c:cl});g.restore()};
@@ -278,5 +279,5 @@ async function generar(ctx,GEO,P,loadDet){const r={};const add=async(k,fn,titulo
  await add('edu',()=>figEdu(ctx),'Establecimientos educacionales por dependencia en '+n,'MINEDUC, Directorio oficial de establecimientos');
  await add('aten',()=>figAten(P),'Atenciones de urgencia por establecimiento',P.diag&&P.diag.redDeis?'MINSAL-DEIS, Atenciones de Urgencia '+P.diag.redDeis:'Informe de producción del Servicio de Salud');
  return r}
-window.PerfilaFigs={generar};
+window.PerfilaFigs={generar,lin};
 })();

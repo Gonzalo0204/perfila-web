@@ -1,0 +1,99 @@
+/* Perfila · Limpieza del texto antes del Word, de las figuras y de lo que guarda la IA.
+   Reglas genéricas para cualquier proyecto (no dependen de un caso):
+   - sinMeta: quita las notas editoriales o del auditor ("Se depuran del árbol…", "según la observación del analista…").
+   - Tablas Markdown: partirTablas las separa del texto (el Word las vuelve tabla nativa) y sinTablaMd las quita de celdas.
+   - refsIndice: una remisión entre comillas a una sección con nombre antiguo pasa al título exacto del índice ("7.1. Oferta actual").
+   - corregirConteoRecintos: el número de recintos del catastro es uno solo (total del entorno y los que caen dentro de la UV).
+   Navegador (window.PerfilaLimpio) y Node (module.exports o globalThis). */
+(function(root){
+'use strict';
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();
+const ORAC=/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(«"“])/;
+const parrafos=(t,f)=>String(t==null?'':t).split(/(\n+)/).map((p,i)=>i%2?p:f(p)).join('');
+
+/* ---------- Notas editoriales o del auditor ---------- */
+const META=[
+ /\bse\s+depura(n|ron|r[aá]n)?\s+(del|de\s+los|de\s+las|de\s+la|el|los|las)\b/i,
+ /\bcarece(n)?\s+de\s+respaldo\s+en\s+el\s+diagn[oó]stico/i,
+ /\b(se\s+)?(elimina|retira|quita|descarta|depura|suprime)(n|ron|do|dos|da|das)?\s+(del|de\s+los|de\s+las|de\s+la)\s+([aá]rbol|listado|lista|texto|secci[oó]n|documento|cap[ií]tulo)\b/i,
+ /\b(observaci[oó]n(es)?|comentario(s)?|indicaci[oó]n(es)?)\s+(del?|de\s+la)\s+(auditor|analista|revisor(a)?|redactor|agente|IA)\b/i,
+ /\b(a\s+solicitud|seg[uú]n\s+lo\s+(solicitado|indicado|observado)|conforme\s+a\s+lo\s+(observado|solicitado))\s+(del|por\s+el)\s+(auditor|analista|revisor|redactor)\b/i,
+ /\bnota\s+(del|para\s+el|al)\s+(redactor|editor|auditor|formulador|revisor)\b/i,
+ /\b(en\s+esta|la\s+presente)\s+(versi[oó]n|iteraci[oó]n|correcci[oó]n|reescritura)\s+(del|de\s+la|se)\b/i,
+ /\b(se\s+)?(reescribi[oó]|reformul[oó]|corrigi[oó])\s+(la|el|esta|este)\s+(secci[oó]n|texto|p[aá]rrafo|redacci[oó]n)\b/i,
+ /\b(texto|secci[oó]n|p[aá]rrafo)\s+(corregid[oa]|reescrit[oa]|ajustad[oa])\s+(seg[uú]n|conforme\s+a)\b/i,
+ /\bversi[oó]n\s+(anterior|previa)\s+del\s+(texto|documento|[aá]rbol)\b/i,
+];
+const esMeta=s=>{const x=String(s||'');return META.some(r=>r.test(x))};
+function sinMeta(t){const q=[];const out=parrafos(t,p=>p.split(ORAC).filter(o=>{if(esMeta(o)){q.push(o.trim());return false}return true}).join(' '));return {texto:out.replace(/\n{3,}/g,'\n\n'),quitadas:q}}
+
+/* ---------- Tablas Markdown ---------- */
+const SEP=/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/,FILA=/^\s*\|.*\|\s*$/;
+const celdas=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim().replace(/\*\*|__/g,''));
+// Una tabla aplanada en una línea ("| A | B | |---|---| | x | y |") se vuelve a partir en filas.
+const desaplana=t=>String(t==null?'':t).split('\n').map(l=>/\|\s*:?-{3,}/.test(l)&&(l.match(/\|/g)||[]).length>=6?l.replace(/\|\s+\|(?=\s*\S)/g,'|\n|').replace(/([^\n|])\s*(\|\s*[^|\n]+\|)/,(m,a,b)=>a+'\n'+b):l).join('\n');
+function partirTablas(t){const L=desaplana(t).split('\n'),out=[];let buf=[];
+ const pushTxt=s=>{const u=out[out.length-1];if(u&&u.t==='txt')u.s+='\n'+s;else out.push({t:'txt',s})};
+ const flush=()=>{if(!buf.length)return;const conSep=buf.some(l=>SEP.test(l));
+  if(buf.length>=2&&(conSep||buf.length>=3)){const filas=buf.filter(l=>!SEP.test(l)).map(celdas);const head=filas.shift()||[];const n=head.length;out.push({t:'tabla',head,rows:filas.map(r=>r.slice(0,n).concat(Array(Math.max(0,n-r.length)).fill('')))})}
+  else buf.forEach(pushTxt);buf=[]};
+ L.forEach(l=>{if(FILA.test(l)||(buf.length&&SEP.test(l)))buf.push(l);else{flush();pushTxt(l)}});flush();
+ return out.filter(x=>x.t==='tabla'||x.s.trim())}
+const tieneTablaMd=t=>/\|\s*:?-{3,}:?\s*\|/.test(String(t||''))||partirTablas(t).some(x=>x.t==='tabla');
+// Para celdas y textos cortos: la tabla se quita (sus datos ya están en las tablas del documento) y también la frase que la anunciaba.
+function sinTablaMd(t){const s=String(t==null?'':t);if(s.indexOf('|')<0)return s;
+ const P=partirTablas(s);let r=P.map((x,i)=>{if(x.t!=='txt')return '';let v=x.s;if(P[i+1]&&P[i+1].t==='tabla')v=v.replace(/(^|[.!?]\s+)[^.!?]*:\s*$/,'$1');return v}).filter(v=>v.trim()).join('\n');
+ // Restos sueltos: filas con 3 o más barras y separadores de guiones.
+ r=r.replace(/(\|\s*:?-{3,}:?\s*)+\|?/g,' ').replace(/(?:\|[^|\n]*){2,}\|/g,' ').replace(/[ \t]{2,}/g,' ').replace(/ +([.,;:])/g,'$1').replace(/[ \t]*\n[ \t]*/g,'\n');
+ return r.trim()}
+
+/* ---------- Remisiones a otras secciones ---------- */
+// Nombres antiguos o informales → nombre de la sección del índice (se usa solo si esa sección existe en el documento).
+const ALIAS={
+ 'descripcion de la oferta':'oferta actual','oferta existente':'oferta actual','analisis de la oferta':'oferta actual','oferta':'oferta actual',
+ 'marco de politica':'politica sectorial','marco de politicas':'politica sectorial','politicas sectoriales':'politica sectorial','marco normativo y de politica':'politica sectorial','politica':'politica sectorial','orientaciones sectoriales':'politica sectorial',
+ 'alcance':'alcance de la iniciativa','alcance del proyecto':'alcance de la iniciativa',
+ 'terreno':'localizacion y terreno','localizacion':'localizacion y terreno','emplazamiento':'localizacion y terreno','localizacion del proyecto':'localizacion y terreno',
+ 'modelo de gestion':'modelo de gestion','gestion':'modelo de gestion','modelo de operacion':'modelo de gestion',
+ 'analisis de la demanda':'demanda','estimacion de la demanda':'demanda','balance oferta demanda':'deficit','balance':'deficit',
+ 'alternativas':'alternativas analizadas','alternativas de solucion':'alternativas analizadas',
+ 'cronograma':'carta gantt','carta gantt':'carta gantt','presupuesto':'presupuesto de la alternativa seleccionada',
+ 'area de influencia':'area de estudio y de influencia','poblacion objetivo':'poblacion de referencia potencial y objetivo',
+ 'evaluacion social':'indicadores','operacion y mantencion':'costos anuales de operacion y mantencion',
+};
+const CTX=/(secci[oó]n|secciones|cap[ií]tulo|apartado|ac[aá]pite|punto|t[ií]tulo|v[eé]ase|ver|remite|remitirse)\b[^.;]{0,25}$/i;
+function indiceDe(toc){const m=[];(toc||[]).forEach(e=>{const s=String(e&&e.title||e||'').trim(),k=s.match(/^(\d+(?:\.\d+)*)\.?\s+(.*)$/);if(k)m.push({num:k[1],tit:k[2].trim(),n:norm(k[2]),full:k[1]+'. '+k[2].trim()})});return m}
+function resolverRef(txt,idx,conCtx){const n=norm(String(txt).replace(/^\s*\d+(\.\d+)*\.?\s*/,''));if(!n||!idx.length)return null;
+ const ex=idx.filter(x=>x.n===n);if(ex.length===1)return ex[0];
+ const a=ALIAS[n];if(a&&(conCtx||n.split(' ').length>1||/^\s*[A-ZÁÉÍÓÚÑ]/.test(txt))){const t=idx.filter(x=>x.n===a);if(t.length)return t[0]}
+ if(conCtx){const tk=n.split(' ').filter(w=>w.length>=4);if(tk.length){const c=idx.filter(x=>tk.every(w=>x.n.split(' ').some(v=>v.startsWith(w.slice(0,Math.max(4,w.length-2))))));if(c.length===1)return c[0]}}
+ return null}
+function refsIndice(t,toc){const idx=Array.isArray(toc)&&toc.length&&toc[0].full?toc:indiceDe(toc);const s=String(t==null?'':t);if(!idx.length||!/["“«‘]/.test(s))return s;
+ return s.replace(/(["“«‘])([^"”»’\n]{3,70})(["”»’])/g,(m,a,x,b,off,all)=>{if(/^\s*\d+(\.\d+)*\.\s/.test(x)&&idx.some(e=>e.full===x.trim()))return m;const r=resolverRef(x,idx,CTX.test(all.slice(Math.max(0,off-40),off)));return r?a+r.full+b:m})}
+
+/* ---------- Conteo de recintos del catastro ---------- */
+const NUMREC=/\b(\d{1,3})\s+(recintos?|espacios(?:\s+deportivos|\s+p[uú]blicos)?|equipamientos?|instalaciones)\b/gi;
+const CTXREC=/catastr|identific|registr|entorno|existen|cuenta con|se ubican|emplazad|levantad|oferta/i;
+const SUB=/^.{0,45}?(a menos de|en (mal|regular|buen) estado|m[aá]s cercan|dentro de|fuera de|de los cuales|con (iluminaci|cierre|camarines))/i;
+function corregirConteoRecintos(t,cc){const cambios=[],s=String(t==null?'':t);if(!cc||!cc.total||!/recinto|espacio|equipamiento|instalaci/i.test(s))return {texto:s,cambios};
+ const ok=new Set([cc.total,cc.dentro].filter(x=>x!=null));
+ const out=parrafos(s,p=>p.split(ORAC).filter(o=>{
+   // No se excluyen recintos del conteo por distancia: esa oración se quita (el total es uno solo).
+   if(/\b(se\s+)?(excluy\w*|descart\w*|omit\w*|no\s+se\s+consider\w*|se\s+dejan?\s+fuera)\b[^.]*\b(recintos?|espacios|equipamientos?)\b/i.test(o)&&/\d\s*(m|km|metros)\b|distancia/i.test(o)){cambios.push('Se quitó: '+o.trim().slice(0,120));return false}return true})
+  .map(o=>{if(!CTXREC.test(o))return o;return o.replace(NUMREC,(m,n,w,off,all)=>{const k=+n;if(ok.has(k)||SUB.test(all.slice(off+m.length)))return m;
+   const v=cc.dentro!=null&&/unidad(es)? vecinal|\bUV\b|influencia directa/i.test(all)&&!/entorno|total/i.test(all)?cc.dentro:cc.total;if(v===k)return m;cambios.push(`"${m}" → "${v} ${w}" en: ${o.trim().slice(0,90)}`);return v+' '+w})}).join(' '));
+ return {texto:out,cambios}}
+
+/* ---------- Detector para pruebas y para la hoja de revisión ---------- */
+const VIEJAS=['Marco de política','Descripción de la oferta'];
+function problemasTexto(t){const s=String(t||''),p=[];
+ if(/\|\s*:?-{3,}:?\s*\|/.test(s)||/\|\s*Indicador\s*\|/i.test(s))p.push('tabla Markdown');
+ const m=s.split(/\n+/).flatMap(x=>x.split(ORAC)).filter(esMeta);if(m.length)p.push('nota editorial: '+m[0].slice(0,80));
+ if(/\[(DATO PENDIENTE|Completar|PENDIENTE)\b/i.test(s))p.push('marcador [DATO PENDIENTE]');
+ VIEJAS.forEach(v=>{if(new RegExp('["“«‘]'+v,'i').test(s))p.push('remisión antigua: '+v)});
+ return p}
+
+const API={norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
+if(typeof module!=='undefined'&&module.exports)module.exports=API;
+root.PerfilaLimpio=API;
+})(typeof window!=='undefined'?window:globalThis);
