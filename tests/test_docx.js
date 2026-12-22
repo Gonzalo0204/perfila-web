@@ -139,6 +139,8 @@ await ok('se quitan todas las formas de negar los recintos del catastro (y la mi
   for (const t of niegan) { assert.ok(L.niegaRecintos(t), 'no detectó: ' + t); assert.ok(T.contradiceCatastro(t, 7), 'core no detectó: ' + t); }
   const quedan = ['Los vecinos carecen de espacios deportivos.', 'No existen recintos en buen estado en el entorno.', 'Los recintos no cuentan con iluminación.'];
   for (const t of quedan) assert.ok(!L.niegaRecintos(t), 'quitó una oración válida: ' + t);
+  const f = L.sinNegacionCatastro('En el área de influencia, en particular la unidad vecinal X1, con una población de 5.000 habitantes, el catastro aportado por el formulador no identifica recintos que presten actualmente el servicio. Por lo anterior, la situación actual se caracteriza como sin oferta cuantificada.', 6).texto;
+  assert.equal(f, 'La situación actual se caracteriza como sin oferta cuantificada.', 'debe quitar la oración completa (sin dejar una parte trunca) y el conector que remitía a ella');
   const r = T.corregirOfertaCatastro('En el entorno del proyecto se identifican 2 recintos catastrados: A y B.\n\nSin embargo, el catastro no identifica recintos que presten actualmente el servicio. Se requiere visita.', [{ nombre: 'A' }, { nombre: 'B' }], 'usuarios-hora');
   assert.ok(!/no identifica recintos/.test(r.texto) && (r.texto.match(/se identifican 2 recintos/g) || []).length === 1, r.texto);
 });
