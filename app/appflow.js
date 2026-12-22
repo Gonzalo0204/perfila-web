@@ -940,7 +940,7 @@ function camposFalta(P){const out=[];useP(P);
  det.items.filter(x=>x.ok===false&&x.quien!=='redactor'&&campoDe(x)&&x.id!=='textos'&&!vac.has(campoDe(x))).forEach(x=>{const k=campoDe(x);out.push({k,msg:x.accion||x.t,paso:pasoDeCampo(P,k)})});
  return out}
 function focoCampo(k){const n=k&&document.querySelector('#sec '+selCampo(k).split(',').join(',#sec '));if(!n)return false;const f=n.closest('.f')||n;f.scrollIntoView({block:'center',behavior:'smooth'});try{n.focus({preventScroll:true})}catch(e){}f.classList.add('irflash');setTimeout(()=>f.classList.remove('irflash'),1800);return true}
-function marcarFaltas(){const P=cur&&projs[cur],el=$('sec');if(!P||!el||!P.claves||!P.claves.tipo)return;let L=[];try{L=camposFalta(P)}catch(e){console.warn('faltas',e);return}
+function marcarFaltas(){const P=cur&&projs[cur],el=$('sec');if(!P||!el||VISTA==='o'||!P.claves||!P.claves.tipo)return;let L=[];try{L=camposFalta(P)}catch(e){console.warn('faltas',e);return}
  if(VISTA!=='r'){const ob=el.querySelector('.obsbox'),nh=obsCard(P,tab);if(ob&&!ob.contains(document.activeElement)){if(!nh)ob.remove();else if(ob.outerHTML!==nh)ob.outerHTML=nh}else if(!ob&&nh&&el.firstElementChild)el.insertAdjacentHTML('afterbegin',nh)}
  el.querySelectorAll('.f.falta,.faltab').forEach(f=>f.classList.remove('falta','faltab'));el.querySelectorAll('.fmsg').forEach(m=>m.remove());
  const ya=new Set();L.forEach(x=>{if(!x.k||ya.has(x.k))return;const n=el.querySelector(selCampo(x.k));if(!n)return;ya.add(x.k);const m=document.createElement('span');m.className='fmsg';m.textContent=x.msg;
@@ -950,7 +950,7 @@ let FALTA_T=0;function marcarLuego(){clearTimeout(FALTA_T);FALTA_T=setTimeout(ma
 {const rp=renderProj;renderProj=function(){rp.apply(this,arguments);marcarFaltas();try{const P=projs[cur],K=(P&&P.claves)||{};if(document.querySelector('#sec [data-osm]')&&Array.isArray(K.ubic)&&isFinite(K.ubic[0]))osmBase([+K.ubic[1],+K.ubic[0]],3000,temaDeP(P)).catch(()=>{})}catch(e){}if(IRK){const k=IRK;IRK=null;setTimeout(()=>focoCampo(k),60)}}}
 {const ps=pintaSec;pintaSec=function(){ps.apply(this,arguments);marcarFaltas()}}
 {const rl=refreshLive;refreshLive=function(){rl.apply(this,arguments);marcarLuego()}}
-document.addEventListener('click',e=>{const a=e.target.closest('[data-irk]');if(!a||!cur)return;const k=a.dataset.irk,p=+a.dataset.paso;if(p===tab&&VISTA!=='r'){e.preventDefault();focoCampo(k)}else IRK=k});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-irk]');if(!a||!cur)return;const k=a.dataset.irk,p=+a.dataset.paso;if(p===tab&&!VISTA){e.preventDefault();focoCampo(k)}else IRK=k});
 // Fundamento de beneficiarios sin IA, con los datos del mapa y del Censo 2024
 function benefJustCalc(P){const v=P.v||{},K=P.claves||{},com=P.meta.comuna||K.comuna||'la comuna',uv=(K.uv||[]).map(String),d=num(v.benefDir),i=num(v.benefInd);
  const zona=uv.length?`la${uv.length>1?'s':''} unidad${uv.length>1?'es':''} vecinal${uv.length>1?'es':''} ${uv.length>1?uv.slice(0,-1).join(', ')+' y '+uv[uv.length-1]:uv[0]} de la comuna de ${com}`:`el entorno inmediato del proyecto en la comuna de ${com}`;

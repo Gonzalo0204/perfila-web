@@ -2,7 +2,7 @@
    Barra superior, lista de capítulos, los 5 pasos, panel de auditoría, buscador Ctrl+K y tema oscuro/claro.
    Solo dibuja: los datos y cálculos salen de los motores (gen, gen2, gen3, s31), de agentes.js y de las funciones de appflow/appgen.
    Se carga después de appflow.js y antes del script principal; usa en ejecución sus globales (projs, cur, tab, SECS, G, F, card, esc, fmt, num…). */
-let VISTA='',RCAP=0; // VISTA 'r' = paso 4 (redacción); RCAP = capítulo abierto en ese paso
+let VISTA='',RCAP=0; // VISTA 'r' = paso 4 (redacción), 'o' = Observaciones GORE (obsui.js); RCAP = capítulo abierto en el paso 4
 window.PerfilaShell=(function(){
 'use strict';
 const el=id=>document.getElementById(id);
@@ -31,7 +31,7 @@ function fases(P){useP(P);const n=SECS.length-1;
  const m=esV(P)?[[0],[1],[2,3,4,5],[],[n]]:esG(P)?[[0],[1,2,3,4],[5,6,7],[],[n]]:[[0],[1,2,3,4],[5,6,7,8],[],[n]];
  const pr=esV(P)?[0,1,3,null,n]:esG(P)?[0,4,5,null,n]:[0,2,6,null,n];
  return PASOS.map((t,i)=>({n:i+1,t:i===1&&P.v&&P.v.via==='f8'?'Diagnóstico':i===2&&esV(P)&&!PerfilaV.conAlts(kind(P))&&kind(P)!=='anf'?'Presupuesto':t,secs:m[i],pr:pr[i]}))}
-function faseAct(P){if(VISTA==='r')return 3;const f=fases(P).findIndex(x=>x.secs.includes(tab));return f<0?0:f}
+function faseAct(P){if(VISTA==='o')return -1;if(VISTA==='r')return 3;const f=fases(P).findIndex(x=>x.secs.includes(tab));return f<0?0:f}
 const finDatos=P=>pasoDe(P)>=SECS.length-1;
 function faseAbierta(P,i){const f=fases(P)[i],p=pasoDe(P);if(!conTipo(P))return i===0;return i===3?finDatos(P):f.secs[0]<=p}
 function faseRuta(P,i){const f=fases(P)[i],p=pasoDe(P);if(i===3)return ruta('r');return ruta(f.pr<=p?f.pr:Math.min(p,f.secs[f.secs.length-1]))}
@@ -90,10 +90,13 @@ function barra(P,E){const s=el('shell');s.classList.toggle('proy',!!P);el('tb-ut
 function sincroExp(){const b=el('tb-exp'),d=el('dl');if(!b)return;const oc=!!(d&&d.disabled);b.disabled=oc;b.querySelector('span').textContent=oc?'Generando…':'Exportar DOCX'}
 
 /* ---------- capítulos (izquierda) ---------- */
-function lateral(P,E){const box=el('caps');if(!box)return;if(!P){box.innerHTML='';el('capsf').innerHTML='';return}
+// Acceso a Observaciones GORE, aparte de los 5 pasos. El contador son las observaciones sin aprobar de la última ronda.
+function postPostula(P){const n=el('postn');if(!n)return;if(!P||!conTipo(P)){n.innerHTML='';return}const c=PerfilaObs.pendientes(P);
+ n.innerHTML=`<h3>Post-postulación</h3><a class="navl${VISTA==='o'?' on':''}" href="${ruta('o')}"${VISTA==='o'?' aria-current="page"':''}>${ic('file')}<span>Observaciones GORE</span>${c?`<b class="cta num" aria-label="${c} sin aprobar">${c}</b>`:''}</a>`}
+function lateral(P,E){postPostula(P);const box=el('caps');if(!box)return;if(!P){box.innerHTML='';el('capsf').innerHTML='';return}
  if(!conTipo(P)){box.innerHTML='<h3>Capítulos del estudio</h3><p class="st" style="padding:0 10px">Elige la comuna, el fondo y la tipología. La lista de capítulos se adapta a la vía.</p>';el('capsf').innerHTML='';return}
  const L=estados(P,E),p=pasoDe(P),fin=finDatos(P),ok=L.filter(c=>c.s==='ok').length,err=E.aud?E.aud.errores:0;
- const act=c=>VISTA==='r'?c.n===RCAP:c.n===(capDeSec(P,tab)||{}).n&&tab<SECS.length-1;
+ const act=c=>VISTA==='o'?false:VISTA==='r'?c.n===RCAP:c.n===(capDeSec(P,tab)||{}).n&&tab<SECS.length-1;
  const nom={ok:'completo',av:'con observaciones',pe:'pendiente'};
  box.innerHTML=`<h3>Capítulos del estudio</h3><ol>${L.map(c=>{const a=act(c),bl=c.sec>p;return `<li><a ${bl?'aria-disabled="true" title="Completa los pasos anteriores"':`href="${VISTA==='r'||fin&&tab===SECS.length-1?ruta('r/'+c.n):ruta(c.sec)}"`} class="${a?'on':''}"${a&&VISTA==='r'?' aria-current="page"':''}><span class="nn">${dos(c.n)}</span><span class="tt">${esc(c.t)}</span><span class="dot ${a?'act':c.s}" title="${a?'En edición, '+nom[c.s]:nom[c.s]}"></span></a></li>`}).join('')}</ol>`;
  el('capsf').innerHTML=`<b>${ok}/${L.length}</b> secciones completas · <b${err?' style="color:var(--bad)"':''}>${err}</b> error${err===1?'':'es'} crítico${err===1?'':'s'}`}
@@ -102,7 +105,7 @@ function lateral(P,E){const box=el('caps');if(!box)return;if(!P){box.innerHTML='
 function pasosHTML(P){const F=fases(P),a=faseAct(P);return `<nav class="stp" aria-label="Pasos de la formulación">${F.map((f,i)=>{const ab=faseAbierta(P,i),ok=ab&&i<a||(i<a);return `${i?'<hr>':''}<a ${ab?`href="${faseRuta(P,i)}"`:'aria-disabled="true" title="Completa los pasos anteriores"'} class="${i===a?'on':ok?'ok':''}"${i===a?' aria-current="step"':''}><i>${dos(f.n)}</i>${esc(f.t)}</a>`}).join('')}</nav>`}
 const TEMAC={deporte:'RECINTOS DEPORTIVOS',espacio:'PLAZAS Y ÁREAS VERDES',comunitario:'SEDES Y RECINTOS COMUNITARIOS',alumbrado:'ALUMBRADO EXISTENTE',vial:'VÍAS DEL SECTOR',peatonal:'VEREDAS Y ACERAS',seguridad:'MEDIOS DE SEGURIDAD',agua:'SISTEMAS DE AGUA Y SANEAMIENTO',salud:'ESTABLECIMIENTOS DE SALUD',educacion:'ESTABLECIMIENTOS EDUCACIONALES',cultura:'ESPACIOS CULTURALES',anf:'ACTIVOS EXISTENTES'};
 function capDeSec(P,i){const L=capitulos(P),M=i===fases(P)[1].pr?/^(Diagnóstico|Oferta)/:null;return (M&&L.find(c=>c.sec===i&&M.test(c.t)))||L.find(c=>c.sec===i)}
-function encabezado(P){const F=fases(P),a=faseAct(P),f=F[a],n=SECS.length;let k='',t='',d='';
+function encabezado(P){if(VISTA==='o')return PerfilaObsUI.encabezado(P);const F=fases(P),a=faseAct(P),f=F[a],n=SECS.length;let k='',t='',d='';
  if(VISTA==='r'){const c=capAct(P);k=`Paso 4 · Capítulo ${c.n} de ${capitulos(P).length}`;t=`${c.n}. ${c.t}`;d=''}
  else if(tab===n-1){k='Paso 5';t='Paso 05: Preflight de Admisibilidad GORE, Carpeta BIP y Exportación Final'}
  else{const S=SECS[tab],c=conTipo(P)?capDeSec(P,tab):null,num2=c?dos(tab===0?1:c.n)+'_':'';
@@ -115,12 +118,12 @@ function encabezado(P){const F=fases(P),a=faseAct(P),f=F[a],n=SECS.length;let k=
  return `${sub}<header class="lz-h"><span class="lz-k">${esc(k)}</span><h1>${esc(t)}</h1>${d?`<p>${esc(d)}</p>`:''}</header>`}
 
 /* ---------- vista completa del proyecto ---------- */
-function vista(P){return VISTA==='r'?redaccion(P):sec(tab)}
+function vista(P){return VISTA==='o'?PerfilaObsUI.vista(P):VISTA==='r'?redaccion(P):sec(tab)}
 function pinta(P){useP(P);const n=SECS.length;let pie='';
- if(VISTA==='r'){const L=capitulos(P),c=capAct(P),a=L[c.n-2],s=L[c.n];pie=(a?`<a class="btn ghost" href="${ruta('r/'+a.n)}">${ic('left')} ${esc(a.t)}</a>`:'<span></span>')+(s?`<a class="btn sec" href="${ruta('r/'+s.n)}">${esc(s.t)} ${ic('right')}</a>`:`<a class="btn" href="${ruta(n-1)}">Proceder al Paso 5 ${ic('right')}</a>`)}
+ if(VISTA==='o')pie='';else if(VISTA==='r'){const L=capitulos(P),c=capAct(P),a=L[c.n-2],s=L[c.n];pie=(a?`<a class="btn ghost" href="${ruta('r/'+a.n)}">${ic('left')} ${esc(a.t)}</a>`:'<span></span>')+(s?`<a class="btn sec" href="${ruta('r/'+s.n)}">${esc(s.t)} ${ic('right')}</a>`:`<a class="btn" href="${ruta(n-1)}">Proceder al Paso 5 ${ic('right')}</a>`)}
  else{const at=tab===n-1?ruta('r'):tab>0?ruta(tab-1):'';pie=(at?`<a class="btn ghost" href="${at}">${ic('left')} Atrás</a>`:'<span></span>')+(tab<n-1&&conTipo(P)?`<button class="btn sec" type="button" data-next="${tab}">Siguiente: ${esc(tab===n-2?'Redacción IA':SECS[tab+1].t)} ${ic('right')}</button>`:'')}
  el('main').innerHTML=`${pasosHTML(P)}<div class="lz">${encabezado(P)}<div id="sec">${vista(P)}</div><div id="bloq"></div><div class="nav2">${pie}</div></div>`;
- if(VISTA==='r')ajustaAltos();refreshLive()}
+ if(VISTA==='r')ajustaAltos();if(VISTA==='o')PerfilaObsUI.altos();refreshLive()}
 let VIVO=0;
 function vivo(P){clearTimeout(VIVO);const f=()=>{if(P_()!==P)return;sincOferta(P);const E=lee(P);barra(P,E);lateral(P,E);panel(P,E);bloquesVivos(P,E)};
  const a=document.activeElement;if(a&&el('sec')&&el('sec').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName))VIVO=setTimeout(f,280);else f()}
@@ -344,12 +347,13 @@ function descargas(P){const b=(id,t,c='sec')=>`<button class="btn ${c}" type="bu
  return `${b('dl','Descargar Estudio Word DOCX','')}${b('dlidi','Descargar Ficha IDI')}${b('dlzip','Descargar Carpeta BIP (.zip)')}<details><summary class="st">Más archivos</summary><div style="display:grid;gap:8px;padding-top:6px">${window.PerfilaXL?xlBotones():''}${b('dlrev','Hoja de revisión interna','ghost')}</div></details><span id="dl-st" class="st" role="status"></span><p class="st" style="margin:0">Si cambiaste algo, al descargar el Word o la carpeta los agentes revisan y redactan con IA, lo que consume créditos. Sin cambios no se usa IA.</p>`}
 
 /* ---------- panel derecho ---------- */
-function cta(P){const F=fases(P),a=faseAct(P),n=SECS.length;if(!conTipo(P))return '';
+function cta(P){if(VISTA==='o')return '';const F=fases(P),a=faseAct(P),n=SECS.length;if(!conTipo(P))return '';
  if(a===4)return '';if(a===3)return `<a class="btn" href="${ruta(n-1)}">Proceder al Paso 5 ${ic('right')}</a>`;
  const s=F[a].secs,ult=tab===s[s.length-1],sig=faseAbierta(P,a+1);
  return sig&&!ult?`<a class="btn" href="${faseRuta(P,a+1)}">Continuar al Paso ${a+2} ${ic('right')}</a>`:ult?`<button class="btn" type="button" data-next="${tab}">Continuar al Paso ${a+2} ${ic('right')}</button>`:`<button class="btn" type="button" data-next="${tab}">Siguiente: ${esc(SECS[tab+1].t)} ${ic('right')}</button>`}
 function panel(P,E){const b=el('insp-b');if(!b)return;const a=faseAct(P),C=E.C,A=E.aud,bk=(t,h,x='')=>`<section class="blk"><h3><span>${t}</span>${x?`<span class="cnt">${x}</span>`:''}</h3>${h}</section>`;let h='',cab='Copilot Audit & Preflight',sub='';
  if(!conTipo(P)){sub='Paso 1';h=bk('Para empezar',lista(P,[{e:comunaOK(P.claves||{})?'ok':'pe',t:'Comuna',d:'Define qué líneas de financiamiento hay disponibles'},{e:(P.claves||{}).fondo?'ok':'pe',t:'Fondo o vía'},{e:'pe',t:'Tipología del proyecto'}]))}
+ else if(VISTA==='o'){cab='Resumen del ciclo';sub='Ronda '+((PerfilaObs.rondas(P).find(r=>r.n===ORONDA)||PerfilaObs.ultima(P)||{n:1}).n);h=PerfilaObsUI.panel(P)}
  else if(a<3){sub=`Asistente del paso ${a+1}`;const falta=obsLista(P,tab),L=[];
   if(a===0){const K=P.claves||{},pb=pobVal(P),U=utmDe(P,C),uv=(K.uv||[]).length;
    L.push({e:String(P.meta.idi||'').trim()?'ok':'av',t:'Código BIP vinculado',d:P.meta.idi||'Ingrésalo cuando el proyecto esté en el BIP',k:'meta.idi'});
@@ -375,7 +379,7 @@ function panel(P,E){const b=el('insp-b');if(!b)return;const a=faseAct(P),C=E.C,A
  el('insp-t').innerHTML=`<b>${cab}</b><span class="st">${esc(sub)}</span>`;
  if(!(b.contains(document.activeElement)&&/^(text|date)$/.test(document.activeElement.type))){const y=b.scrollTop;b.innerHTML=h;b.scrollTop=y}
  // Los botones de descarga se dibujan una sola vez por proyecto: así no se pierde el avance mientras se genera un archivo.
- const f=el('insp-f'),fi=a===4?'d|'+firmaDl(P):'c|'+cta(P);if(f.dataset.f!==fi){const oc=[...f.querySelectorAll('button')].some(x=>x.disabled&&x.id);if(!(oc&&a===4)){f.dataset.f=fi;f.innerHTML=a===4?`<b style="font-size:13px">Descarga de Expediente</b>${descargas(P)}`:cta(P);f.hidden=!f.innerHTML}}
+ const f=el('insp-f'),ob=VISTA==='o',fi=ob?'o|'+PerfilaObsUI.pieFirma(P):a===4?'d|'+firmaDl(P):'c|'+cta(P);if(f.dataset.f!==fi){const oc=[...f.querySelectorAll('button')].some(x=>x.disabled&&x.id);if(!(oc&&a===4)){f.dataset.f=fi;f.innerHTML=ob?PerfilaObsUI.pie(P):a===4?`<b style="font-size:13px">Descarga de Expediente</b>${descargas(P)}`:cta(P);f.hidden=!f.innerHTML}}
  sincroExp()}
 
 /* ---------- ficha IDI y carpeta BIP ---------- */
@@ -412,7 +416,7 @@ function comandos(){const P=P_(),L=[],a=(g,t,i,f,s,bl)=>L.push({g,t,i,f,s,bl}),i
  if(P&&conTipo(P)){fases(P).forEach((f,i)=>{const ab=faseAbierta(P,i);a('Pasos',`Paso ${f.n}: ${f.t}`,'layers',ir(ab?faseRuta(P,i):''),ab?'':'bloqueado',!ab)});
   const E=lee(P),fin=finDatos(P);estados(P,E).forEach(c=>a('Capítulos',`${dos(c.n)}. ${c.t}`,'file',ir(fin?ruta('r/'+c.n):ruta(c.sec)),c.sec>pasoDe(P)?'bloqueado':{ok:'completo',av:'con observaciones',pe:'pendiente'}[c.s],c.sec>pasoDe(P)));
   SECS.slice(0,-1).forEach((S,i)=>a('Secciones de datos',S.t,'pen',ir(ruta(i)),i>pasoDe(P)?'bloqueado':'',i>pasoDe(P)));
-  a('Acciones','Exportar DOCX','dl',exportar);a('Acciones','Mostrar u ocultar el panel de auditoría','chart',panelLado);
+  a('Acciones','Exportar DOCX','dl',exportar);a('Post-postulación','Observaciones GORE','file',ir(ruta('o')),PerfilaObs.pendientes(P)?PerfilaObs.pendientes(P)+' sin aprobar':'');a('Acciones','Mostrar u ocultar el panel de auditoría','chart',panelLado);
   if(VISTA==='r')a('Acciones','Verificar datos del capítulo (sin IA)','check',verificar)}
  a('Acciones',temaHoy()==='dark'?'Cambiar a tema claro':'Cambiar a tema oscuro','bulb',()=>tema(temaHoy()==='dark'?'light':'dark',1));
  a('Acciones','Nueva postulación','plus',()=>nuevoProyecto('blanco'));a('Ir a','Inicio','home',ir('#inicio'));a('Ir a','Catálogo de iniciativas','book',ir('#catalogo'));a('Ir a','Panel de agentes','chart',ir('#admin'));a('Ir a','Mi perfil','user',ir('#perfil'));
@@ -430,8 +434,8 @@ function cmdTecla(e){const n=CL.length;if(e.key==='Escape'){e.preventDefault();e
 
 /* ---------- acciones ---------- */
 function aviso(t){const b=el('bloq');if(b){b.innerHTML=`<div class="bloq" role="alert">${esc(t)}</div>`;b.scrollIntoView({block:'center'})}}
-function exportar(){const P=P_();if(!P)return;useP(P);const n=SECS.length-1;if(tab===n&&VISTA!=='r'){const d=el('dl');if(d&&!d.disabled)d.click();return}
- if(conTipo(P)&&finDatos(P)){location.hash=ruta(n);return}const p=conTipo(P)?pasoDe(P):0,ya=tab===p&&VISTA!=='r';if(!ya)location.hash=ruta(p);setTimeout(()=>aviso('Para exportar, completa esta sección y avanza hasta el paso 5.'),ya?0:80)}
+function exportar(){const P=P_();if(!P)return;useP(P);const n=SECS.length-1;if(tab===n&&!VISTA){const d=el('dl');if(d&&!d.disabled)d.click();return}
+ if(conTipo(P)&&finDatos(P)){location.hash=ruta(n);return}const p=conTipo(P)?pasoDe(P):0,ya=tab===p&&!VISTA;if(!ya)location.hash=ruta(p);setTimeout(()=>aviso('Para exportar, completa esta sección y avanza hasta el paso 5.'),ya?0:80)}
 const angosto=()=>matchMedia('(max-width:1180px)').matches;
 function panelLado(){const s=el('shell');if(angosto()){s.classList.toggle('vinsp');s.classList.remove('vside')}else{s.classList.toggle('sinsp');try{localStorage.setItem('perfila.panel',s.classList.contains('sinsp')?'0':'1')}catch(e){}}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-sh],#dlidi,#dlzip,#tb-exp');if(!t)return;if(t.id==='dlidi')return void bajar(t,'idi');if(t.id==='dlzip')return void bajar(t,'zip');if(t.id==='tb-exp')return exportar();
