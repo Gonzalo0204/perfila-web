@@ -300,6 +300,6 @@ export function runQATextos(textos, projectData, matriz) {
     const cifras = { ...D, validas: (D.proyeccion || []).flatMap((r) => [r.demanda, r.deficit]) };
     lista.forEach(([k, t]) => revisarCifrasDemanda(t, cifras, u).forEach((e) => errores.push(`[QA-DEM-01] Sección ${k}: el texto ${e.motivo}.`)));
   }
-  lista.forEach(([k, t]) => { if (contradiceCatastro(t, n)) errores.push(`[QA-OFE-01] Sección ${k}: dice que no se identifican recintos, pero el catastro tiene ${n}. Debe nombrarlos y explicar que su capacidad no está cuantificada (oferta efectiva 0 hasta verificarla).`); });
+  lista.forEach(([k, t]) => { if (contradiceCatastro(t, n)) errores.push(`[QA-OFE-01] Sección ${k}: dice que no se identifican recintos, pero el catastro tiene ${n}. Debe nombrarlos y ${Number((projectData.oferta_info || {}).valor) > 0 ? 'usar la oferta calculada desde el catastro' : 'explicar que su capacidad no está cuantificada (oferta efectiva 0 hasta verificarla)'}.`); });
   return { aprobado: !errores.length, errores };
 }

@@ -157,24 +157,30 @@ function ofertaDemanda(E,P,Tp,k){const {H2,P_,T:TB,CAP,PEND,X3}=E,v=P.v,K=P.clav
  const fac=y=>{const a=pc[ix(Math.min(anio,2035))],b=pc[ix(Math.min(y,2035))];let f=a&&b?b/a:Math.pow(1.006,y-anio);if(y>2035&&a&&pc[ix(2035)]&&pc[ix(2034)])f*=Math.pow(pc[ix(2035)]/pc[ix(2034)],y-2035);return f};
  const r=Math.pow(fac(anio+H),1/H)-1,fuente=pc.length?'la tasa de crecimiento que proyecta el INE para la comuna':'una tasa de crecimiento referencial de 0,6% anual';
  const nueva=/^Construcci|^Instalaci|^Habilitaci/i.test(String(v.accion||P.meta.nombre||''));
- const ofTxt=v.ofertaBuena;const of=num(ofTxt)||0,ofDato=nueva||(ofTxt!==undefined&&ofTxt!==''&&ofTxt!==null);
+ // Con un modo de oferta activo en el catastro manda la suma por recinto (oferta.js); si no, lo escrito en «cuánto está en buen estado».
+ const OF=typeof PerfilaOferta!=='undefined'?PerfilaOferta.calc(P):null,cat=!!(OF&&OF.aplica&&OF.modo!=='man'&&OF.definida),frO=cat?PerfilaOferta.frase(OF):'';
+ const ofTxt=v.ofertaBuena;const of=cat?OF.v:num(ofTxt)||0,ofDato=cat||nueva||(ofTxt!==undefined&&ofTxt!==''&&ofTxt!==null);
  if(!pob0||!dem0){out.push(H2('Oferta, demanda y déficit'));out.push(PEND(!pob0?'población objetivo (beneficiarios directos)':'magnitud de la obra ('+u+')'));return out}
  const yrs=Array.from({length:H+1},(_,i)=>anio+i);
  out.push(H2('Proyección de la población objetivo'));
  out.push(P_(`La población objetivo del proyecto es de ${fmt(pob0)} habitantes (${anio}). Para proyectarla a ${H} años se aplica ${fuente} (${(r*100).toFixed(2).replace('.',',')}% anual promedio).`));
  out.push(TB(['Año','Población objetivo'],yrs.map(y=>[String(y),fmt(pob0*fac(y))]),[3000,3000]));out.push(CAP('Proyección a '+H+' años de la población objetivo',pc.length?'INE, Estimaciones y proyecciones de población, y elaboración propia':'elaboración propia'));
  out.push(H2('Oferta actual y proyectada'));
- out.push(P_(nueva?`Hoy no existe en el área de influencia ${String(Tp.objeto||'la obra')} que el proyecto construye, por lo que la oferta actual es de 0 ${u}. Sin proyecto, la oferta se mantiene en cero durante todo el horizonte.`:
+ out.push(P_(frO?`${frO} Sin proyecto no hay inversiones comprometidas que la aumenten, por lo que la oferta se mantiene constante.`:
+  cat&&!nueva?`El catastro no tiene recintos con capacidad verificada en terreno en el área de influencia directa, por lo que la oferta actual se considera 0 ${u} para el balance. Sin proyecto, la oferta se mantiene constante.`:
+  nueva?`Hoy no existe en el área de influencia ${String(Tp.objeto||'la obra')} que el proyecto construye, por lo que la oferta actual es de 0 ${u}. Sin proyecto, la oferta se mantiene en cero durante todo el horizonte.`:
   ofDato?`La oferta actual corresponde a la superficie que hoy está en condiciones de uso adecuadas: ${fmt(of)} ${u} de un total de ${fmt(dem0)} ${u} existentes (${dem0?Math.round(of/dem0*100):0}%). El resto no presta el servicio en condiciones aceptables por su estado. Sin proyecto no hay inversiones comprometidas que la aumenten, por lo que la oferta se mantiene constante.`:
   `La oferta actual corresponde a la parte de los ${fmt(dem0)} ${u} existentes que hoy está en condiciones de uso adecuadas.`));
+ if(frO&&PerfilaG2.tablaOferta)out.push(...PerfilaG2.tablaOferta(E,OF,u));
  if(!ofDato)out.push(PEND(`${u} que hoy están en buen estado (oferta actual)`));
  out.push(H2('Demanda actual y proyectada'));
  out.push(P_(`La demanda actual corresponde a ${fmt(dem0)} ${u} en buenas condiciones de uso, que es la magnitud que requiere la población objetivo. La demanda proyectada crece en proporción a la población, como muestra la tabla siguiente.`));
  out.push(TB(['Año','Población','Demanda ('+u+')'],yrs.map(y=>[String(y),fmt(pob0*fac(y)),fmt(dem0*fac(y))]),[2200,3000,3000]));out.push(CAP('Demanda actual y proyectada','elaboración propia'));
  out.push(H2('Déficit actual y proyectado'));
- if(ofDato){out.push(P_(`El déficit es la diferencia entre la oferta en buen estado y la demanda. En ${anio} alcanza ${fmt(dem0-of)} ${u}, y sin proyecto ${r>0.001?'crece cada año, porque la oferta se mantiene y la demanda aumenta con la población':'se mantiene, porque la oferta no aumenta y la demanda sigue a la población'}.`));
-  out.push(TB(['Año','Oferta ('+u+')','Demanda ('+u+')','Déficit ('+u+')'],yrs.map(y=>[String(y),fmt(of),fmt(dem0*fac(y)),'-'+fmt(dem0*fac(y)-of)]),[1800,2300,2300,2300]));out.push(CAP('Déficit actual y proyectado','elaboración propia'));
-  out.push(P_(`Al final del horizonte (${anio+H}) el déficit llega a ${fmt(dem0*fac(anio+H)-of)} ${u}. El proyecto cubre ese déficit al dejar los ${fmt(dem0)} ${u} en buenas condiciones de uso.`))}
+ const sinDef=dem0-of<=0,defT=x=>x>0||!of?'-'+fmt(x):'+'+fmt(-x);
+ if(ofDato){out.push(P_(sinDef&&of?`El déficit es la diferencia entre la oferta y la demanda. En ${anio} la oferta cuantificada (${fmt(of)} ${u}) cubre la demanda (${fmt(dem0)} ${u}), por lo que no hay déficit de cantidad.`:`El déficit es la diferencia entre la oferta en buen estado y la demanda. En ${anio} alcanza ${fmt(dem0-of)} ${u}, y sin proyecto ${r>0.001?'crece cada año, porque la oferta se mantiene y la demanda aumenta con la población':'se mantiene, porque la oferta no aumenta y la demanda sigue a la población'}.`));
+  out.push(TB(['Año','Oferta ('+u+')','Demanda ('+u+')','Déficit ('+u+')'],yrs.map(y=>[String(y),fmt(of),fmt(dem0*fac(y)),defT(dem0*fac(y)-of)]),[1800,2300,2300,2300]));out.push(CAP('Déficit actual y proyectado','elaboración propia'));
+  if(dem0*fac(anio+H)-of>0||!of)out.push(P_(`Al final del horizonte (${anio+H}) el déficit llega a ${fmt(dem0*fac(anio+H)-of)} ${u}. El proyecto cubre ese déficit al dejar los ${fmt(dem0)} ${u} en buenas condiciones de uso.`))}
  else out.push(P_('El déficit se calcula al ingresar la oferta actual en buen estado.'));
  return out}
 
@@ -271,6 +277,9 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
   if(num(v.topeEquip)&&C.total&&C.cats.equip/C.total*100>num(v.topeEquip))add(3,'error',`El equipamiento supera el tope de ${num(v.topeEquip)}% de las bases.`);
   if(!C.cats.difusion)add(3,'aviso','Las bases suelen exigir un ítem de difusión con los logos del Gobierno Regional.');
   if(!num(v.montoMax))add(3,'aviso','Ingresa el monto máximo de la línea según las bases de tu región.')}
+ if(['obra','cons','vial'].includes(k)&&typeof PerfilaOferta!=='undefined'){const O2=PerfilaOferta.calc(P);if(O2.aplica&&O2.modo!=='man'&&O2.v){
+  if(num(v.cant)&&O2.v>=num(v.cant))add(1,'aviso','La oferta actual cubre toda la magnitud del proyecto: revisa la capacidad de los recintos del catastro, porque sin brecha el proyecto no se justifica.');
+  if(O2.estimada)add(1,'aviso',`La oferta actual incluye ${O2.nEst} recinto${O2.nEst===1?'':'s'} con capacidad estimada, no medida. Confírmala con fichas de terreno.`)}}
  if(!(P.gantt||[]).length)add(4,'error','Falta el cronograma.');
  if(k!=='f8'&&k!=='estudio'&&!String(v.mantResp||'').trim())add(4,'aviso','Indica quién se hace cargo de la operación y mantención.');
  if(conAlts(k)&&C.total){const EA=evalAlts(P,C);if(EA){if(EA.best===1)add(3,'aviso',`La alternativa 2 (${EA.alts[1].nombre}) tiene menor CAE que la del presupuesto. Ajusta el presupuesto a esa solución o justifica por qué se elige la alternativa 1.`);if(EA.mantEst)add(4,'aviso','La mantención anual de las alternativas se estimó en 1,5% de la inversión: ingresa el costo real en el paso de operación.')}}

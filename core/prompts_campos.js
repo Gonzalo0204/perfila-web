@@ -46,6 +46,7 @@ export function promptOfertaActual(datos) {
     'Debe describir la infraestructura existente que hoy presta el mismo servicio en el área de influencia: qué recintos hay, de qué tipo y a qué distancia, y la capacidad actual que entregó el formulador.',
     ...REGLAS,
     'Estado físico: usa solo el estado que trae cada recinto. Si un recinto no trae estado, escribe que su estado físico está por confirmar en visita a terreno (con esas palabras), sin suponer deterioro ni buen estado.',
+    'Si viene oferta_condicion, incluye esa oración tal cual una sola vez y no la llames verificada cuando diga que es estimada o referencial.',
     'Si la capacidad actual es 0 o no viene, dilo como "sin oferta cuantificada del mismo servicio" sin inventar una cifra.',
     'Las notas del formulador pueden ser un borrador informal: rescata su sentido en lenguaje técnico, sin agregar hechos nuevos.',
     `DATOS: ${JSON.stringify(d)}`

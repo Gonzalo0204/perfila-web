@@ -141,6 +141,8 @@ function desdeVia(P, linea) {
 const TIPO_S31 = { calzadas: 'calzadas', aceras: 'veredas', deporte: 'deporte', 'areas verdes': 'areas_verdes' };
 
 function desdeS31(P) {
+  // Oferta efectiva desde el catastro (app/oferta.js, solo en el navegador): la misma cifra de las tablas de la app.
+  const OF = globalThis.PerfilaOferta ? globalThis.PerfilaOferta.calc(P) : null;
   const g = P.g, s = P.s31 || {}, ex = s.excl || {}, K = P.claves || {};
   const d = comunes(P, 'fndr_menor_5000');
   const cat = String(s.cat || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -172,7 +174,8 @@ function desdeS31(P) {
     subsidio_redes_electricas_gas: ex.subsidio === 'si',
     poblacion_objetivo: num(g.pobObj) || undefined,
     coeficiente_demanda: num(g.coef) || undefined,
-    oferta_actual: num(g.ofertaActual) || 0,
+    oferta_actual: OF && OF.aplica ? OF.v : num(g.ofertaActual) || 0,
+    oferta_info: OF && OF.aplica ? globalThis.PerfilaOferta.info(OF) : undefined,
     crecimiento_pct: num(g.crec) || 0,
     unidad_demanda: txt(g.unidad) || undefined,
     hombres_area: (K.uvInfo || []).reduce((a, u) => a + (Array.isArray(u && u.h) ? num(u.h[0]) : 0), 0) || undefined,

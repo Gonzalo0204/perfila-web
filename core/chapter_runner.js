@@ -133,7 +133,7 @@ export function bloqueDemanda(matriz, projectData) {
     `- Oferta actual cuantificada: ${f(D.oferta_actual)} ${u}`,
     `- Déficit año base: ${f(D.deficit_anio_base)} ${u} | Déficit año 1: ${f(D.deficit_anio_1)} ${u} | Déficit último año: ${f(D.deficit_ultimo_anio)} ${u}`);
   if (matriz.sexo) out.push(`- Población objetivo por sexo (tabla y texto, mismas cifras): ${f(matriz.sexo.hombres_objetivo)} hombres y ${f(matriz.sexo.mujeres_objetivo)} mujeres`);
-  if (Array.isArray(projectData.catastro)) out.push(`- Oferta actual y catastro: ${reglaOfertaCatastro(projectData.catastro, u)}`);
+  if (Array.isArray(projectData.catastro)) out.push(`- Oferta actual y catastro: ${reglaOfertaCatastro(projectData.catastro, u, null, projectData.oferta_info)}`);
   if (out.length) out.push(`=====================================================================`);
   return out;
 }

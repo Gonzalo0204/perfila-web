@@ -43,13 +43,15 @@ function nuevoG(tid){const T=tipo(tid)||{};return {tip:tid,etapa:(T.etapas&&T.et
  enfoque:T.enfoque==='CB'?'CB':'CE',lugar:'',pobRef:0,pobObj:0,base:new Date().getFullYear(),crec:0.6,coef:T.coef||1,ofertaActual:0,ofertaDesc:'',demandaDesc:'',
  situacionBase:'',terreno:'',alts:[altVacia('Alternativa 1'),altVacia('Alternativa 2')],ris:{},finOp:'',gestion:'',invEstimada:0,opEstimada:0,problemas:['deficit','deterioro'],generado:false}}
 
+// Oferta efectiva según el catastro (oferta.js). null si el módulo no está cargado: rige el total escrito en g.ofertaActual.
+function ofertaCat(P){return typeof PerfilaOferta!=='undefined'?PerfilaOferta.calc(P):null}
 // ---------- cálculo ----------
 function calc(P){
  const g=P.g,T=tipo(g.tip)||{},S31=(typeof PerfilaS31!=='undefined'?PerfilaS31:null),H=(S31&&S31.es(P)&&num(S31.reglas(P).horizonte))||num(T.horizonte)||20,r=TSD,cb=g.enfoque==='CB';
  const pob=num(g.pobObj),cr=num(g.crec)/100,coef=num(g.coef)||1,b0=num(g.base)||2026;
  const proy=[];for(let t=0;t<=H;t++){const p=pob*Math.pow(1+cr,t);proy.push([b0+t,p,p*coef])}
  const dem1=proy[1]?proy[1][2]:0,demAvg=proy.slice(1).reduce((a,x)=>a+x[2],0)/H||0;
- const of=num(g.ofertaActual),def1=dem1-of;
+ const OF=ofertaCat(P),of=OF&&OF.aplica?OF.v:num(g.ofertaActual),def1=dem1-of;
  const alts=g.alts.map(a=>{
   const inv={obra:num(a.obra),eqm:num(a.eqm),eq:num(a.eq),otros:num(a.otros),ter:num(a.ter)};
   const invM=inv.obra+inv.eqm+inv.eq+inv.otros+inv.ter;
@@ -70,7 +72,7 @@ function calc(P){
   return {inv,invM,invS,coS,coM,vac,cae,ind,van,tir,flujo,vr,reinv,ev}});
  const ok=alts.map((a,i)=>a.invM>0?i:-1).filter(i=>i>=0);
  let best=ok.length?ok[0]:0;ok.forEach(i=>{if(cb?alts[i].van>alts[best].van:alts[i].ind<alts[best].ind)best=i});
- return {T,H,r,cb,proy,dem1,demAvg,of,def1,alts,best,frc:frc(r,H)};
+ return {T,H,r,cb,proy,dem1,demAvg,of,oferta:OF,def1,alts,best,frc:frc(r,H)};
 }
 
 // Nombre del indicador de costo-eficiencia: "CAE por usuario-hora" en vez de repetir "Costo Anual Equivalente (CAE)".
@@ -80,11 +82,17 @@ function cifrasDemanda(P,C){C=C||calc(P);const g=P.g||{},pr=C.proy||[];if(!pr.le
  return {unidad:(C.T&&C.T.unidad)||'',poblacion_objetivo_base:num(g.pobObj),coeficiente_demanda:num(g.coef)||1,oferta_actual:R0(C.of),
   demanda_anio_base:R0(b[2]),deficit_anio_base:R0(b[2]-C.of),anio_base:b[0],demanda_anio_1:R0(a1[2]),deficit_anio_1:R0(a1[2]-C.of),anio_1:a1[0],
   demanda_ultimo_anio:R0(f[2]),deficit_ultimo_anio:R0(f[2]-C.of),anio_final:f[0],demanda_promedio:R0(C.demAvg||0),
-  validas:pr.flatMap(r=>[R0(r[2]),R0(r[2]-C.of)]).concat([R0(C.demAvg||0),R0(C.of)])}}
+  validas:pr.flatMap(r=>[R0(r[2]),R0(r[2]-C.of)]).concat([R0(C.demAvg||0),R0(C.of)],C.oferta?C.oferta.filas.filter(f=>f.v).map(f=>R0(f.v)):[]),
+  oferta:C.oferta&&C.oferta.aplica?PerfilaOferta.info(C.oferta):null}}
 // Recintos del catastro (oferta del mismo servicio) marcados por el usuario.
 function recintosCat(P){const TX=typeof window!=='undefined'&&window.PerfilaTxt,TR=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null,PF=typeof PerfilaProf!=='undefined'?PerfilaProf:null,cat=(P.ev||{}).cat||[];let rows;
  if(TR&&TR.catOficial){let tema='';try{const Tp=tipo((P.g||{}).tip)||{};tema=PF?PF.temaDe(P.g.tip,Tp.nombre,Tp.sector):''}catch(e){}const c=TR.catOficial(cat,tema);rows=(c.todos||c)}else rows=cat.filter(r=>r&&String(r[0]||'').trim());
  return rows.filter(r=>String(r[0]||r[1]||'').trim()).map(r=>({nombre:TX&&TX.nombreRecinto?TX.nombreRecinto(r[0]||r[1]):String(r[0]||r[1]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null,uv:(String(r[4]||'').match(/\bUV\s+([\w-]+)/i)||[])[1]||''}))}
+// Capacidad recinto por recinto (solo los que se suman) y los supuestos de las estimaciones.
+function tablaOferta(E,O,u){if(!O||!O.aplica||O.modo==='man'||!O.v)return [];const {P_,T:TB,CAP}=E,OF=PerfilaOferta,f=OF.fmt,L=O.filas.filter(x=>x.suma&&x.v>0),est=L.filter(x=>x.org==='est'),auto=est.filter(x=>!x.m&&x.p),out=[];
+ out.push(TB(['Recinto','Tipo','Estado','Capacidad ('+u+')','Condición'],L.map(x=>[x.nombre,x.tipo,x.estado||'Por verificar',f(x.v),x.org==='ver'?'Verificada en terreno':x.m?'Informada, sin ficha':'Estimada']).concat([['Total','','',f(O.v),'']]),[2838,1700,1300,1600,1400],{izq:[1,2,4]}));out.push(CAP('Oferta efectiva por recinto',est.length?'elaboración propia; las capacidades estimadas son referenciales':'fichas de terreno y elaboración propia'));
+ if(auto.length)out.push(P_(`La capacidad estimada resulta de ${O.est==='m2'?'la superficie referencial de cada tipo de recinto':'multiplicar los usuarios simultáneos, las horas efectivas de uso al día y los días de uso al año de cada tipo de recinto'}, ajustada por su estado de conservación: 100% si es bueno, 60% si es regular, 25% si es malo y 0% si es muy malo. ${auto.some(x=>!x.estado)?'A los recintos cuyo estado aún no se verifica se les aplica 60%. ':''}Son supuestos del formulador, que se reemplazan por la medición en terreno.`));
+ return out}
 // ---------- observaciones ----------
 function observaciones(P,C){
  const g=P.g,M=P.meta,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
@@ -99,8 +107,9 @@ function observaciones(P,C){
  if(!String(P.problema.central||'').trim())add(4,'error','Falta el problema central.');
  if(lines(P.problema.causas).length<2)add(4,'aviso','El árbol de problemas debería tener al menos dos causas.');
  if(!num(g.pobObj))add(5,'error','Falta la población objetivo.');
- if(!num(g.ofertaActual)&&!String(g.ofertaDesc||'').trim())add(6,'aviso','Describe la oferta actual (aunque sea cero) para justificar el déficit.');
- if(C.dem1&&C.def1<=0)add(6,'aviso','La demanda no supera la oferta actual: revisa el déficit, porque sin brecha el proyecto no se justifica.');
+ if(!num(g.ofertaActual)&&!C.of&&!String(g.ofertaDesc||'').trim())add(6,'aviso','Describe la oferta actual (aunque sea cero) para justificar el déficit.');
+ if(C.dem1&&C.def1<=0)add(6,'aviso','La demanda no supera la oferta actual: revisa el déficit, porque sin brecha el proyecto no se justifica.'+(C.oferta&&C.oferta.estimada?' La oferta incluye capacidades estimadas: revisa los supuestos de cada recinto en el catastro o vuelve al modo conservador.':''));
+ if(C.oferta&&C.oferta.aplica&&C.oferta.estimada)add(6,'aviso',`La oferta actual incluye ${C.oferta.nEst} recinto${C.oferta.nEst===1?'':'s'} con capacidad estimada, no medida. Confírmala con fichas de terreno: el analista puede pedir el respaldo.`);
  g.alts.forEach((a,i)=>{if(!C.alts[i].invM)add(7,'error',`Falta la inversión de ${a.nombre||'la alternativa '+(i+1)}.`);if(!C.alts[i].coM)add(7,'aviso',`Faltan los costos de operación y mantención de ${a.nombre||'la alternativa '+(i+1)}.`);if(C.cb&&!num(a.ben))add(7,'error',`Faltan los beneficios anuales de ${a.nombre||'la alternativa '+(i+1)} (enfoque costo-beneficio).`)});
  if(g.alts.length<2)add(7,'aviso','La metodología exige comparar al menos dos alternativas de solución.');
  if(!String(g.situacionBase||'').trim())add(7,'aviso','Falta la situación base optimizada.');
@@ -112,7 +121,7 @@ function observaciones(P,C){
   // Demanda escrita en el texto = la de las tablas (p. ej. no confundir la población objetivo con la demanda).
   if(CF)[['demandaDesc',6,'La descripción de la demanda'],['ofertaDesc',6,'La oferta actual'],['situacionBase',7,'La situación base'],['altJust',8,'La justificación de la alternativa'],['gestion',10,'El modelo de gestión']].forEach(([k,n,l])=>{const e=TX.revisarCifrasDemanda(g[k],CF,u);if(e.length){add(n,'error',`${l} ${e.map(x=>x.motivo).join('; ')}. Usa "Corregir cifras del texto" o vuelve a redactar el paso.`);O[O.length-1].fix='cifras'}});
   [['textos','alcance',5,'El alcance'],['textos','politica',1,'El marco de política']].forEach(([o,k,n,l])=>{const e=TX.revisarCifrasDemanda((P[o]||{})[k],CF||{},u);if(CF&&e.length){add(n,'error',`${l} ${e.map(x=>x.motivo).join('; ')}. Usa "Corregir cifras del texto".`);O[O.length-1].fix='cifras'}});
-  const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr)){add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Usa "Corregir cifras del texto": nombra los recintos y deja la oferta efectiva en 0 hasta verificarla en terreno.`);O[O.length-1].fix='cifras'}}}
+  const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr)){add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Usa "Corregir cifras del texto": nombra los recintos y ${C.of?'usa la oferta calculada desde el catastro':'deja la oferta efectiva en 0 hasta verificarla en terreno'}.`);O[O.length-1].fix='cifras'}}}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;[['ofertaDesc',6,'La oferta actual'],['gestion',10,'El modelo de gestión'],['finOp',10,'El financiamiento de la operación']].forEach(([k,n,l])=>{const v=String(g[k]||'').trim();if(!v)return;const b=TX?TX.textoBorrador(v):v.length<40?'muy corto':'';if(b)add(n,'aviso',`${l} parece un borrador (${b}): "${v.slice(0,60)}". Redáctalo o usa "Redactar con IA".`)})}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX){[['problema','centralCorto',4,'del árbol de problemas'],['objetivos','generalCorto',2,'del árbol de objetivos']].forEach(([o,k,n,l])=>{const v=String((P[o]||{})[k]||'').trim();if(v&&TX.palabras(v).length>TX.MAX_PALABRAS_NODO)add(n,'aviso',`La frase central ${l} tiene ${TX.palabras(v).length} palabras: máximo ${TX.MAX_PALABRAS_NODO}.`)})}}
  if(!String(g.finOp||'').trim())add(10,'aviso','Falta indicar quién financia la operación y mantención (compromiso firmado).');
@@ -157,12 +166,13 @@ function ceTexto(k,tipo,D){
  // k: clave de PROB; tipo 'c' o 'e'; D: {com,obj,u,C,X3}
  const f=D.fmt,C=D.C||{},def=C.def1>0?`un déficit de ${f(C.def1)} ${D.u} en el primer año del horizonte`:'',cob=C.dem1?`la oferta actual cubre el ${D.pct(Math.min(1,C.of/C.dem1))} de la demanda`:'';
  const pb=D.pobIng!=null?` En ${D.com} la pobreza por ingresos alcanza ${D.pobIng}, lo que limita la capacidad de las familias de acceder a alternativas privadas.`:'';
+ const sobra=C.of>0&&C.def1<=0?'Según el balance de oferta y demanda de este estudio, la oferta cuantificada cubre la demanda en cantidad. La necesidad se funda en el estado, el estándar o el acceso a los recintos existentes.':'';
  const T={
-  deficit:{c:`La capacidad instalada en el área de influencia es inferior a la demanda actual y proyectada. Según el balance de oferta y demanda de este estudio, ${cob||'la oferta actual no cubre la demanda'}${def?', con '+def:''}, y la brecha crece con la población. Sin inversión, esta situación se mantiene durante todo el horizonte de evaluación.`,
+  deficit:{c:sobra||`La capacidad instalada en el área de influencia es inferior a la demanda actual y proyectada. Según el balance de oferta y demanda de este estudio, ${cob||'la oferta actual no cubre la demanda'}${def?', con '+def:''}, y la brecha crece con la población. Sin inversión, esta situación se mantiene durante todo el horizonte de evaluación.`,
    e:`Parte de la población no accede al servicio en forma oportuna o debe desplazarse a otros sectores o comunas para obtenerlo, con mayores costos de tiempo y transporte.${pb}`},
   deterioro:{c:`La infraestructura existente presenta deterioro por uso intensivo, acción del clima y falta de mantención mayor, y una parte de ella ya cumplió su vida útil. Los recintos en mal estado no pueden considerarse oferta efectiva, porque no prestan el servicio en condiciones de seguridad y calidad.`,
    e:`El deterioro eleva los costos de mantención correctiva, aumenta el riesgo de accidentes para usuarios y funcionarios, y desincentiva el uso de la infraestructura, que termina subutilizada o destinada a otros fines.`},
-  inexistencia:{c:`En el área de influencia no existe infraestructura que preste el servicio, por lo que la oferta efectiva es nula y toda la demanda debe resolverse fuera del territorio.`,
+  inexistencia:{c:sobra||C.of>0?sobra||`La infraestructura que presta el servicio en el área de influencia es insuficiente: ${cob}, por lo que el resto debe resolverse fuera del territorio.`:`En el área de influencia no existe infraestructura que preste el servicio, por lo que la oferta efectiva es nula y toda la demanda debe resolverse fuera del territorio.`,
    e:`La población no accede al servicio o lo hace con altos costos de traslado, lo que afecta con más fuerza a niños, personas mayores y hogares sin vehículo.${pb}`},
   norma:{c:`Los recintos existentes no cumplen la normativa técnica, sanitaria o de accesibilidad universal vigente (Ley 20.422 y OGUC), y su regularización requiere una intervención integral, no medidas menores.`,
    e:`Sin cumplir la normativa no es posible obtener o mantener los permisos de funcionamiento y recepción de obras, y se excluye a personas con movilidad reducida.`},
@@ -196,7 +206,7 @@ function generar(P,soloVacios){
  put(P.problema,'causas',ps.map(p=>p.c).concat(SX.c.map(x=>x[0]),CE_GEN.c.map(x=>x[0])).join('\n'));
  put(P.problema,'efectos',ps.map(p=>p.e).concat(SX.e.map(x=>x[0]),CE_GEN.e.map(x=>x[0])).join('\n'));
  put(g,'situacionBase',SB_DEF);
- put(g,'demandaDesc',['cesfam','cecosf','posta'].includes(g.tip)?`La demanda de atención primaria es la población inscrita validada por FONASA. Sobre ella se calculan las atenciones por programa con los coeficientes técnicos de la Metodología APS 2025, y la oferta es la capacidad de los centros de salud existentes en la comuna.`:(()=>{const CF=num(g.pobObj)?cifrasDemanda(P,calc(P)):null,uc=String(u).replace(/\s+anuales?$/,'');return CF?`La demanda se estima a partir de la población objetivo del área de influencia, ${fmt(CF.poblacion_objetivo_base)} personas, y de un coeficiente de ${fmt2(CF.coeficiente_demanda)} ${uc} por habitante al año. Con esa base, la demanda del año base (${CF.anio_base}) alcanza ${fmt(CF.demanda_anio_base)} ${u} y la del primer año del horizonte (${CF.anio_1}), ${fmt(CF.demanda_anio_1)} ${u}, proyectada con la tasa de crecimiento de la región según el Censo 2024. Frente a una oferta actual de ${fmt(CF.oferta_actual)} ${u}, el déficit del año base es de ${fmt(CF.deficit_anio_base)} ${u}.`:`La demanda se estima a partir de la población objetivo del área de influencia y de un coeficiente de ${fmt2(num(g.coef))} ${uc} por habitante al año, proyectada con la tasa de crecimiento de la región según el Censo 2024.`})());
+ put(g,'demandaDesc',['cesfam','cecosf','posta'].includes(g.tip)?`La demanda de atención primaria es la población inscrita validada por FONASA. Sobre ella se calculan las atenciones por programa con los coeficientes técnicos de la Metodología APS 2025, y la oferta es la capacidad de los centros de salud existentes en la comuna.`:(()=>{const CF=num(g.pobObj)?cifrasDemanda(P,calc(P)):null,uc=String(u).replace(/\s+anuales?$/,'');return CF?`La demanda se estima a partir de la población objetivo del área de influencia, ${fmt(CF.poblacion_objetivo_base)} personas, y de un coeficiente de ${fmt2(CF.coeficiente_demanda)} ${uc} por habitante al año. Con esa base, la demanda del año base (${CF.anio_base}) alcanza ${fmt(CF.demanda_anio_base)} ${u} y la del primer año del horizonte (${CF.anio_1}), ${fmt(CF.demanda_anio_1)} ${u}, proyectada con la tasa de crecimiento de la región según el Censo 2024. Frente a una oferta actual de ${fmt(CF.oferta_actual)} ${u}${CF.oferta&&CF.oferta.estimada?' (estimación referencial según el catastro)':''}, el ${CF.deficit_anio_base<0?'superávit':'déficit'} del año base es de ${fmt(Math.abs(CF.deficit_anio_base))} ${u}.`:`La demanda se estima a partir de la población objetivo del área de influencia y de un coeficiente de ${fmt2(num(g.coef))} ${uc} por habitante al año, proyectada con la tasa de crecimiento de la región según el Censo 2024.`})());
  if(num(g.invEstimada)&&(!soloVacios||!num(g.alts[0].obra))){const I=num(g.invEstimada),O=num(g.opEstimada);
   g.alts[0]=Object.assign(g.alts[0],{nombre:g.alts[0].nombre||'Alternativa 1',desc:g.alts[0].desc||'Construcción de nueva infraestructura',obra:Math.round(I*0.8),eqm:Math.round(I*0.08),eq:Math.round(I*0.07),otros:Math.round(I*0.05),pers:Math.round(O*0.7),bys:Math.round(O*0.2),mant:Math.round(O*0.1)});
   g.alts[1]=Object.assign(g.alts[1],{nombre:g.alts[1].nombre||'Alternativa 2',desc:g.alts[1].desc||'Reposición o ampliación de la infraestructura existente',obra:Math.round(I*0.86),eqm:Math.round(I*0.08),eq:Math.round(I*0.07),otros:Math.round(I*0.05),pers:Math.round(O*0.7),bys:Math.round(O*0.22),mant:Math.round(O*0.12)});g.costosRef=true}
@@ -297,19 +307,23 @@ function doc(E){
  X.push(H1('Oferta, demanda y déficit'));
  // Último seguro antes del Word: la oferta no niega recintos del catastro y la demanda escrita es la de las tablas (lo corregido queda en la hoja de revisión).
  const TXw=typeof window!=='undefined'&&window.PerfilaTxt,CFw=TXw&&TXw.corregirCifrasDemanda?cifrasDemanda(P,C):null,fixW=(k,t)=>{let x=String(t||'');if(!TXw||!x.trim())return x;if(k==='ofertaDesc'&&TXw.corregirOfertaCatastro){const r=TXw.corregirOfertaCatastro(x,recintosCat(P),CFw&&CFw.unidad);if(r.cambio){x=r.texto;(P.revNotas=P.revNotas||{})['g.ofertaDesc']=['Oferta actual: se reemplazó "no se identifican recintos" por los recintos del catastro.']}}
+  if(C.oferta){const y=PerfilaOferta.alinear(x,C.oferta);if(y!==x){x=y;(P.revNotas=P.revNotas||{})['g.'+k]=['Oferta efectiva: se igualó a la cifra calculada desde el catastro.']}}
   if(CFw){const r=TXw.corregirCifrasDemanda(x,CFw,CFw.unidad);if(r.cambios.length){x=r.texto;(P.revNotas=P.revNotas||{})['g.'+k]=r.cambios.map(c=>'Cifra corregida: '+c)}}return x};
- X.push(H2('Oferta actual'));X.push(...txt(fixW('ofertaDesc',g.ofertaDesc),'descripción de la oferta actual (infraestructura existente, capacidad y estado)'));
+ const ofW=fixW('ofertaDesc',g.ofertaDesc),frO=C.oferta?PerfilaOferta.frase(C.oferta):'';
+ X.push(H2('Oferta actual'));X.push(...txt(ofW,'descripción de la oferta actual (infraestructura existente, capacidad y estado)'));
  const apsRed=(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);return AP&&AP.es(P)&&g.tip==='cesfam'})();
  if(!apsRed){// Mismo catastro que el área de influencia y la localización: existencia física ≠ capacidad efectiva cuantificada.
   const TRo=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null,cco=TRo&&TRo.catConteo&&((P.ev||{}).cat||[]).length?TRo.catConteo(recintosCat(P),K):null,ua=`${u}${/anual/.test(u)?'':' al año'}`;
-  X.push(P_(cco&&cco.total?`Según el catastro, ${TRo.catFrase(cco).replace(/^el catastro registra /,'existen ')}. Su existencia física no equivale a oferta disponible: mientras su capacidad y su estado no se verifiquen con fichas de terreno, la oferta efectiva cuantificada para el balance es de ${fmt(C.of)} ${ua}${C.of>0?', según la capacidad informada por el formulador':''}.`:`La capacidad actual se estima en ${fmt(C.of)} ${ua}.`));if(/^(salud|educacion)$/.test(S.tema||''))X.push(...FIG('oferta'))} // el mapa de salud y educación solo es oferta del mismo servicio en esas tipologías; en el resto el catastro ya va en el área de influencia
+  X.push(P_(cco&&cco.total?`Según el catastro, ${TRo.catFrase(cco).replace(/^el catastro registra /,'existen ')}. ${frO?`Su existencia física no equivale por sí sola a oferta disponible: solo se considera la capacidad cuantificada recinto por recinto.${ofW.includes(frO)?'':' '+frO}`:`Su existencia física no equivale a oferta disponible: mientras su capacidad y su estado no se verifiquen con fichas de terreno, la oferta efectiva cuantificada para el balance es de ${fmt(C.of)} ${ua}${C.of>0?', según la capacidad informada por el formulador':''}.`}`:`La capacidad actual se estima en ${fmt(C.of)} ${ua}.`));if(/^(salud|educacion)$/.test(S.tema||''))X.push(...FIG('oferta'))} // el mapa de salud y educación solo es oferta del mismo servicio en esas tipologías; en el resto el catastro ya va en el área de influencia
+ if(!apsRed)X.push(...tablaOferta(E,C.oferta,u));
  X.push(H2('Demanda'));X.push(...txt(fixW('demandaDesc',g.demandaDesc),'método de estimación de la demanda'));
  if(!apsRed){
  X.push(H2('Déficit'));
  X.push(P_(`En el primer año del horizonte la demanda alcanza ${fmt(C.dem1)} ${u}, frente a una oferta de ${fmt(C.of)}, lo que representa un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`));
- X.push(P_(`La oferta se mantiene constante en la situación sin proyecto, porque no hay inversiones comprometidas que la aumenten en el área de influencia. Por eso el déficit crece al mismo ritmo que la demanda, como muestra la tabla siguiente.`));
+ X.push(P_(`La oferta se mantiene constante en la situación sin proyecto, porque no hay inversiones comprometidas que la aumenten en el área de influencia. ${C.def1>0?'Por eso el déficit crece al mismo ritmo que la demanda':'Por eso la holgura cambia solo con la demanda'}, como muestra la tabla siguiente.`));
  X.push(TB(['Año','Demanda ('+u+')','Oferta ('+u+')','Déficit ('+u+')','Cobertura'],yrs.map(t=>[String(C.proy[t][0]),fmt(C.proy[t][2]),fmt(C.of),fmt(C.proy[t][2]-C.of),C.proy[t][2]?pct(Math.min(1,C.of/C.proy[t][2])):'–']),[1638,1800,1800,1800,1800]));X.push(CAP('Balance oferta-demanda actual y proyectado','elaboración propia'));
- if(C.proy[C.H])X.push(P_(`Al final del horizonte (${C.proy[C.H][0]}) el déficit alcanza ${fmt(Math.max(0,C.proy[C.H][2]-C.of))} ${u}${C.proy[C.H][2]?', y la oferta actual cubre solo el '+pct(Math.min(1,C.of/C.proy[C.H][2]))+' de la demanda':''}. Este déficit es el que dimensiona la solución propuesta.`));
+ if(C.proy[C.H]&&C.proy[C.H][2]&&C.proy[C.H][2]<=C.of)X.push(P_(`Al final del horizonte (${C.proy[C.H][0]}) la oferta cuantificada sigue cubriendo la demanda proyectada, con una holgura de ${fmt(C.of-C.proy[C.H][2])} ${u}. Con estos antecedentes la iniciativa no se sustenta en un déficit de cantidad.`));
+ else if(C.proy[C.H])X.push(P_(`Al final del horizonte (${C.proy[C.H][0]}) el déficit alcanza ${fmt(Math.max(0,C.proy[C.H][2]-C.of))} ${u}${C.proy[C.H][2]?', y la oferta actual cubre solo el '+pct(Math.min(1,C.of/C.proy[C.H][2]))+' de la demanda':''}. Este déficit es el que dimensiona la solución propuesta.`));
  }
  // 8. Alternativas
  {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);if(AP&&AP.es(P))X.push(...AP.word(E,P,X3,com))}
@@ -388,7 +402,7 @@ function doc(E){
  // Resumen de la alternativa seleccionada (observación MDSF: El Volcán, 2026)
  X.push(H1('Resumen de la alternativa seleccionada'));
  if(A&&an){X.push(P_(`La alternativa recomendada es ${an.nombre}. El cuadro resume lo que el analista revisa para emitir el resultado: población objetivo, impacto en el déficit, costos e indicadores.`));
-  const rs=[['Alternativa',an.nombre||''],['Descripción',cortaOr(an.desc,600)||'[Completar: descripción acotada]'],['Población objetivo (usuarios de la alternativa)',fmt(num(g.pobObj))+' personas'],['Demanda año 1',fmt(C.dem1)+' '+u],['Oferta actual',fmt(C.of)+' '+u],['Déficit año 1',fmt(Math.max(0,C.def1))+' '+u],['Inversión total (precios de mercado)',$(A.invM)],['Costo anual de operación y mantención',$(A.coM)]];
+  const rs=[['Alternativa',an.nombre||''],['Descripción',cortaOr(an.desc,600)||'[Completar: descripción acotada]'],['Población objetivo (usuarios de la alternativa)',fmt(num(g.pobObj))+' personas'],['Demanda año 1',fmt(C.dem1)+' '+u],['Oferta actual',fmt(C.of)+' '+u+(C.oferta&&C.oferta.estimada?' (estimación referencial)':'')],['Déficit año 1',fmt(Math.max(0,C.def1))+' '+u],['Inversión total (precios de mercado)',$(A.invM)],['Costo anual de operación y mantención',$(A.coM)]];
   if(cb){rs.push(['VAN social',$(A.van)]);rs.push(['TIR social',A.tir==null?'–':pct(A.tir)])}else{rs.push(['Costo anual equivalente (CAE)',$(A.cae)]);rs.push([indNom,$(A.ind)])}
   X.push(TB(['Concepto','Valor'],rs,[3800,5038],{num:false}));X.push(CAP('Resumen de la alternativa seleccionada','elaboración propia'));
   X.push(PEND('planta general de la alternativa, población postergada (demanda que la alternativa no alcanza a cubrir) y cronograma físico y de inversión firmados y coherentes con la ficha IDI'))}
@@ -402,7 +416,7 @@ function doc(E){
   // Cierre breve: problema (frase corta, nunca el párrafo entero), población objetivo, demanda y déficit del año 1.
   // "es que …" si el problema es una oración con verbo ("Los vecinos tienen…"); "es …" si es un sintagma nominal.
   const LP=LIMP(),frP=LP?LP.fraseProblema(res):low(res);
-  X.push(P_(`El problema que aborda el estudio en la comuna de ${com} es ${frP}. Afecta a ${num(g.pobObj)?fmt(num(g.pobObj))+' personas de la población objetivo':'la población objetivo'}${g.lugar?' de '+g.lugar:''}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}, lo que deja un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`))}
+  X.push(P_(`El problema que aborda el estudio en la comuna de ${com} es ${frP}. Afecta a ${num(g.pobObj)?fmt(num(g.pobObj))+' personas de la población objetivo':'la población objetivo'}${g.lugar?' de '+g.lugar:''}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}${C.oferta&&C.oferta.estimada?', estimada en forma referencial y sujeta a verificación en terreno':''}, lo que deja un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`))}
  if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)} y un ${(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:null;const ce=AP&&AP.es(P)?(AP.cea(P,C,X3)||[])[C.best]:null;return ce?'costo equivalente por atención de '+$(ce.ceaCon)+' (incluido el costo de los usuarios)':indNom+' de '+$(A.ind)})()}.`));
  X.push(P_(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?`Por tratarse de un proyecto menor a 5.000 UTM, exento del informe del Ministerio de Desarrollo Social y Familia, se solicita al Gobierno Regional su revisión técnica y su declaración de admisibilidad para financiar la etapa de ${etapaNom(g.etapa).toLowerCase()} con cargo al Subtítulo 31.`:`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
 
@@ -425,6 +439,6 @@ function mkFUG(E){const {P_,X3,com}=E;
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+const API={tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);
