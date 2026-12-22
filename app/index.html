@@ -241,32 +241,32 @@ details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:
  <main id="main" tabindex="-1"></main>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261222l"></script>
+<script src="perfila-runtime.js?v=20261222m"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261222l"></script>
-<script src="docx.js?v=20261222l"></script>
-<script src="fund.js?v=20261222l"></script>
-<script src="salud.js?v=20261222l"></script>
-<script src="aps.js?v=20261222l"></script>
-<script src="limpieza.js?v=20261222l"></script>
-<script src="gen.js?v=20261222l"></script>
-<script src="prof.js?v=20261222l"></script>
-<script src="gen2.js?v=20261222l"></script>
-<script src="planillas.js?v=20261222l"></script>
-<script src="informe.js?v=20261222l"></script>
-<script src="ppto.js?v=20261222l"></script>
-<script type="module">import * as C from "../core/calc_engine.js?v=20261222l";window.PerfilaCore=C;</script>
-<script type="module">import * as T from "../core/textos.js?v=20261222l";window.PerfilaTxt=T;</script>
-<script type="module">import * as PR from "../core/prompts_campos.js?v=20261222l";window.PerfilaPrompts=PR;</script>
-<script type="module">import * as E from "../core/elegibilidad.js?v=20261222l";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
-<script src="gen3.js?v=20261222l"></script>
-<script src="s31.js?v=20261222l"></script>
-<script src="appgen.js?v=20261222l"></script>
-<script src="appflow.js?v=20261222l"></script>
-<script src="prc.js?v=20261222l"></script>
-<script src="territorio.js?v=20261222l"></script>
-<script src="agentes.js?v=20261222l"></script>
-<script src="figs.js?v=20261222l"></script>
+<script src="perfila-auth.js?v=20261222m"></script>
+<script src="docx.js?v=20261222m"></script>
+<script src="fund.js?v=20261222m"></script>
+<script src="salud.js?v=20261222m"></script>
+<script src="aps.js?v=20261222m"></script>
+<script src="limpieza.js?v=20261222m"></script>
+<script src="gen.js?v=20261222m"></script>
+<script src="prof.js?v=20261222m"></script>
+<script src="gen2.js?v=20261222m"></script>
+<script src="planillas.js?v=20261222m"></script>
+<script src="informe.js?v=20261222m"></script>
+<script src="ppto.js?v=20261222m"></script>
+<script type="module">import * as C from "../core/calc_engine.js?v=20261222m";window.PerfilaCore=C;</script>
+<script type="module">import * as T from "../core/textos.js?v=20261222m";window.PerfilaTxt=T;</script>
+<script type="module">import * as PR from "../core/prompts_campos.js?v=20261222m";window.PerfilaPrompts=PR;</script>
+<script type="module">import * as E from "../core/elegibilidad.js?v=20261222m";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
+<script src="gen3.js?v=20261222m"></script>
+<script src="s31.js?v=20261222m"></script>
+<script src="appgen.js?v=20261222m"></script>
+<script src="appflow.js?v=20261222m"></script>
+<script src="prc.js?v=20261222m"></script>
+<script src="territorio.js?v=20261222m"></script>
+<script src="agentes.js?v=20261222m"></script>
+<script src="figs.js?v=20261222m"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -776,6 +776,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261222l"></script>
+<script src="perfila-admin.js?v=20261222m"></script>
 </body>
 </html>

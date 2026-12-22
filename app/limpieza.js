@@ -25,7 +25,7 @@ const META=[
  /\bversi[oó]n\s+(anterior|previa)\s+del\s+(texto|documento|[aá]rbol)\b/i,
 ];
 const esMeta=s=>{const x=String(s||'');return META.some(r=>r.test(x))};
-function sinMeta(t){const q=[];const out=parrafos(t,p=>p.split(ORAC).filter(o=>{if(esMeta(o)){q.push(o.trim());return false}return true}).join(' '));return {texto:out.replace(/\n{3,}/g,'\n\n'),quitadas:q}}
+function sinMeta(t){const q=[];const out=filtraOraciones(String(t==null?'':t),esMeta,q);return {texto:out.replace(/\n{3,}/g,'\n\n'),quitadas:q}}
 
 /* ---------- Tablas Markdown ---------- */
 const SEP=/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/,FILA=/^\s*\|.*\|\s*$/;
@@ -110,8 +110,13 @@ function fraseProblema(t){const s=String(t||'').trim().replace(/\.$/,'');return 
 const NIEGA_RX = /(\bno\s+(se\s+)?(ha(n|bría|brían)?\s+)?(sido\s+)?(identific|registr|observ|encontr|detect|reconoc|catastr|levant|exist|hay\b|cuenta|dispone|presta)\p{L}*\s+(con\s+|de\s+)?((ning[uú]n|otros?|actualmente|hoy|a\s+la\s+fecha)\s+)*|\bcarece(n)?\s+de\s+|\bning[uú]n(a)?\s+)(\p{L}+\s+){0,2}?(recintos?|espacios?\s+(deportivos?|p[uú]blicos?|comunitarios?|recreativos?)|instalaciones|equipamientos?|canchas?|infraestructura\s+(deportiva|comunitaria))\b(?![^.]*\b(en\s+buen\s+estado|habilitad|certificad|adecuad|en\s+condiciones))/iu;
 const NIEGA_CTX = /catastr|oferta|identific|registr|exist|\bhay\b|prest|levant|entorno|[aá]rea de influencia/i;
 const niegaRecintos=t=>{const x=String(t||'');return NIEGA_RX.test(x)&&NIEGA_CTX.test(x)};
+// Al quitar una oración, la siguiente no puede quedar remitiendo a ella ("Por lo anterior, …"): se le quita el conector.
+const CONECTOR=/^(Por lo anterior|Por ello|Por esto|Por tanto|Por lo tanto|En consecuencia|De este modo|As[ií]|Dado lo anterior|Considerando lo anterior)\s*,\s*/i;
+const sinConector=o=>o.replace(CONECTOR,'').replace(/^\p{Ll}/u,c=>c.toUpperCase());
+function filtraOraciones(s,malo,q){return parrafos(s,p=>{let quit=false;return p.split(ORAC).filter(o=>{if(malo(o)){q.push(o.trim());quit=true;return false}return true}).map(o=>{if(quit&&CONECTOR.test(o)){quit=false;return sinConector(o)}quit=false;return o}).join(' ')})}
+// Siempre se quita la oración completa, nunca una parte: así no quedan oraciones truncas sin verbo.
 function sinNegacionCatastro(t,total){const q=[],s=String(t==null?'':t);if(!total||!niegaRecintos(s))return {texto:s,quitadas:q};
- return {texto:parrafos(s,p=>p.split(ORAC).filter(o=>{if(niegaRecintos(o)){q.push(o.trim());return false}return true}).join(' ')),quitadas:q}}
+ return {texto:filtraOraciones(s,niegaRecintos,q),quitadas:q}}
 
 /* ---------- Detector para pruebas y para la hoja de revisión ---------- */
 const VIEJAS=['Marco de política','Descripción de la oferta'];
