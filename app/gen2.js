@@ -80,7 +80,9 @@ function cifrasDemanda(P,C){C=C||calc(P);const g=P.g||{},pr=C.proy||[];if(!pr.le
   demanda_ultimo_anio:R0(f[2]),deficit_ultimo_anio:R0(f[2]-C.of),anio_final:f[0],demanda_promedio:R0(C.demAvg||0),
   validas:pr.flatMap(r=>[R0(r[2]),R0(r[2]-C.of)]).concat([R0(C.demAvg||0),R0(C.of)])}}
 // Recintos del catastro (oferta del mismo servicio) marcados por el usuario.
-function recintosCat(P){const TX=typeof window!=='undefined'&&window.PerfilaTxt;return ((P.ev||{}).cat||[]).filter(r=>r&&String(r[0]||'').trim()).map(r=>({nombre:TX&&TX.nombreRecinto?TX.nombreRecinto(r[0]):String(r[0]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null}))}
+function recintosCat(P){const TX=typeof window!=='undefined'&&window.PerfilaTxt,TR=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null,PF=typeof PerfilaProf!=='undefined'?PerfilaProf:null,cat=(P.ev||{}).cat||[];let rows;
+ if(TR&&TR.catOficial){let tema='';try{const Tp=tipo((P.g||{}).tip)||{};tema=PF?PF.temaDe(P.g.tip,Tp.nombre,Tp.sector):''}catch(e){}const c=TR.catOficial(cat,tema);rows=(c.todos||c)}else rows=cat.filter(r=>r&&String(r[0]||'').trim());
+ return rows.filter(r=>String(r[0]||r[1]||'').trim()).map(r=>({nombre:TX&&TX.nombreRecinto?TX.nombreRecinto(r[0]||r[1]):String(r[0]||r[1]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null}))}
 // ---------- observaciones ----------
 function observaciones(P,C){
  const g=P.g,M=P.meta,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});

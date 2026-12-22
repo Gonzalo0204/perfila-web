@@ -176,7 +176,7 @@ function extraJust(P,C){const o={},K=P.claves||{};try{const sel=(K.uvInfo||[]).f
  const G2=(typeof PerfilaG2!=='undefined'?PerfilaG2:null);if(G2&&G2.esGen(P)){const C2=G2.calc(P);
   // Cifras cerradas por el motor: el redactor no multiplica ni resta (la población objetivo no es la demanda).
   try{const CF=G2.cifrasDemanda&&G2.cifrasDemanda(P,C2);if(CF){const f=x=>fmt(x),u=CF.unidad;o.cifras_demanda={instruccion:`Usa literalmente estos números; no recalcules, no multipliques ni restes. La población objetivo (${f(CF.poblacion_objetivo_base)} personas) NO es la demanda: la demanda del año base es ${f(CF.demanda_anio_base)} ${u}.`,poblacion_objetivo_base:f(CF.poblacion_objetivo_base)+' personas',coeficiente_demanda:String(CF.coeficiente_demanda).replace('.',',')+' '+u.replace(/ anuales?$/,'')+' por persona al año',['demanda_anio_base ('+CF.anio_base+')']:f(CF.demanda_anio_base)+' '+u,['demanda_anio_1 ('+CF.anio_1+')']:f(CF.demanda_anio_1)+' '+u,oferta_actual:f(CF.oferta_actual)+' '+u,['deficit_anio_base ('+CF.anio_base+')']:f(CF.deficit_anio_base)+' '+u,['deficit_anio_1 ('+CF.anio_1+')']:f(CF.deficit_anio_1)+' '+u,['deficit_final ('+CF.anio_final+')']:f(CF.deficit_ultimo_anio)+' '+u}}
-   const RC=G2.recintosCat?G2.recintosCat(P):[],TX=typeof PerfilaTxt!=='undefined'?PerfilaTxt:null;if(TX&&TX.reglaOfertaCatastro){o.catastro_area_influencia=RC.slice(0,12);o.regla_oferta_catastro=TX.reglaOfertaCatastro(RC,CF&&CF.unidad)}}catch(e){}
+   const RC=G2.recintosCat?G2.recintosCat(P):[],TX=typeof PerfilaTxt!=='undefined'?PerfilaTxt:null;if(TX&&TX.reglaOfertaCatastro){o.catastro_area_influencia=RC;o.catastro_total_recintos=RC.length;o.regla_oferta_catastro=TX.reglaOfertaCatastro(RC,CF&&CF.unidad)}}catch(e){}
 o.alternativas={horizonte:C2.H,tasa:C2.r,seleccionada:(C2.best||0)+1,lista:(P.g.alts||[]).map((a,i)=>{const A=(C2.alts||[])[i]||{};return {n:i+1,solucion:a.nombre||'',descripcion:String(a.desc||'').slice(0,300),inversion_mercado:Math.round(A.invM||0),inversion_social:Math.round(A.invS||0),costo_anual_social:Math.round(A.coS||0),costo_operacion_mantencion_anual:Math.round(A.coM||0),valor_residual:Math.round(A.vr||0),VAC:Math.round(A.vac||0),CAE:Math.round(A.cae||0),CAE_por_unidad_de_demanda:A.ind!=null?Math.round(A.ind):null,VAN:A.van!=null?Math.round(A.van):null,TIR:A.tir!=null?A.tir:null}})}}}catch(e){}return o}
 /* Cada sección recibe solo los datos que le tocan: la comparación de alternativas va únicamente a su capítulo, para que no se repita en todo el informe. */
 function resumenPara(P,C,k){const r=resumen(P,C);if(!/altJust|alts\.\d+\.desc/.test(k||'')){if(r.alternativas){r.alternativas_nota='La comparación de alternativas (inversión, mantención, vida útil, VAC y CAE) se desarrolla solo en el capítulo de evaluación de alternativas. En esta sección no la repitas; como máximo, remítete a ese capítulo en una oración.';delete r.alternativas}}
@@ -214,20 +214,47 @@ const obsGuia=P=>{const via=!!(P.v&&P.v.via)||esS31(P),t=String((P.g&&P.g.tip)||
 /* Pedido a Claude con la tarea indicada (el servidor elige modelo y esfuerzo). CORTE separa la parte común del pedido, que se guarda en caché. */
 const CORTE='\u0001';
 function pide(sample,prompt,tarea){const web=typeof window!=='undefined'&&window.PERFILA_WEB;return sample(web?prompt:prompt.split(CORTE).join(''),{modelTier:'default',tarea})}
-async function auditorIA(sample,P,eng,det,ficha){const C=eng.calc(P);
+/* Parámetros oficiales del sistema: vienen del motor o de la metodología; el analista no los discute. */
+function parametrosOficiales(P,C){const o={tasa_social_descuento:'5,5% (MDSF)',precios_sociales:'factores de corrección PCPS 2026 del MDSF',vida_util_normativa:'obras civiles 30 años, equipamiento 15, equipos y vehículos 10',
+  tablas_que_genera_el_documento:'cuadro de demanda y déficit año a año del horizonte, proyección de población, pirámide por sexo y edad, tablas VAC/CAE por alternativa, carta Gantt con estados de pago, presupuesto por partida, mapas de ubicación, unidades vecinales y catastro'};
+ try{const G2=(typeof PerfilaG2!=='undefined'?PerfilaG2:null);if(G2&&G2.esGen(P)){const CF=G2.cifrasDemanda(P,G2.calc(P));if(CF){o.coeficiente_demanda=String(CF.coeficiente_demanda).replace('.',',')+' '+CF.unidad.replace(/ anuales?$/,'')+' por habitante al año';}o.tasa_crecimiento_censo=String(num(P.g.crec)).replace('.',',')+'% anual (Censo 2024 / proyección INE)';o.horizonte_evaluacion=(G2.calc(P).H||10)+' años'}
+  const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(V3&&V3.esVia(P)&&V3.evalAlts){const E=V3.evalAlts(P);if(E)o.horizonte_evaluacion=E.H+' años'}}catch(e){}
+ if(P.v&&P.v.utm)o.utm=String(P.v.utm);return o}
+/* Observaciones sobre parámetros oficiales o metodología del motor: no son del analista de consistencia. */
+const FUERA_ALCANCE=/coeficiente de demanda|tasa de crecimiento|tasa social de descuento|horizonte de evaluaci|precios sociales|factores? de correcci|ENHAFD|encuesta (?:comunal )?de preferencias|frecuencia semanal|unidades equivalentes|cuadro de demanda|tabla de (?:demanda|proyecci)|proyecci[oó]n (?:de (?:la )?)?(?:demanda|poblaci[oó]n) (?:a|al|hasta) \d{4}|pir[aá]mide|carta gantt|vida [uú]til normativa/i;
+async function auditorIA(sample,P,eng,det,ficha,soloCampos,yaObs){const C=eng.calc(P);
  const fall=det.items.filter(x=>x.ok===false).map(x=>x.t+(x.det?' ('+x.det+')':''));
- const prompt=`${esS31(P)?'Actúas como analista de la unidad de evaluación de inversiones del Gobierno Regional que revisa un proyecto menor a 5.000 UTM del Subtítulo 31 (exento del informe del Ministerio de Desarrollo Social y Familia) antes de declararlo admisible; no pidas RS, RATE ni revisión de la SEREMI.':'Actúas como analista del Gobierno Regional y de la SEREMI de Desarrollo Social y Familia que revisa un estudio preinversional chileno antes de recomendarlo (RATE).'} Revisa el borrador como un analista exigente que busca motivos para objetarlo, en cinco dimensiones: (1) pertinencia: el problema es real, relevante y está bien planteado, y el árbol de causas, efectos y objetivos es coherente; (2) claridad: cada párrafo tiene un mensaje, las siglas están definidas y los términos son los mismos en todo el estudio; (3) respaldo: arma mentalmente un mapa afirmación-evidencia y observa toda cifra o afirmación de los textos que no esté en DATOS o FICHA, o que los contradiga (beneficiarios, montos, población, años); (4) evaluación: alternativas comparables, indicador y horizonte correctos, coherencia con la ERD y el PLADECO, descriptor SNI; (5) diseño de la solución: el tamaño responde a la demanda y la operación y mantención están aseguradas.
-Observaciones reales que los analistas han emitido a proyectos similares (úsalas como guía de lo que se suele objetar, sin inventar datos): ${obsGuia(P).join('; ')}.
-El checklist automático ya detectó: ${fall.length?fall.join(' | '):'nada'}. No repitas esas observaciones salvo que agregues algo concreto.
-Responde SOLO un JSON válido: un arreglo de hasta 8 objetos {"campo": una de las claves de TEXTOS o de ALTERNATIVAS, o "" si no corresponde a un texto, "gravedad": "error" o "aviso", "tipo": "auto_deterministico" si es una cifra o un nombre repetido que no calza con DATOS (población, beneficiarios, CAE, O&M, vida útil, distancias duplicadas), "auto_ia" si se resuelve reescribiendo la sección con los datos que ya existen, o "accion_usuario" si exige un dato o documento que solo el formulador tiene (fichas de recintos, certificados, acuerdo del concejo, dominio, CIP, encuestas), "observacion": frase corta como la escribiría el analista, "sugerencia": qué cambiar}. Si no hay observaciones, responde [].
+ const TX=textos(P),AL=Object.fromEntries(altCampos(P).map(([k,l])=>[k,{titulo:l,texto:txt(get(P,k)).slice(0,600)}])),parcial=Array.isArray(soloCampos);
+ const filtra=o=>parcial?Object.fromEntries(Object.entries(o).filter(([k])=>soloCampos.includes(k))):o;
+ const prompt=`${esS31(P)?'Actúas como analista de la unidad de evaluación de inversiones del Gobierno Regional que revisa un proyecto menor a 5.000 UTM del Subtítulo 31 (exento del informe del Ministerio de Desarrollo Social y Familia) antes de declararlo admisible; no pidas RS, RATE ni revisión de la SEREMI.':'Actúas como analista del Gobierno Regional y de la SEREMI de Desarrollo Social y Familia que revisa un estudio preinversional chileno antes de recomendarlo (RATE).'}
+Tu revisión tiene SOLO dos alcances:
+(1) CONSISTENCIA entre DATOS y TEXTOS: nombres, montos, población y beneficiarios, recintos del catastro (cuántos y cuáles), oferta, O&M, vida útil, alternativas, VAC y CAE. Toda cifra o afirmación de los textos que contradiga DATOS o no esté en DATOS es observable.
+(2) REQUISITOS FORMALES de la postulación: acuerdo o certificado del Concejo con monto de O&M, dominio vigente, CIP, factibilidades, comodato, y los antecedentes que exige la línea.
+PROHIBIDO: criticar, cuestionar o pedir justificar cualquier valor de PARAMETROS_OFICIALES (son del sistema y de la metodología vigente), pedir tablas o cuadros que el documento ya genera automáticamente (están listados en PARAMETROS_OFICIALES), opinar sobre estilo o pedir más desarrollo si el texto es consistente. Si no hay inconsistencias ni faltas formales, responde [].
+${parcial?`Revisa SOLO las secciones incluidas en TEXTOS y ALTERNATIVAS (son las que cambiaron desde la última revisión). No observes secciones que no aparecen. Ya están abiertas estas observaciones; no las repitas: ${JSON.stringify((yaObs||[]).map(x=>x.t).slice(0,12))}.`:''}
+El checklist automático ya detectó: ${fall.length?fall.join(' | '):'nada'}. No repitas esas observaciones.
+Responde SOLO un JSON válido: un arreglo de hasta 8 objetos {"campo": una de las claves de TEXTOS o de ALTERNATIVAS, o "" si es un requisito formal sin sección, "gravedad": "error" o "aviso", "tipo": "auto_deterministico" si es una cifra o un nombre que no calza con DATOS (población, beneficiarios, CAE, O&M, vida útil, número de recintos, distancias duplicadas), "auto_ia" si se resuelve reescribiendo la sección con los datos que ya existen, o "accion_usuario" si exige un dato o documento que solo el formulador tiene, "observacion": frase corta como la escribiría el analista, citando la cifra del texto y la de DATOS si aplica, "sugerencia": qué cambiar}.
+PARAMETROS_OFICIALES: ${JSON.stringify(parametrosOficiales(P,C))}
 DATOS: ${JSON.stringify(resumen(P,C))}
 FICHA: ${JSON.stringify(ficha||[])}
-TEXTOS: ${JSON.stringify(textos(P))}
-ALTERNATIVAS: ${JSON.stringify(Object.fromEntries(altCampos(P).map(([k,l])=>[k,{titulo:l,texto:txt(get(P,k)).slice(0,600)}])))}`;
+TEXTOS: ${JSON.stringify(filtra(TX))}
+ALTERNATIVAS: ${JSON.stringify(filtra(AL))}`;
  const r=await pide(sample,prompt,'auditor');const s=String(r&&r.text||'');const j=s.slice(s.indexOf('['),s.lastIndexOf(']')+1);
  let arr=[];try{arr=JSON.parse(j)}catch(e){arr=[]}
  const keys=new Set(campos(P).map(x=>x[0]).concat(altCampos(P).map(x=>x[0])));
- return (Array.isArray(arr)?arr:[]).filter(o=>o&&o.observacion).slice(0,8).map(o=>clasificarObs(P,{campo:keys.has(o.campo)?o.campo:'',nivel:o.gravedad==='error'?'error':'aviso',t:String(o.observacion),sug:String(o.sugerencia||''),tipo:TIPOS.includes(o.tipo)?o.tipo:''}))}
+ return (Array.isArray(arr)?arr:[]).filter(o=>o&&o.observacion&&!FUERA_ALCANCE.test(String(o.observacion)+' '+String(o.sugerencia||''))).slice(0,8).map(o=>clasificarObs(P,{campo:keys.has(o.campo)?o.campo:'',nivel:o.gravedad==='error'?'error':'aviso',t:String(o.observacion),sug:String(o.sugerencia||''),tipo:TIPOS.includes(o.tipo)?o.tipo:''}))
+  .filter(o=>!parcial||!o.campo||soloCampos.includes(o.campo))}
+/* ---------- Memoria de la auditoría: huellas por sección y observaciones cerradas ---------- */
+const hsh=x=>{const t=String(x==null?'':x);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
+function huellas(P){const o={};campos(P).concat(altCampos(P)).forEach(([k])=>{o[k]=hsh(txt(get(P,k)))});return o}
+const huellaCampo=(P,k)=>hsh(txt(get(P,k)));
+/* Firma de los DATOS (cifras y parámetros), sin los textos redactados: reescribir una sección no cambia los DATOS. */
+function datosSig(P,eng){try{const C=eng.calc(P),r=resumen(P,C);delete r.datos_del_formulador;return hsh(JSON.stringify(r,(k,v)=>/^(descripcion|diferencia|solucion|supuesto|regla_|instruccion)/.test(k)||(typeof v==='string'&&v.length>160)?undefined:v))}catch(e){return ''}}
+const idObs=o=>(o.campo||'-')+'|'+hsh(String(o.t||'').toLowerCase().replace(/[^a-záéíóúñ0-9]/g,'').slice(0,80));
+/* Cierra una observación: no se reabre mientras la sección y los DATOS sigan iguales. */
+function cerrarObs(P,eng,o){P.obsCerradas=(P.obsCerradas||[]).filter(c=>c.id!==idObs(o));P.obsCerradas.push({id:idObs(o),campo:o.campo||'',hash:o.campo?huellaCampo(P,o.campo):'',datos:datosSig(P,eng),t:String(o.t||'').slice(0,200),fecha:new Date().toISOString()});P.obsCerradas=P.obsCerradas.slice(-60)}
+function reabrirObs(P,o){P.obsCerradas=(P.obsCerradas||[]).filter(c=>c.id!==idObs(o))}
+function cerradaVigente(P,ds,o){return (P.obsCerradas||[]).some(c=>c.datos===ds&&((o.campo&&c.campo===o.campo&&c.hash===huellaCampo(P,o.campo))||c.id===idObs(o)))}
 /* ---------- Correcciones accionables: cada observación es sin IA, con IA o del usuario ---------- */
 const TIPOS=['auto_deterministico','auto_ia','accion_usuario'];
 function altCampos(P){if(P.g&&Array.isArray(P.g.alts))return P.g.alts.map((a,i)=>['g.alts.'+i+'.desc','Descripción de la alternativa '+(i+1)]);if(P.v&&P.v.via)return [['v.alt1.desc','Descripción de la alternativa 1'],['v.alt2.desc','Descripción de la alternativa 2']];return []}
@@ -299,19 +326,28 @@ const firma=P=>{const t=JSON.stringify(textos(P))+JSON.stringify([P.v&&[P.v.bene
 async function ciclo(sample,P,eng,opts){const o=opts||{};arreglosRapidos(P,eng,o.onEdit);const rondas=o.rondas||2,log=[],antes=auditar(P,eng);let det=antes,ia=[];
  const step=m=>{o.onStep&&o.onStep(m)},L=Object.fromEntries(campos(P));
  for(let r=0;r<rondas;r++){
-  if(r===0){const sg=firma(P),prev=P.auditoria;
-   if(sample&&prev&&prev.firma===sg&&Array.isArray(prev.iaTodo)){ia=prev.iaTodo;step('El analista ya revisó este borrador; sin cambios desde entonces.')}
-   else{step('Ronda 1: el analista revisa el borrador completo…');ia=sample?await auditorIA(sample,P,eng,det,o.ficha).catch(()=>[]):[]}}
+  if(r===0){const prev=P.auditoria,H=huellas(P),ds=datosSig(P,eng),prevH=prev&&prev.huellas,base=prev&&Array.isArray(prev.iaTodo)?prev.iaTodo:[];
+   const cambiados=prevH&&prev.datosSig===ds?Object.keys(H).filter(k=>H[k]!==prevH[k]):null;
+   // se conservan las observaciones previas de secciones que no cambiaron (y las corregidas, para poder deshacerlas)
+   const quedan=cambiados?base.filter(x=>!x.campo||!cambiados.includes(x.campo)||x.estado==='corregida'):[];
+   if(!sample){ia=quedan}
+   else if(cambiados&&!cambiados.length){ia=quedan;step('Sin cambios desde la última revisión: no se vuelve a auditar.')}
+   else{step(cambiados?`El analista revisa solo lo que cambió (${cambiados.length} sección${cambiados.length>1?'es':''})…`:'El analista revisa el borrador completo…');
+    const nuevas=await auditorIA(sample,P,eng,det,o.ficha,cambiados,quedan.filter(x=>x.estado!=='corregida')).catch(()=>[]);
+    const ya=new Set(quedan.map(idObs));ia=quedan.concat(nuevas.filter(x=>!ya.has(idObs(x))&&!cerradaVigente(P,ds,x)))}
+   ia=ia.map(x=>x.tipo?x:clasificarObs(P,x))}
   const porCampo={};det.items.filter(x=>x.ok===false&&x.quien==='redactor'&&x.campo).forEach(x=>(porCampo[x.campo]=porCampo[x.campo]||[]).push({t:x.t,sug:x.det}));
   const ks=Object.keys(porCampo).filter(k=>!usr(P,k));if(!ks.length||!sample)break;
   step(`Ronda ${r+1}: el redactor corrige ${ks.length} sección${ks.length>1?'es':''} observada${ks.length>1?'s':''}: ${ks.map(k=>'"'+(L[k]||k)+'"').join(', ')}…`);
   const cola=ks.slice();await Promise.all([0,1,2].map(async()=>{while(cola.length){const k=cola.shift();
    try{const nuevo=await redactor(sample,P,eng,k,porCampo[k]);if(nuevo&&nuevo!==txt(get(P,k))){const prev=txt(get(P,k));setp(P,k,Array.isArray(get(P,k))?nuevo.split('\n').filter(Boolean):nuevo);o.onEdit&&o.onEdit(k);log.push({ronda:r+1,campo:k,titulo:L[k]||k,obs:porCampo[k].map(x=>x.t),antes:prev})}}catch(e){log.push({ronda:r+1,campo:k,error:String(e&&e.code||e)})}}}));
-  det=auditar(P,eng);
+  const det2=auditar(P,eng);
+  // guardia de convergencia: si la ronda baja el cumplimiento, se deshace
+  if(det2.score<det.score){log.filter(l=>l.ronda===r+1&&l.antes!=null&&!l.error).forEach(l=>{setp(P,l.campo,Array.isArray(get(P,l.campo))?l.antes.split('\n'):l.antes);l.error='revertida: bajaba el cumplimiento'});step('La corrección bajaba el cumplimiento: se mantuvo el texto anterior.');break}
+  det=det2;
   if(!det.items.some(x=>x.ok===false&&x.quien==='redactor'))break}
  step('Listo');
- ia=ia.map(x=>clasificarObs(P,Object.assign({},x,{estado:undefined,antes:undefined})));
- return {antes:{score:antes.score,errores:antes.errores},despues:det,ia,iaTodo:ia,firma:firma(P),correcciones:log,fecha:new Date().toISOString(),conIA:!!sample}}
+ return {antes:{score:antes.score,errores:antes.errores},despues:det,ia,iaTodo:ia,huellas:huellas(P),datosSig:datosSig(P,eng),firma:firma(P),correcciones:log,fecha:new Date().toISOString(),conIA:!!sample}}
 
 
 
@@ -536,6 +572,6 @@ function altJustSar(P){try{const GS=(typeof PreinvGen!=='undefined'?PreinvGen:nu
  out.push(`Por lo anterior, se selecciona ${nb(ib)} por presentar el menor costo equivalente por atención, con la misma capacidad resolutiva y la misma dotación que la alternativa descartada.`);
  return out.join('\n\n')}catch(e){return ''}}
 
-const API={corregirSinIA,corregirSegunObs,clasificarObs,altCampos,motorDesfasado,altJustCalc,altJustGen,altJustSar,arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
+const API={huellas,huellaCampo,datosSig,cerrarObs,reabrirObs,idObs,parametrosOficiales,FUERA_ALCANCE,corregirSinIA,corregirSegunObs,clasificarObs,altCampos,motorDesfasado,altJustCalc,altJustGen,altJustSar,arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaAg=API;
 })(typeof window!=='undefined'?window:globalThis);
