@@ -529,19 +529,23 @@ function agCard(P){if(typeof PerfilaAg==='undefined')return '';useP(P);const det
  <details style="margin-top:12px"><summary class="st">Criterios cumplidos (${oks.length})</summary><ul class="obs">${oks.map(x=>`<li class="ok">${ic('check')}<span>${esc(x.t)}</span></li>`).join('')}</ul></details>`;
  return `<div id="agcard">${card('Agente Auditor · analista GORE / MDSF',body)}</div>`}
 // Observaciones del analista: cada una con su acción (sin IA, con IA o dato tuyo)
-const AG_IR=[[/ficha|recinto|catastro|encuesta|conteo|oferta efectiva/i,['@evid']],[/acuerdo|concejo|certificad|\bCIP\b|dominio|comodato|factibilidad|documento|antecedente|tasaci|aval[uú]o|gravamen/i,['@docs']],[/terreno|direcci/i,['claves.direccion','v.direccion']],[/presupuesto|partida|planilla/i,['@presupuesto']]];
-function agIr(P,o){const t=o.t+' '+(o.sug||'');for(const [re,ks] of AG_IR)if(re.test(t))for(const k of ks){if(k[0]==='@'&&!SEL_ESP[k])continue;const pp=pasoDeCampo(P,k);if(pp!=null)return {k,paso:pp}}
- if(o.campo){const pp=pasoDeCampo(P,o.campo);if(pp!=null)return {k:o.campo,paso:pp}}const q=OBS_K.find(([re])=>re.test(t));if(q)for(const k of q[1]){const pp=pasoDeCampo(P,k);if(pp!=null)return {k,paso:pp}}return null}
+const AG_IR=[[/ficha|recinto|catastro|encuesta|conteo/i,['@evid']],[/acuerdo|concejo|certificad|\bCIP\b|dominio|comodato|factibilidad|documento|antecedente|tasaci|aval[uú]o|gravamen/i,['@docs']],[/terreno|direcci/i,['claves.direccion','v.direccion']],[/presupuesto|partida|planilla/i,['@presupuesto']]];
+function agIr(P,o,soloDocs){const t=o.t+' '+(o.sug||'');for(const [re,ks] of (soloDocs?AG_IR.slice(0,2):AG_IR))if(re.test(soloDocs?(o.sug||''):t))for(const k of ks){if(k[0]==='@'&&!SEL_ESP[k])continue;const pp=pasoDeCampo(P,k);if(pp!=null)return {k,paso:pp}}
+ if(soloDocs)return null;if(o.campo){const pp=pasoDeCampo(P,o.campo);if(pp!=null)return {k:o.campo,paso:pp}}const q=OBS_K.find(([re])=>re.test(t));if(q)for(const k of q[1]){const pp=pasoDeCampo(P,k);if(pp!=null)return {k,paso:pp}}return null}
 const TIPO_TX={auto_deterministico:'Se corrige sin IA',auto_ia:'Se corrige con IA',accion_usuario:'Requiere un dato o documento tuyo'};
 function agCuenta(A){const ia=(A&&A.ia)||[],c=(A&&A.correcciones)||[];return {auto:c.filter(x=>!x.error).length+ia.filter(o=>o.estado==='corregida'&&o.via==='con IA').length,ia:ia.filter(o=>o.tipo==='auto_ia'&&o.estado!=='corregida'&&o.campo).length,det:ia.filter(o=>o.tipo==='auto_deterministico'&&o.estado!=='corregida').length,usr:ia.filter(o=>o.tipo==='accion_usuario'||(!o.campo&&o.estado!=='corregida')).length}}
 function agResumen(A){if(!A||!A.fecha)return '';const n=agCuenta(A);return `<div class="agres"><span><b>${n.auto}</b> corregida${n.auto===1?'':'s'} automáticamente</span><span><b>${n.ia}</b> esperan tu clic para reescribir con IA</span><span><b>${n.usr}</b> requieren un dato o documento tuyo</span>${n.det?`<span><b>${n.det}</b> se corrigen sin IA con su botón</span>`:''}</div>`}
 function agObsHtml(P,A){if(!A.ia||!A.ia.length)return '';const ia=SAMPLE||(typeof window!=='undefined'&&window.PERFILA_WEB);
- return `<h4 style="margin:10px 0 4px">Observaciones del analista</h4><ul class="obs">${A.ia.map((o,i)=>{const ok=o.estado==='corregida',run=o.estado==='corrigiendo',ir=(o.tipo==='accion_usuario'||!o.campo)&&!ok?agIr(P,o):null;
+ A.ia.forEach(o=>{if(!o.tipo)PerfilaAg.clasificarObs(P,o)});
+ const pend=agPendIA(A),corriendo=A.ia.some(o=>o.estado==='corrigiendo');
+ const todas=pend.length>1?`<div class="agtodas"><button class="btn sm" type="button" data-agiaall="1"${corriendo||!ia?' disabled':''}>${corriendo?'Reescribiendo con IA…':`Reescribir las ${pend.length} secciones observadas con IA`}</button><span class="st">Usa IA y consume créditos. Puedes deshacer cada una.</span></div>`:'';
+ return `<h4 style="margin:10px 0 4px">Observaciones del analista</h4>${todas}<ul class="obs agobs">${A.ia.map((o,i)=>{const ok=o.estado==='corregida',run=o.estado==='corrigiendo',ir=ok?null:agIr(P,o,o.tipo!=='accion_usuario'&&!!o.campo);
   const bts=ok?`<button class="btn ghost sm" type="button" data-agiaundo="${i}">Deshacer</button>`:[
    o.tipo==='auto_deterministico'?`<button class="btn sm" type="button" data-agdet="${i}">Corregir ahora (sin IA)</button>`:'',
    o.campo&&o.tipo!=='auto_deterministico'?`<button class="btn ${o.tipo==='accion_usuario'?'ghost':''} sm" type="button" data-agia="${i}"${run||!ia?' disabled':''} title="Usa IA (consume créditos)">${run?'Reescribiendo…':o.tipo==='accion_usuario'?'Reescribir la redacción con IA':'Reescribir esta sección con IA'}</button>`:'',
-   ir?`<a class="btn ghost sm" href="#p/${cur}/${ir.paso}" data-irk="${esc(ir.k)}" data-paso="${ir.paso}">Ir al campo →</a>`:''].join('');
-  return `<li class="${ok?'ok':o.nivel}">${ic(ok?'check':o.nivel==='error'?'alert':'bulb')}<span><b>${esc(o.t)}</b>${o.sug?'<br><span class="st">'+esc(o.sug)+'</span>':''}<br><span class="st">${ok?'Corregida'+(o.via?' · '+esc(o.via):''):esc(TIPO_TX[o.tipo]||'')}${o.campo&&!ok?' · '+esc(agTit(P,o.campo)):''}${o.err?' · '+esc(o.err):''}</span></span><span class="agbt">${bts}</span></li>`}).join('')}</ul>${!ia&&A.ia.some(o=>o.campo&&o.tipo!=='auto_deterministico')?'<p class="st">La reescritura con IA necesita permiso para usar Claude.</p>':''}`}
+   ir?`<a class="btn ghost sm" href="#p/${cur}/${ir.paso}" data-irk="${esc(ir.k)}" data-paso="${ir.paso}">${o.tipo==='accion_usuario'?'Ir al campo':'Adjuntar el respaldo'} →</a>`:''].join('');
+  return `<li class="${ok?'ok':o.nivel}">${ic(ok?'check':o.nivel==='error'?'alert':'bulb')}<div class="agtx"><b>${esc(o.t)}</b>${o.sug?'<br><span class="st">'+esc(o.sug)+'</span>':''}<br><span class="st">${ok?'Corregida'+(o.via?' · '+esc(o.via):''):esc(TIPO_TX[o.tipo]||'')}${o.campo&&!ok?' · '+esc(agTit(P,o.campo)):''}${o.err?' · '+esc(o.err):''}</span>${bts?`<div class="agbt">${bts}</div>`:''}</div></li>`}).join('')}</ul>${!ia&&A.ia.some(o=>o.campo&&o.tipo!=='auto_deterministico')?'<p class="st">La reescritura con IA necesita permiso para usar Claude.</p>':''}`}
+const agPendIA=A=>((A&&A.ia)||[]).map((o,i)=>[o,i]).filter(([o])=>o.campo&&o.tipo==='auto_ia'&&o.estado!=='corregida'&&o.estado!=='corrigiendo').map(([,i])=>i);
 function agTit(P,k){const L=Object.fromEntries(PerfilaAg.campos(P).concat(PerfilaAg.altCampos(P)));return L[k]||k}
 function agRedibuja(){const P=projs[cur],el=$('agcard');if(el&&P)el.outerHTML=agCard(P)}
 function agDet(P){useP(P);return PerfilaAg.corregirSinIA(P,G,k=>markEdit(P,k))}
@@ -560,6 +564,7 @@ async function agRun(){const P=projs[cur];if(AGRUN)return;AGRUN=true;AGMSG='Revi
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.id==='auditar'){agRun();return}
  if(t.dataset.agia!=null){agIA(+t.dataset.agia);return}
+ if(t.dataset.agiaall){const P=projs[cur],L=agPendIA(P.auditoria);(async()=>{const cola=L.slice();for(const i of cola)await agIA(i)})();return}
  if(t.dataset.agdet!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agdet];const L=agDet(P);if(o){if(L.length){o.estado='corregida';o.via='sin IA';o.antes=null;o.det=L}else o.err='no se encontró nada que corregir sin IA; usa la reescritura con IA'}if(A&&L.length)A.correcciones=L.concat(A.correcciones||[]);touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja();return}
  if(t.dataset.agiaundo!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agiaundo];if(!o)return;
   if(o.antes!=null&&o.campo){set(P,o.campo,Array.isArray(get(P,o.campo))?o.antes.split('\n'):o.antes)}
