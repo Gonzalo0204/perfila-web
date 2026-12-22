@@ -152,10 +152,12 @@ function tree(titulo,top,center,bottom,lbl,col){const W=1400,H=1080,[c,g]=mk(W,H
  const T=rowM(top,80,230,'#FDE9D9',col[0],'bottom');const cw=Math.min(1000,W-L-60),cx=L+(W-L-cw)/2;boxText(g,center,cx,455,cw,170,'#DEEAF6',col[1],{s:22,b:1});const B=rowM(bottom,760,250,'#E2EFDA',col[2],'top');
  T.filter(r=>!r[3]).forEach(([x,,y2])=>arrow(g,x,455,x,y2+4));B.filter(r=>!r[3]).forEach(([x,y1])=>arrow(g,x,y1-4,x,625));
  return out(c)}
-function figArbol(P){const pr=P.problema||{};const ca=lin(pr.causas),ef=lin(pr.efectos);if(!pr.central||!ca.length)return null;return tree('Árbol de problemas',ef,pr.central,ca,['EFECTOS','PROBLEMA CENTRAL','CAUSAS'],['#C55A11','#1F4E79','#548235'])}
+// La caja central lleva una frase corta (máx. 25 palabras, core/textos.js), no el párrafo completo: antes se cortaba con "…".
+const nodoF=(c,t)=>String(c||'').trim()||(typeof window!=='undefined'&&window.PerfilaTxt?window.PerfilaTxt.resumirNodo(t):String(t||''));
+function figArbol(P){const pr=P.problema||{};const ca=lin(pr.causas),ef=lin(pr.efectos);if(!pr.central||!ca.length)return null;return tree('Árbol de problemas',ef,nodoF(pr.centralCorto,pr.central),ca,['EFECTOS','PROBLEMA CENTRAL','CAUSAS'],['#C55A11','#1F4E79','#548235'])}
 function figObjetivos(P){const o=P.objetivos||{},es=lin(o.especificos),ef=lin((P.problema||{}).efectos);if(!o.general||!es.length)return null;
  const DE=((P.problema||{}).det||{}).e||[];const fines=ef.map(t=>{const d=DE.find(x=>x.t===t.trim());return d&&d.f?d.f:t}).map(t=>t.replace(/^(Atenciones que no cumplen)/i,'Atenciones que cumplen').replace(/^Congestión de/i,'Descongestión de').replace(/^Insatisfacción/i,'Satisfacción').replace(/^Derivación de/i,'Resolución local de').replace(/^Traslados por medios propios/i,'Traslados oportunos y seguros').replace(/^Largos tiempos de espera/i,'Menores tiempos de espera').replace(/^Mayor riesgo/i,'Menor riesgo').replace(/^Menor capacidad/i,'Mayor capacidad'));
- return tree('Árbol de objetivos',fines,o.general,es,['FINES','OBJETIVO GENERAL','MEDIOS'],['#C55A11','#1F4E79','#548235'])}
+ return tree('Árbol de objetivos',fines,nodoF(o.generalCorto,o.general),es,['FINES','OBJETIVO GENERAL','MEDIOS'],['#C55A11','#1F4E79','#548235'])}
 // Mapa del área de influencia (intercomunal / regional)
 function figZona(ctx,GEO,P){const D=P.demanda||{};const zn=(D.zonaPob||[]).map(r=>r[0]);if(!(D.alcance==='intercomunal'&&zn.length>1))return null;const DC=ctx._DC;
  const cut=Object.fromEntries(Object.entries(DC.com).map(([k,v])=>[v.n,k]));const ids=zn.map(n=>cut[n]).filter(k=>k&&GEO[k]);if(!ids.length)return null;

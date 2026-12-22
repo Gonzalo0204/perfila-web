@@ -11,6 +11,7 @@ import { calcularMatriz, calcularPresupuesto, factorSocial, calcularCronograma }
 import { proyectoDesdeWeb } from '../core/desde_web.js';
 import { runQAAudit } from '../core/qa_validator.js';
 import { evaluarElegibilidad, FRIL_2026 } from '../core/elegibilidad.js';
+import { resumirNodo, palabras, textoBorrador, limpiarAlternativas, rolValido } from '../core/textos.js';
 import { prepararInforme, ensamblarInforme, limpiarCapitulo } from '../core/llm_writer.js';
 import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
 import { resumenCostos } from '../core/chapter_runner.js';
@@ -247,6 +248,37 @@ ok('el resumen de costos reproduce el pie del presupuesto (neto, GG, subtotal, I
   const L = resumenCostos(5950000, 25);
   assert.deepEqual(L.map((r) => r.monto), [4000000, 1000000, 5000000, 950000, 5950000]);
   assert.deepEqual(resumenCostos(1190000).map((r) => r.concepto), ['Costo neto', 'IVA 19 %', 'Valor total']);
+});
+
+ok('árbol: la frase central queda en 25 palabras o menos, en una oración completa y sin "…"', () => {
+  const largo = 'Déficit de espacios deportivos y recreativos en buen estado en las plazas de la Villa San Miguel IV, Puente Alto, lo que limita la práctica de actividad física de 3.200 vecinos y se distingue de la falta de canchas porque el problema es el deterioro de la infraestructura existente.';
+  const r = resumirNodo(largo);
+  assert.ok(palabras(r).length <= 25);
+  assert.ok(!/…|\.\.\./.test(r));
+  assert.ok(r.endsWith('.'));
+  assert.ok(!/\b(de|la|y|en|con)\.$/.test(r));
+});
+
+ok('carta Gantt: el plazo en días manda y el calendario termina con el último estado de pago', () => {
+  const R = calcularCronograma({ inicio: '2027-03', plazo_dias: 150, actividades: [['Licitación y adjudicación', 1, 4], ['Ejecución de obras', 5, 16], ['Adquisición de equipos y equipamiento', 12, 17], ['Recepción y puesta en marcha', 17, 18]] }, 320967477);
+  const obra = R.actividades.find((a) => /Ejecuci/.test(a.actividad));
+  assert.equal(R.ajustado, true);
+  assert.equal(obra.mes_termino, 9);
+  assert.equal(obra.hasta, 'nov-2027');
+  assert.equal(R.estados_pago.length, 5);
+  assert.equal(R.estados_pago.at(-1).mes, obra.mes_termino);
+  assert.ok(R.actividades.every((a) => a.mes_termino <= 11));
+});
+
+ok('textos: borradores cortos, "alternativa 1 (alternativa 1)" y rol "00"', () => {
+  assert.ok(textoBorrador('La oferta actual no esta bien'));
+  assert.ok(textoBorrador('Mantiene la municipalidad'));
+  assert.equal(textoBorrador('La operación y mantención estará a cargo de la Dirección de Aseo y Ornato de la Municipalidad de Puente Alto.'), '');
+  assert.equal(limpiarAlternativas('la alternativa 1 (alternativa 1) y la alternativa 2 (alternativa 2)'), 'la alternativa 1 y la alternativa 2');
+  assert.equal(rolValido('00'), false);
+  assert.equal(rolValido('1234-56'), true);
+  const qa = runQAAudit({ ...base, modelo_gestion: 'Mantiene la municipalidad', financiamiento_operacion: 'Municipalidad de Puente Alto' }, MP);
+  assert.equal(qa.advertencias.filter((w) => w.includes('QA-TXT-01')).length, 2);
 });
 
 console.log(`\n${n} pruebas OK\n`);

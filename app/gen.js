@@ -193,7 +193,7 @@ function buildDoc(P,D,ctx){
  // Documento para ingreso oficial: nunca lleva marcas [P-NN]. El pendiente queda registrado solo en la Hoja de Revisión Interna.
  const PRUN=t=>{pcode(t);return new TextRun({text:''})};
  // Ajustes de redacción en todo el documento: contracciones y artículo ante "Municipalidad".
- const redac=s=>s.replace(/(?<!\p{L})de el\b/gu,'del').replace(/(?<!\p{L})a el\b/gu,'al').replace(/\.\.(?!\.)/g,'.').replace(/(^|[.:;]\s+)Municipalidad de /g,'$1La Municipalidad de ').replace(/(?<!\p{L})(a cargo de|por|de|con|a|y|que|financiada por|responsable:?) Municipalidad de /gu,(m,a)=>a==='de'?'de la Municipalidad de ':a==='a'?'a la Municipalidad de ':a+' la Municipalidad de ');
+ const redac=s=>s.replace(/,?\s*rol de aval[uú]o\s+0+(?:-0+)?(?=[\s,.;)]|$)/gi,'').replace(/\b([Ll]a )?alternativa (\d+) \((?:la )?alternativa \2\)/g,(m,la,n)=>(la||'')+'alternativa '+n).replace(/(?<!\p{L})de el\b/gu,'del').replace(/(?<!\p{L})a el\b/gu,'al').replace(/\.\.(?!\.)/g,'.').replace(/(^|[.:;]\s+)Municipalidad de /g,'$1La Municipalidad de ').replace(/(?<!\p{L})(a cargo de|por|de|con|a|y|que|financiada por|responsable:?) Municipalidad de /gu,(m,a)=>a==='de'?'de la Municipalidad de ':a==='a'?'a la Municipalidad de ':a+' la Municipalidad de ');
  const MARCA=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]/i;
  // Una oración con un dato faltante se omite completa (no queda texto cortado); el faltante va a la hoja de revisión.
  const TRUNCA=/\b(se\s+)?(acreditar|respaldar|documentar|verificar|complementar|precisar|medir|evaluar|comprobar)(á|án)\s+(con|mediante|en|por)(\s+y\s+con)?\s*[.;]?\s*$/i;
@@ -315,9 +315,13 @@ function buildDoc(P,D,ctx){
    X.push(T(['Finanzas municipales '+F.anio,'Comuna','Región','País'],[['Ingresos totales (MM$)',fmt(F.ing),fmt(FR.ing),fmt(FP.ing)],['Ingreso total por habitante ($)',pc(F.ing,F.pob),pc(FR.ing,FR.pob),pc(FP.ing,FP.pob)],['Ingresos propios permanentes / ingresos',sh(F.ipp,F.ing),sh(FR.ipp,FR.ing),sh(FP.ipp,FP.ing)],['Fondo Común Municipal / ingresos',sh(F.fcm,F.ing),sh(FR.fcm,FR.ing),sh(FP.fcm,FP.ing)],['Gasto en personal / gasto total',sh(F.per,F.gas),sh(FR.per,FR.gas),sh(FP.per,FP.gas)],['Gasto en inversión / gasto total',sh(F.inv,F.gas),sh(FR.inv,FR.gas),sh(FP.inv,FP.gas)]],[3838,1666,1666,1668]));X.push(CAP('Indicadores de finanzas municipales','SUBDERE, SINIM'));X.push(...FU('municipio'));}}
  };
  const ganttT=(total)=>{
- {const nm=Math.max(12,...P.gantt.map(g=>num(g[2])));const cw=Math.floor(5400/nm),gw=[W-cw*nm].concat(Array(nm).fill(cw));
- const gc=(w,fill,t,center,b)=>new TableCell({width:{size:w,type:WidthType.DXA},margins:{left:center?0:80,right:0},borders:{top:brd,bottom:brd,left:brd,right:brd},shading:fill?{type:ShadingType.CLEAR,fill,color:'auto'}:undefined,children:[new Paragraph({alignment:center?AlignmentType.CENTER:AlignmentType.LEFT,children:t?[R(t,{size:center?14:17,bold:b})]:[]})]});
- X.push(new Table({width:{size:gw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:gw,rows:[new TableRow({tableHeader:true,children:[gc(gw[0],GRH,'Actividad / Mes',false,true)].concat(Array.from({length:nm},(_,i)=>gc(cw,GRH,String(i+1),true,true)))}),...P.gantt.map(([n,a,b])=>new TableRow({cantSplit:true,children:[gc(gw[0],null,n)].concat(Array.from({length:nm},(_,i)=>gc(cw,(i+1>=num(a)&&i+1<=num(b))?'7F7F7F':null,'',true)))}))]}));
+ // El motor (core/calc_engine.js) ajusta la carta Gantt al plazo en días: la tabla, el calendario y los estados de pago usan las mismas actividades.
+ const PC0=typeof PerfilaCore!=='undefined'?PerfilaCore:null,cr0=P.crono||{};let RcG=null;
+ if(PC0&&PC0.calcularCronograma&&num(cr0.dias)){try{RcG=PC0.calcularCronograma({inicio:cr0.inicio||null,plazo_dias:num(cr0.dias),actividades:P.gantt.map(g=>({actividad:String(g[0]||''),mes_inicio:num(g[1]),mes_termino:num(g[2])}))},num(total)||1)}catch(e){}}
+ const GT=RcG&&RcG.actividades.length?RcG.actividades.map(a=>[a.actividad,a.mes_inicio,a.mes_termino]):P.gantt;
+ {const nm=Math.max(12,...GT.map(g=>num(g[2])));const cw=Math.floor(5400/nm),gw=[W-cw*nm].concat(Array(nm).fill(cw));
+ const gc=(w,fill,t,center,b)=>new TableCell({width:{size:w,type:WidthType.DXA},margins:{left:center?0:80,right:0},borders:{top:brd,bottom:brd,left:brd,right:brd},shading:fill?{type:ShadingType.SOLID,fill,color:fill}:undefined,children:[new Paragraph({alignment:center?AlignmentType.CENTER:AlignmentType.LEFT,children:t?[R(t,{size:center?14:17,bold:b,color:fill==='1F4E79'?'FFFFFF':undefined})]:[]})]});
+ X.push(new Table({width:{size:gw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:gw,rows:[new TableRow({tableHeader:true,children:[gc(gw[0],GRH,'Actividad / Mes',false,true)].concat(Array.from({length:nm},(_,i)=>gc(cw,GRH,String(i+1),true,true)))}),...GT.map(([n,a,b])=>new TableRow({cantSplit:true,children:[gc(gw[0],null,n)].concat(Array.from({length:nm},(_,i)=>gc(cw,(i+1>=num(a)&&i+1<=num(b))?'1F4E79':null,'',true)))}))]}));
  X.push(CAP('Carta Gantt','elaboración propia'));}
  // Plazo con fechas y estados de pago: los calcula el motor (core/calc_engine.js), sin IA.
  {const PC=typeof PerfilaCore!=='undefined'?PerfilaCore:null,cr=P.crono||{};
@@ -457,7 +461,7 @@ function buildDoc(P,D,ctx){
  X.push(P_('Se analizaron las siguientes alternativas de solución:'));
  X.push(T(['Alternativa','Descripción','Terreno'],P.alts.map(a=>[a.nombre,a.desc||'–',(a.terreno||'–')+(num(a.valorTerreno)?' ('+$(num(a.valorTerreno))+')':'')]),[1500,4638,2700],{num:false}));X.push(CAP('Alternativas de solución','elaboración propia'));X.push(...FU('alts'));
  X.push(H2('Estado y condiciones del terreno'));X.push(...txt(P.textos.localizacion,'estado y condiciones del terreno'));X.push(...FU('terreno'));
- X.push(H2('Ubicación del proyecto'));X.push(K.direccion||K.rol?P_(`El proyecto se emplaza en ${K.direccion||'[dirección]'}`+(K.rol?`, rol de avalúo ${K.rol}`:'')+(num(K.supTerreno)?`, en un terreno de ${fmt(num(K.supTerreno))} m²`:'')+'.'):PEND('dirección, rol y superficie del terreno'));X.push(...FU('ubic'));
+ X.push(H2('Ubicación del proyecto'));const rolV=/[1-9]/.test(String(K.rol||''))&&/^\d{1,6}(\s*-\s*\d{1,5})?$/.test(String(K.rol||'').trim())?K.rol:'';X.push(K.direccion||rolV?P_(`El proyecto se emplaza en ${K.direccion||'[dirección]'}`+(rolV?`, rol de avalúo ${rolV}`:'')+(num(K.supTerreno)?`, en un terreno de ${fmt(num(K.supTerreno))} m²`:'')+'.'):PEND('dirección, rol y superficie del terreno'));X.push(...FU('ubic'));
  X.push(H2('Autorización Sanitaria'));X.push(...FU('autsan'));
  // ---------- 12. Presupuesto ----------
  X.push(H1('Presupuesto'));X.push(...FU('pres'));

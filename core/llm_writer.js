@@ -225,3 +225,4 @@ export async function generarInformeCompleto(projectData) {
   console.log(`\nInforme final en: ${archivoFinal}\n`);
   return archivoFinal;
 }
+export { promptOfertaActual, promptOperacion, OPCIONES_OPERACION } from './prompts_campos.js';

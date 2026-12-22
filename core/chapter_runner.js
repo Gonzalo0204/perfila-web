@@ -115,7 +115,7 @@ const CAMPOS_DESCRIPTIVOS = [
   ['beneficiarios_directos', 'Beneficiarios directos'], ['beneficiarios_indirectos', 'Beneficiarios indirectos'],
   ['unidad_tecnica', 'Unidad técnica'], ['institucion', 'Institución que postula'], ['terreno', 'Situación del terreno'],
   ['erd', 'Lineamiento ERD'], ['pladeco', 'Lineamiento PLADECO'], ['responsable_om', 'Responsable de la operación y mantención'],
-  ['texto_resumen', 'Descripción'], ['problema', 'Problema que resuelve'], ['situacion_actual', 'Situación actual'],
+  ['texto_resumen', 'Descripción'], ['problema', 'Problema que resuelve'], ['problema_central_resumen', 'Problema central (frase del árbol, máx. 25 palabras)'], ['objetivo_general_resumen', 'Objetivo general (frase del árbol, máx. 25 palabras)'], ['situacion_actual', 'Situación actual'],
   ['descripcion_obras', 'Descripción de las obras'], ['justificacion', 'Justificación del formulador'],
   ['compromiso_om', 'Compromiso de operación y mantención'], ['nota_presupuesto', 'Nota del presupuesto']
 ];
