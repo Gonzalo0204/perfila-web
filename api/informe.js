@@ -11,6 +11,7 @@ import { proyectoDesdeWeb } from '../core/desde_web.js';
 import { prepararInforme, ensamblarInforme } from '../core/llm_writer.js';
 import { cargarMasterParams } from '../core/chapter_runner.js';
 import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
+import { runQATextos } from '../core/qa_validator.js';
 
 export const config = { maxDuration: 30 };
 
@@ -87,6 +88,8 @@ export default async function handler(req, res) {
       if (textos.length !== prep.capitulos.length) { res.status(400).json({ error: `Se esperaban ${prep.capitulos.length} capítulos` }); return; }
       const markdown = ensamblarInforme(proyecto, prep, textos);
       const revision = ejecutarEditorCoherencia(proyecto, prep.capitulos.map((c, i) => ({ ...c, texto: textos[i] })), prep.matriz);
+      const qaT = runQATextos(Object.fromEntries(prep.capitulos.map((c, i) => [c.titulo, textos[i]])), proyecto, prep.matriz);
+      if (!qaT.aprobado) { revision.aprobado = false; revision.hallazgos = (revision.hallazgos || []).concat(qaT.errores); }
       const guardado = await guardar(req, u, proyecto, prep, markdown, revision);
       res.status(200).json({ markdown, revision, guardado, matriz: prep.matriz, proyecto });
       return;

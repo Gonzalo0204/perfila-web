@@ -1,5 +1,6 @@
 // core/chapter_runner.js
 // Compuerta QA + matriz numérica + plan de redacción por capítulo (sin IA).
+import { reglaOfertaCatastro } from './textos.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -120,6 +121,23 @@ const CAMPOS_DESCRIPTIVOS = [
   ['compromiso_om', 'Compromiso de operación y mantención'], ['nota_presupuesto', 'Nota del presupuesto']
 ];
 
+/** Cifras de demanda ya calculadas y la regla del catastro: el modelo las copia, no multiplica ni resta. */
+export function bloqueDemanda(matriz, projectData) {
+  const D = matriz.demanda, u = projectData.unidad_demanda || 'usuarios anuales', f = (x) => Math.round(x).toLocaleString('es-CL');
+  const out = [];
+  if (D) out.push(
+    `=== CIFRAS DE DEMANDA (USA LITERALMENTE ESTOS NÚMEROS; NO RECALCULES, NO MULTIPLIQUES NI RESTES) ===`,
+    `- Población objetivo año base: ${f(D.poblacion_objetivo_base)} personas (NO es la demanda)`,
+    `- Coeficiente: ${String(D.coeficiente_demanda).replace('.', ',')} ${u} por persona al año`,
+    `- Demanda año base: ${f(D.demanda_anio_base)} ${u} | Demanda año 1: ${f(D.demanda_anio_1)} ${u}`,
+    `- Oferta actual cuantificada: ${f(D.oferta_actual)} ${u}`,
+    `- Déficit año base: ${f(D.deficit_anio_base)} ${u} | Déficit año 1: ${f(D.deficit_anio_1)} ${u} | Déficit último año: ${f(D.deficit_ultimo_anio)} ${u}`);
+  if (matriz.sexo) out.push(`- Población objetivo por sexo (tabla y texto, mismas cifras): ${f(matriz.sexo.hombres_objetivo)} hombres y ${f(matriz.sexo.mujeres_objetivo)} mujeres`);
+  if (Array.isArray(projectData.catastro)) out.push(`- Oferta actual y catastro: ${reglaOfertaCatastro(projectData.catastro, u)}`);
+  if (out.length) out.push(`=====================================================================`);
+  return out;
+}
+
 export function prepararPlanRedaccion(projectData, masterParams = cargarMasterParams()) {
   // 1. Matriz numérica (compuerta: se cierra antes de redactar)
   const matriz = calcularMatriz(projectData, masterParams);
@@ -162,6 +180,7 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
       `=== MATRIZ NUMÉRICA CALCULADA POR EL MOTOR (única fuente de cifras) ===`,
       tablas,
       `=====================================================================`,
+      ...bloqueDemanda(matriz, projectData),
       `REGLAS DE CIFRAS (obligatorias):`,
       `1. Todo monto, UTM, porcentaje, VAC, CAE, valor residual o factor que escribas debe salir textualmente de la matriz o de los datos del proyecto. Cuando el capítulo trate el presupuesto, la O&M o la evaluación, copia las tablas tal cual.`,
       `2. NO inventes partidas, montos, cantidades, costos de O&M, poblaciones ni superficies. NO hagas cálculos propios (ni factores de anualidad, ni sumas, ni porcentajes nuevos).`,
@@ -169,6 +188,7 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
       `4. Los textos del formulador (problema, situación actual, descripción, justificación) son la base: mejóralos y ordénalos, sin contradecirlos.`,
       `REGLAS DE NORMATIVA (iguales en todos los capítulos):`,
       `- Accesibilidad universal (Ley N° 20.422 y OGUC): en espacio público (plazas, áreas verdes, veredas, calzadas) cita solo el artículo 2.2.8 de la OGUC; el artículo 4.1.7 solo si la obra incluye una edificación (sede, baños, camarines). No alternes artículos entre secciones.`,
+      `- Conclusiones y resúmenes: nombra el problema con la frase corta del árbol (problema central, máx. 25 palabras); nunca pegues el párrafo completo del problema ni escribas "el problema del problema central". Cierra en 2 a 3 líneas: problema, población objetivo, demanda del año 1, alternativa seleccionada, inversión y CAE.`,
       `- Cronograma: usa solo la carta Gantt, el plazo y los estados de pago de la matriz; no inventes fechas ni porcentajes.`,
       ...(metodologia.requiere_mdsf === false ? [`- Esta línea NO pasa por el Ministerio de Desarrollo Social: no hay RS, RATE ni pronunciamiento de la SEREMI. No los pidas, no pidas sus fechas ni los pongas como hito del cronograma. La admisibilidad y la revisión técnica las hace el Gobierno Regional; si hace falta, di solo que la iniciativa está exenta del RATE.`] : [])
     ].join('\n')

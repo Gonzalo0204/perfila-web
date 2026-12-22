@@ -11,7 +11,9 @@ import { calcularMatriz, calcularPresupuesto, factorSocial, calcularCronograma }
 import { proyectoDesdeWeb } from '../core/desde_web.js';
 import { runQAAudit } from '../core/qa_validator.js';
 import { evaluarElegibilidad, FRIL_2026 } from '../core/elegibilidad.js';
-import { resumirNodo, palabras, textoBorrador, limpiarAlternativas, rolValido } from '../core/textos.js';
+import { resumirNodo, palabras, textoBorrador, limpiarAlternativas, rolValido, revisarCifrasDemanda, contradiceCatastro } from '../core/textos.js';
+import { calcularDemanda, sexoObjetivo } from '../core/calc_engine.js';
+import { runQATextos } from '../core/qa_validator.js';
 import { prepararInforme, ensamblarInforme, limpiarCapitulo } from '../core/llm_writer.js';
 import { ejecutarEditorCoherencia } from '../core/agents/editor_agent.js';
 import { resumenCostos } from '../core/chapter_runner.js';
@@ -279,6 +281,35 @@ ok('textos: borradores cortos, "alternativa 1 (alternativa 1)" y rol "00"', () =
   assert.equal(rolValido('1234-56'), true);
   const qa = runQAAudit({ ...base, modelo_gestion: 'Mantiene la municipalidad', financiamiento_operacion: 'Municipalidad de Puente Alto' }, MP);
   assert.equal(qa.advertencias.filter((w) => w.includes('QA-TXT-01')).length, 2);
+});
+
+ok('demanda: 2.100 personas × 2 = 4.200 en el año base; el texto que escribe 2.100 usuarios-hora se marca', () => {
+  const D = calcularDemanda({ poblacion_objetivo: 2100, coeficiente: 2, oferta: 0, crecimiento_pct: 0.74, horizonte: 10, anio_base: 2026 });
+  assert.equal(D.demanda_anio_base, 4200);
+  assert.equal(D.deficit_anio_base, 4200);
+  assert.equal(D.demanda_anio_1, D.deficit_anio_1);
+  const malo = 'Con esa base, la demanda del año base alcanza 2.100 usuarios-hora anuales.';
+  const e = revisarCifrasDemanda(malo, D, 'usuarios-hora anuales');
+  assert.equal(e.length, 1);
+  assert.ok(e[0].motivo.includes('4.200'));
+  assert.equal(revisarCifrasDemanda('La demanda del año base alcanza 4.200 usuarios-hora anuales.', D, 'usuarios-hora anuales').length, 0);
+  const qa = runQATextos({ '7. Oferta, demanda y déficit': malo + ' En el sector no se identifican recintos que presten el servicio.' }, { unidad_demanda: 'usuarios-hora anuales', catastro: [{ nombre: 'Cancha 1' }, { nombre: 'Cancha 2' }] }, { demanda: D });
+  assert.equal(qa.aprobado, false);
+  assert.ok(qa.errores.some((x) => x.includes('QA-DEM-01')));
+  assert.ok(qa.errores.some((x) => x.includes('QA-OFE-01')));
+  assert.equal(contradiceCatastro('no se identifican recintos catastrados en el área de influencia', 0), false);
+});
+
+ok('sexo: tabla y párrafo salen del mismo cálculo y suman el total', () => {
+  const S = sexoObjetivo(2100, 3458, 3744);
+  assert.equal(S.hombres_objetivo + S.mujeres_objetivo, 2100);
+  assert.equal(S.hombres_objetivo, 1008);
+});
+
+ok('árbol: sin el preámbulo "El problema central que aborda el proyecto «…» es"', () => {
+  const r = resumirNodo('El problema central que aborda el proyecto "Mejoramiento espacios deportivos en plazas Villa San Miguel IV, Puente Alto" es la limitada práctica deportiva y recreativa de la población residente en las plazas del sector, debido a espacios deportivos insuficientes e inadecuados.');
+  assert.ok(/^La limitada práctica deportiva/.test(r));
+  assert.ok(palabras(r).length <= 25);
 });
 
 console.log(`\n${n} pruebas OK\n`);

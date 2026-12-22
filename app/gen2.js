@@ -71,6 +71,14 @@ function calc(P){
  return {T,H,r,cb,proy,dem1,demAvg,of,def1,alts,best,frc:frc(r,H)};
 }
 
+// Cifras de demanda cerradas (las mismas de las tablas) para el redactor y la revisión: el texto no recalcula.
+function cifrasDemanda(P,C){C=C||calc(P);const g=P.g||{},pr=C.proy||[];if(!pr.length||!num(g.pobObj))return null;const R0=Math.round,b=pr[0],a1=pr[1]||b,f=pr[pr.length-1];
+ return {unidad:(C.T&&C.T.unidad)||'',poblacion_objetivo_base:num(g.pobObj),coeficiente_demanda:num(g.coef)||1,oferta_actual:R0(C.of),
+  demanda_anio_base:R0(b[2]),deficit_anio_base:R0(b[2]-C.of),anio_base:b[0],demanda_anio_1:R0(a1[2]),deficit_anio_1:R0(a1[2]-C.of),anio_1:a1[0],
+  demanda_ultimo_anio:R0(f[2]),deficit_ultimo_anio:R0(f[2]-C.of),anio_final:f[0],demanda_promedio:R0(C.demAvg||0),
+  validas:pr.flatMap(r=>[R0(r[2]),R0(r[2]-C.of)]).concat([R0(C.demAvg||0),R0(C.of)])}}
+// Recintos del catastro (oferta del mismo servicio) marcados por el usuario.
+function recintosCat(P){return ((P.ev||{}).cat||[]).filter(r=>r&&String(r[0]||'').trim()).map(r=>({nombre:String(r[0]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null}))}
 // ---------- observaciones ----------
 function observaciones(P,C){
  const g=P.g,M=P.meta,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
@@ -94,6 +102,10 @@ function observaciones(P,C){
  if(!(P.gantt||[]).length)add(9,'aviso','Falta la carta Gantt.');
  {const Kc=P.claves||{},rolOK=/[1-9]/.test(String(Kc.rol||''))&&/^\d{1,6}(\s*-\s*\d{1,5})?$/.test(String(Kc.rol||'').trim());if(Kc.terreno&&Kc.terreno!=='bnup'&&!rolOK)add(7,'aviso',Kc.rol?`El rol de avalúo "${Kc.rol}" no es válido (manzana-predio, ej.: 1234-56): no se imprime en el documento.`:'Falta el rol de avalúo SII del terreno (manzana-predio).')}
  // Textos de borrador en campos que van al documento (oferta actual, modelo de gestión, financiamiento de la operación).
+ {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX&&TX.revisarCifrasDemanda){const CF=cifrasDemanda(P,C),u=(CF&&CF.unidad)||'';
+  // Demanda escrita en el texto = la de las tablas (p. ej. no confundir la población objetivo con la demanda).
+  if(CF)[['demandaDesc',6,'La descripción de la demanda'],['ofertaDesc',6,'La oferta actual'],['situacionBase',7,'La situación base']].forEach(([k,n,l])=>{TX.revisarCifrasDemanda(g[k],CF,u).forEach(e=>add(n,'error',`${l} ${e.motivo}. Corrígelo o vuelve a redactar la sección.`))});
+  const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr))add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Debe nombrarlos y explicar que su capacidad no está cuantificada (oferta efectiva 0 hasta verificarla en terreno).`)}}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;[['ofertaDesc',6,'La oferta actual'],['gestion',10,'El modelo de gestión'],['finOp',10,'El financiamiento de la operación']].forEach(([k,n,l])=>{const v=String(g[k]||'').trim();if(!v)return;const b=TX?TX.textoBorrador(v):v.length<40?'muy corto':'';if(b)add(n,'aviso',`${l} parece un borrador (${b}): "${v.slice(0,60)}". Redáctalo o usa "Redactar con IA".`)})}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX){[['problema','centralCorto',4,'del árbol de problemas'],['objetivos','generalCorto',2,'del árbol de objetivos']].forEach(([o,k,n,l])=>{const v=String((P[o]||{})[k]||'').trim();if(v&&TX.palabras(v).length>TX.MAX_PALABRAS_NODO)add(n,'aviso',`La frase central ${l} tiene ${TX.palabras(v).length} palabras: máximo ${TX.MAX_PALABRAS_NODO}.`)})}}
  if(!String(g.finOp||'').trim())add(10,'aviso','Falta indicar quién financia la operación y mantención (compromiso firmado).');
@@ -248,7 +260,7 @@ function doc(E){
  if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com))}}
  // 5. Problema
  X.push(H1('Identificación del problema'));
- X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),R(P.problema.central)]):PEND('problema central'));
+ X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),String(P.problema.central)]):PEND('problema central')); // como texto (md): limpia marcadores y markdown
  {const SX=CE_SECT[Tp.sector]||{c:[],e:[]},pobIng=X3&&X3.nivel&&X3.nivel.com.pobIng!=null?(X3.nivel.com.pobIng<1?pct(X3.nivel.com.pobIng):fmt1(X3.nivel.com.pobIng)+'%'):null;
   const Dce={com,u,C,fmt,pct,pobIng};
   const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>x.t===l);if(dd)return P_([R(l+'. ',{bold:true}),R(dd.d)]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
@@ -276,10 +288,13 @@ function doc(E){
  if(PF)X.push(...PF.beneficios(E,S));
  // 7. Oferta, demanda y déficit
  X.push(H1('Oferta, demanda y déficit'));
- X.push(H2('Oferta actual'));X.push(...txt(g.ofertaDesc,'descripción de la oferta actual (infraestructura existente, capacidad y estado)'));
+ // Último seguro antes del Word: la oferta no niega recintos del catastro y la demanda escrita es la de las tablas (lo corregido queda en la hoja de revisión).
+ const TXw=typeof window!=='undefined'&&window.PerfilaTxt,CFw=TXw&&TXw.corregirCifrasDemanda?cifrasDemanda(P,C):null,fixW=(k,t)=>{let x=String(t||'');if(!TXw||!x.trim())return x;if(k==='ofertaDesc'&&TXw.corregirOfertaCatastro){const r=TXw.corregirOfertaCatastro(x,recintosCat(P),CFw&&CFw.unidad);if(r.cambio){x=r.texto;(P.revNotas=P.revNotas||{})['g.ofertaDesc']=['Oferta actual: se reemplazó "no se identifican recintos" por los recintos del catastro.']}}
+  if(CFw){const r=TXw.corregirCifrasDemanda(x,CFw,CFw.unidad);if(r.cambios.length){x=r.texto;(P.revNotas=P.revNotas||{})['g.'+k]=r.cambios.map(c=>'Cifra corregida: '+c)}}return x};
+ X.push(H2('Oferta actual'));X.push(...txt(fixW('ofertaDesc',g.ofertaDesc),'descripción de la oferta actual (infraestructura existente, capacidad y estado)'));
  const apsRed=(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);return AP&&AP.es(P)&&g.tip==='cesfam'})();
- if(!apsRed){X.push(P_(`La capacidad actual se estima en ${fmt(C.of)} ${u} al año.`));X.push(...FIG('oferta'))}
- X.push(H2('Demanda'));X.push(...txt(g.demandaDesc,'método de estimación de la demanda'));
+ if(!apsRed){X.push(P_(`La capacidad actual se estima en ${fmt(C.of)} ${u}${/anual/.test(u)?'':' al año'}.`));if(/^(salud|educacion)$/.test(S.tema||''))X.push(...FIG('oferta'))} // el mapa de salud y educación solo es oferta del mismo servicio en esas tipologías; en el resto el catastro ya va en el área de influencia
+ X.push(H2('Demanda'));X.push(...txt(fixW('demandaDesc',g.demandaDesc),'método de estimación de la demanda'));
  if(!apsRed){
  X.push(H2('Déficit'));
  X.push(P_(`En el primer año del horizonte la demanda alcanza ${fmt(C.dem1)} ${u}, frente a una oferta de ${fmt(C.of)}, lo que representa un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`));
@@ -373,7 +388,10 @@ function doc(E){
  // Conclusiones
  if(PF&&PF.postulacionSNI){X.push(...PF.postulacionSNI(E,S));X.push(...PF.tdrDiseno(E,S));X.push(...PF.involucrados(E,S))}
  X.push(new Paragraph({heading:E.D.HeadingLevel.HEADING_1,children:[R('Conclusiones',{bold:true,size:22})]}));
- X.push(P_(`El estudio identifica en la comuna de ${com} el problema de ${low(String(P.problema.central||'oferta insuficiente').replace(/\.$/,''))}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}.`));
+ {const TXc=typeof window!=='undefined'&&window.PerfilaTxt,pc=String(P.problema.central||'').trim(),ed=(P.edit||{})['problema.centralCorto']&&String(P.problema.centralCorto||'').trim();
+  const res=(ed||(TXc?TXc.resumirNodo(pc):pc.split(/(?<=\.)\s/)[0])||'una oferta insuficiente del servicio').replace(/\.$/,'');
+  // Cierre breve: problema (frase corta, nunca el párrafo entero), población objetivo, demanda y déficit del año 1.
+  X.push(P_(`El problema que aborda el estudio en la comuna de ${com} es ${low(res)}. Afecta a ${num(g.pobObj)?fmt(num(g.pobObj))+' personas de la población objetivo':'la población objetivo'}${g.lugar?' de '+g.lugar:''}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}, lo que deja un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`))}
  if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)} y un ${(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:null;const ce=AP&&AP.es(P)?(AP.cea(P,C,X3)||[])[C.best]:null;return ce?'costo equivalente por atención de '+$(ce.ceaCon)+' (incluido el costo de los usuarios)':indNom+' de '+$(A.ind)})()}.`));
  X.push(P_(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?`Por tratarse de un proyecto menor a 5.000 UTM, exento del informe del Ministerio de Desarrollo Social y Familia, se solicita al Gobierno Regional su revisión técnica y su declaración de admisibilidad para financiar la etapa de ${etapaNom(g.etapa).toLowerCase()} con cargo al Subtítulo 31.`:`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
 
@@ -396,6 +414,6 @@ function mkFUG(E){const {P_,X3,com}=E;
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+const API={cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);

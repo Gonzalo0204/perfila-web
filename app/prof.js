@@ -263,14 +263,17 @@ function poblacion(E,S,opts){
  out.push(P_([E.R('Población afectada: ',{bold:true}),E.R(`personas que residen o transitan en ${S.lugar||'el área de influencia'} y que hoy sufren el problema identificado${afe?', estimadas en '+fmt(afe)+' personas':''}.`)]));
  out.push(P_([E.R('Población objetivo: ',{bold:true}),E.R(`subconjunto de la población afectada que recibirá directamente los beneficios del proyecto${obj?', '+fmt(obj)+' personas':''}.`)]));
  const ps=pobSexoEdad(S.X3,obj);
- const row=(n,v,crit)=>{const q=pobSexoEdad(S.X3,v);return [n,v?fmt(v):'–',q?fmt(q.h):'–',q?fmt(q.m):'–',crit]};
- out.push(TB(['Nivel','Total','Hombres','Mujeres','Criterio'],[row('Referencia',ref,'Comuna, Censo 2024'),row('Afectada',afe,'Área de influencia'),row('Objetivo',obj,'Beneficiarios directos')],[1500,1300,1300,1300,3438],{num:false}));
+ // Un solo cálculo de sexo para la tabla y el párrafo: proporción de las UV del área de influencia (si hay), si no la comunal. Mujeres = total − hombres.
+ const UH0=(S.uvInfo||[]).filter(u=>Array.isArray(u.h)&&u.h.length>=9),hU=UH0.reduce((a,u)=>a+(+u.h[0]||0),0),mU=UH0.reduce((a,u)=>a+(+u.h[1]||0),0);
+ const sexo=(v,local)=>{if(!v)return null;if(local&&hU+mU){const h=Math.round(v*hU/(hU+mU));return {h,m:v-h,fH:hU/(hU+mU)}}return pobSexoEdad(S.X3,v)};
+ const row=(n,v,crit,local)=>{const q=sexo(v,local);return [n,v?fmt(v):'–',q?fmt(q.h):'–',q?fmt(q.m):'–',crit]};
+ out.push(TB(['Nivel','Total','Hombres','Mujeres','Criterio'],[row('Referencia',ref,'Comuna, Censo 2024'),row('Afectada',afe,'Área de influencia',1),row('Objetivo',obj,'Beneficiarios directos',1)],[1500,1300,1300,1300,3438],{num:false}));
  out.push(CAP('Población de referencia, afectada y objetivo por sexo','INE, Censo 2024, y elaboración propia'));
  if(!obj){out.push(PEND('población objetivo y su respaldo (catastro, registro o conteo)'));return out}
  const UH=(S.uvInfo||[]).filter(u=>Array.isArray(u.h)&&u.h.length>=9),uvT=UH.reduce((a,u)=>a+(+u.p||0),0);
  if(UH.length&&uvT){const sum=i=>UH.reduce((a,u)=>a+(+u.h[i]||0),0),hh=sum(0),mm=sum(1),f=obj/uvT,BANDS=['0 a 5 años','6 a 13 años','14 a 17 años','18 a 24 años','25 a 44 años','45 a 59 años','60 años y más'],bt=BANDS.map((n,i)=>sum(2+i)),tb=bt.reduce((a,b)=>a+b,0)||uvT;
   const zn=UH.map(u=>u.n||('UV '+u.c)).join(', ');
-  out.push(P_(`La distribución por sexo y edad de la población objetivo corresponde a la del área de influencia (${zn}) según el Censo 2024: ${fmt(Math.round(hh*f))} hombres (${pct(hh/(hh+mm||1))}) y ${fmt(Math.round(mm*f))} mujeres (${pct(mm/(hh+mm||1))}). ${bt[6]/tb>0.15?'La proporción de personas de 60 años y más es alta, lo que exige especial atención a la accesibilidad.':'La población en edad activa es mayoritaria.'}`));
+  out.push(P_(`La distribución por sexo y edad de la población objetivo corresponde a la del área de influencia (${zn}) según el Censo 2024: ${fmt(sexo(obj,1).h)} hombres (${pct(sexo(obj,1).h/obj)}) y ${fmt(sexo(obj,1).m)} mujeres (${pct(sexo(obj,1).m/obj)}). ${bt[6]/tb>0.15?'La proporción de personas de 60 años y más es alta, lo que exige especial atención a la accesibilidad.':'La población en edad activa es mayoritaria.'}`));
   out.push(TB(['Grupo de edad','Personas','%'],BANDS.map((n,i)=>[n,fmt(Math.round(bt[i]*f)),pct(bt[i]/tb)]).concat([['Total',fmt(obj),'100,0%']]),[3638,2800,2800]));
   out.push(CAP('Población objetivo por grupo de edad','INE, Censo 2024, población por unidad vecinal'));
   if(o.crec){const yrs=[];for(let t=0;t<=Math.min(10,o.H||10);t++)yrs.push(t);const b0=o.base||new Date().getFullYear();

@@ -337,6 +337,33 @@ export function calcularCronograma(cr, totalClp, plazoMaxMeses = 0) {
  * Matriz numérica completa del proyecto (compuerta antes de redactar).
  * Devuelve las cifras que el redactor debe copiar tal cual y la lista de datos que faltan.
  */
+/**
+ * Demanda, oferta y déficit cerrados en un solo punto: el texto y las tablas usan estas mismas cifras.
+ * proyección geométrica: demanda_t = round(pob × (1 + crec)^t × coef).
+ */
+export function calcularDemanda({ poblacion_objetivo, coeficiente = 1, oferta = 0, crecimiento_pct = 0, horizonte = 10, anio_base } = {}) {
+  const pob = num(poblacion_objetivo), coef = num(coeficiente) || 1, of = num(oferta), r = num(crecimiento_pct) / 100;
+  if (!pob) return null;
+  const proy = [];
+  for (let t = 0; t <= horizonte; t++) { const p = Math.round(pob * Math.pow(1 + r, t)); proy.push({ anio: anio_base ? anio_base + t : t, poblacion: p, demanda: Math.round(p * coef), deficit: Math.max(0, Math.round(p * coef) - of) }); }
+  const b = proy[0], a1 = proy[1] || b, f = proy[proy.length - 1];
+  return {
+    poblacion_objetivo_base: pob, coeficiente_demanda: coef, oferta_actual: of,
+    demanda_anio_base: b.demanda, deficit_anio_base: b.deficit,
+    demanda_anio_1: a1.demanda, deficit_anio_1: a1.deficit,
+    demanda_ultimo_anio: f.demanda, deficit_ultimo_anio: f.deficit,
+    proyeccion: proy
+  };
+}
+
+/** Desagregación por sexo en un solo punto (tabla y párrafo): mujeres = total − hombres. */
+export function sexoObjetivo(total, hombresRef, mujeresRef) {
+  const T = num(total), h = num(hombresRef), m = num(mujeresRef);
+  if (!T || !(h + m)) return null;
+  const H = Math.round(T * h / (h + m));
+  return { hombres_objetivo: H, mujeres_objetivo: T - H, pct_hombres: H / T, pct_mujeres: (T - H) / T };
+}
+
 export function calcularMatriz(projectData, masterParams) {
   const U = utmDe(projectData, masterParams);
   const tsd = num(projectData.tasa_descuento) || masterParams?.tasa_social_descuento?.[String(projectData.anio_base)] || 0.055;
@@ -374,6 +401,8 @@ export function calcularMatriz(projectData, masterParams) {
     om_anual_clp: omAnual,
     evaluacion: ev,
     cronograma: crono,
+    demanda: calcularDemanda({ poblacion_objetivo: projectData.poblacion_objetivo, coeficiente: projectData.coeficiente_demanda, oferta: projectData.oferta_actual, crecimiento_pct: projectData.crecimiento_pct, horizonte: H, anio_base: num(projectData.anio_base) || undefined }),
+    sexo: sexoObjetivo(projectData.poblacion_objetivo, projectData.hombres_area, projectData.mujeres_area),
     evaluacion_sin_desglose: !pres.filas.length,
     pendientes
   };
