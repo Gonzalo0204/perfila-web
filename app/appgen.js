@@ -177,7 +177,7 @@ function omAnualGen(P){try{const C=PerfilaG2.calc(P),A=C.alts[C.best];return A?M
 function datosOferta(P){const g=P.g||{},K=P.claves||{},T=PerfilaG2.tipo(g.tip)||{},ev=P.ev||{};
  return {comuna:K.comuna||P.meta.comuna||'',lugar:g.lugar||'',tipologia:PerfilaG2.etiqueta?PerfilaG2.etiqueta(P).nombre:T.nombre,unidad:T.unidad||'',capacidad_actual:num(g.ofertaActual),
   uv:(K.uvInfo||[]).map(x=>({nombre:x.n||('UV '+x.c),poblacion:num(x.p)})),
-  recintos:(ev.cat||[]).filter(r=>r&&r[0]).map(r=>({nombre:window.PerfilaTxt&&PerfilaTxt.nombreRecinto?PerfilaTxt.nombreRecinto(r[0]):r[0],tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null,obs:typeof r[4]==='string'?r[4]:''})),
+  recintos:PerfilaG2.recintosCat(P),total_recintos:PerfilaG2.recintosCat(P).length,
   notas:String(g.ofertaDesc||'').trim()}}
 function datosOperacion(P){const g=P.g||{},K=P.claves||{},o=g.op||{};
  return {comuna:K.comuna||P.meta.comuna||'',institucion:K.institucion||P.meta.institucion||'',nombre:P.meta.nombre||'',tipologia:PerfilaG2.etiqueta?PerfilaG2.etiqueta(P).nombre:'',om_anual_clp:omAnualGen(P),

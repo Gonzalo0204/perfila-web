@@ -539,7 +539,7 @@ function agObsHtml(P,A){if(!A.ia||!A.ia.length)return '';const ia=SAMPLE||(typeo
  A.ia.forEach(o=>{if(!o.tipo)PerfilaAg.clasificarObs(P,o)});
  const pend=agPendIA(A),corriendo=A.ia.some(o=>o.estado==='corrigiendo');
  const todas=pend.length>1?`<div class="agtodas"><button class="btn sm" type="button" data-agiaall="1"${corriendo||!ia?' disabled':''}>${corriendo?'Reescribiendo con IA…':`Reescribir las ${pend.length} secciones observadas con IA`}</button><span class="st">Usa IA y consume créditos. Puedes deshacer cada una.</span></div>`:'';
- return `<h4 style="margin:10px 0 4px">Observaciones del analista</h4>${todas}<ul class="obs agobs">${A.ia.map((o,i)=>{const ok=o.estado==='corregida',run=o.estado==='corrigiendo',ir=ok?null:o.tipo==='auto_deterministico'&&o.campo?{k:o.campo,paso:pasoDeCampo(P,o.campo)}:agIr(P,o,o.tipo!=='accion_usuario'&&!!o.campo);if(ir&&ir.paso==null)ir=null;
+ return `<h4 style="margin:10px 0 4px">Observaciones del analista</h4>${A.msgTodas?`<p class="st agmsg">${esc(A.msgTodas)}</p>`:''}${todas}<ul class="obs agobs">${A.ia.map((o,i)=>{const ok=o.estado==='corregida',run=o.estado==='corrigiendo',ir=ok?null:o.tipo==='auto_deterministico'&&o.campo?{k:o.campo,paso:pasoDeCampo(P,o.campo)}:agIr(P,o,o.tipo!=='accion_usuario'&&!!o.campo);if(ir&&ir.paso==null)ir=null;
   const bts=ok?`<button class="btn ghost sm" type="button" data-agiaundo="${i}">Deshacer</button>`:[
    o.tipo==='auto_deterministico'?`<button class="btn sm" type="button" data-agdet="${i}">Corregir ahora (sin IA)</button>`:'',
    o.campo&&o.tipo!=='auto_deterministico'?`<button class="btn ${o.tipo==='accion_usuario'?'ghost':''} sm" type="button" data-agia="${i}"${run||!ia?' disabled':''} title="Usa IA (consume créditos)">${run?'Reescribiendo…':o.tipo==='accion_usuario'?'Reescribir la redacción con IA':'Reescribir esta sección con IA'}</button>`:'',
@@ -548,28 +548,48 @@ function agObsHtml(P,A){if(!A.ia||!A.ia.length)return '';const ia=SAMPLE||(typeo
 const agPendIA=A=>((A&&A.ia)||[]).map((o,i)=>[o,i]).filter(([o])=>o.campo&&o.tipo==='auto_ia'&&o.estado!=='corregida'&&o.estado!=='corrigiendo').map(([,i])=>i);
 function agTit(P,k){const L=Object.fromEntries(PerfilaAg.campos(P).concat(PerfilaAg.altCampos(P)));return L[k]||k}
 function agRedibuja(){const P=projs[cur],el=$('agcard');if(el&&P)el.outerHTML=agCard(P)}
-function agDet(P){useP(P);return PerfilaAg.corregirSinIA(P,G,k=>markEdit(P,k))}
-async function agIA(i){const P=projs[cur],A=P&&P.auditoria,o=A&&A.ia&&A.ia[i];if(!o||!o.campo||o.estado==='corrigiendo')return;const sm=SAMPLE||null;if(!sm){o.err='la IA no está disponible';agRedibuja();return}
- o.estado='corrigiendo';o.err='';agRedibuja();useP(P);const k=o.campo,prev=PerfilaAg.campos?(v=>Array.isArray(v)?v.join('\n'):String(v==null?'':v))(get(P,k)):'';
- try{const nuevo=await PerfilaAg.redactor(sm,P,G,k,[{t:o.t,sug:o.sug}],{obligatoria:1});if(!nuevo||!nuevo.trim())throw new Error('sin texto');
-  set(P,k,Array.isArray(get(P,k))?nuevo.split('\n').filter(Boolean):nuevo);markEdit(P,k);o.estado='corregida';o.via='con IA';o.antes=prev;touch()}
+const agTxt=v=>Array.isArray(v)?v.join('\n'):String(v==null?'':v);
+const agPone=(P,k,t)=>set(P,k,Array.isArray(get(P,k))?String(t).split('\n').filter(Boolean):t);
+// Corrección sin IA con guardia: si baja el cumplimiento del checklist, se deshace.
+function agDet(P){useP(P);const a0=PerfilaAg.auditar(P,G).score,L=PerfilaAg.corregirSinIA(P,G,k=>markEdit(P,k));if(L.length&&PerfilaAg.auditar(P,G).score<a0){L.forEach(c=>agPone(P,c.campo,c.antes));return []}return L}
+// Marca una observación como corregida: queda cerrada mientras su sección y los DATOS no cambien.
+function agCierra(P,o,via){const A=P.auditoria;o.estado='corregida';o.via=via;o.err='';PerfilaAg.cerrarObs(P,G,o);if(A){A.huellas=A.huellas||{};if(o.campo)A.huellas[o.campo]=PerfilaAg.huellaCampo(P,o.campo);(o.det||[]).forEach(c=>{A.huellas[c.campo]=PerfilaAg.huellaCampo(P,c.campo)})}}
+// Reescribe una sección con IA atendiendo todas sus observaciones; verifica sin IA y revierte si empeora.
+async function agReescribe(P,k,obs){const sm=SAMPLE||null;if(!sm)throw new Error('sin IA');useP(P);const prev=agTxt(get(P,k)),a0=PerfilaAg.auditar(P,G).score;
+ const nuevo=await PerfilaAg.redactor(sm,P,G,k,obs.map(o=>({t:o.t,sug:o.sug})),{obligatoria:1});if(!nuevo||!nuevo.trim())throw new Error('sin texto');
+ agPone(P,k,nuevo);markEdit(P,k);PerfilaAg.corregirSinIA(P,G,null);
+ if(PerfilaAg.auditar(P,G).score<a0){agPone(P,k,prev);return {ok:false,prev}}return {ok:true,prev}}
+async function agIA(i){const P=projs[cur],A=P&&P.auditoria,o=A&&A.ia&&A.ia[i];if(!o||!o.campo||o.estado==='corrigiendo')return;if(!SAMPLE){o.err='la IA no está disponible';agRedibuja();return}
+ o.estado='corrigiendo';o.err='';agRedibuja();
+ try{const r=await agReescribe(P,o.campo,[o]);if(r.ok){o.antes=r.prev;agCierra(P,o,'con IA')}else{o.estado='';o.err='la reescritura bajaba el cumplimiento: se mantuvo el texto anterior'}A.despues=PerfilaAg.auditar(P,G);touch()}
  catch(e){o.estado='';o.err='no se pudo reescribir; intenta de nuevo'}agRedibuja()}
+// Todas juntas: una llamada por sección en paralelo, luego verificación rápida solo de esas secciones.
+async function agIATodas(){const P=projs[cur],A=P&&P.auditoria;if(!A||!SAMPLE)return;const idx=agPendIA(A);if(!idx.length)return;
+ const porCampo={};idx.forEach(i=>{const o=A.ia[i];(porCampo[o.campo]=porCampo[o.campo]||[]).push(o);o.estado='corrigiendo';o.err=''});const a0=PerfilaAg.auditar(P,G).score;A.msgTodas='';agRedibuja();
+ const ks=Object.keys(porCampo),res=await Promise.all(ks.map(k=>agReescribe(P,k,porCampo[k]).then(r=>[k,r],()=>[k,null])));
+ let ok=0,mal=0;res.forEach(([k,r])=>porCampo[k].forEach(o=>{if(r&&r.ok){o.antes=r.prev;agCierra(P,o,'con IA');ok++}else{o.estado='';o.err=r?'la reescritura bajaba el cumplimiento: se mantuvo el texto anterior':'no se pudo reescribir; intenta de nuevo';mal++}}));
+ // verificación rápida (sin IA) solo de las secciones reescritas
+ const det=PerfilaAg.auditar(P,G),malos=det.items.filter(x=>x.ok===false&&x.campo&&ks.includes(x.campo));A.despues=det;
+ A.msgTodas=`Se reescribi${ks.length>1?'eron':'ó'} ${ks.length} ${ks.length>1?'secciones':'sección'} (${ok} observaci${ok===1?'ón':'ones'} cerrada${ok===1?'':'s'}${mal?`, ${mal} sin cambio`:''}). Verificación sin IA de esas secciones: ${malos.length?malos.length+' criterio'+(malos.length>1?'s':'')+' aún pendiente'+(malos.length>1?'s':''):'todo en verde'}. Cumplimiento ${a0}% → ${det.score}%.`;
+ touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja()}
 async function agRun(){const P=projs[cur];if(AGRUN)return;AGRUN=true;AGMSG='Revisando…';const upd=()=>{const el=$('agcard');if(el)el.outerHTML=agCard(P)};upd();
  try{useP(P);const sm=(typeof SAMPLE!=='undefined'&&SAMPLE)||null;
   AGMSG='Corrigiendo sin IA…';upd();const a0=PerfilaAg.auditar(P,G),det=agDet(P);touch();
   const r=await PerfilaAg.ciclo(sm,P,G,{rondas:2,onStep:m=>{AGMSG=m;upd()},onEdit:k=>markEdit(P,k)});
-  r.correcciones=det.concat(r.correcciones);(r.ia||[]).forEach(o=>{if(o.tipo==='auto_deterministico'){const L=det.filter(c=>!o.campo||c.campo===o.campo);if(!L.length){const G2=PerfilaAg.corregirSegunObs(P,G,o);G2.forEach(c=>markEdit(P,c.campo));if(G2.length){r.correcciones=G2.concat(r.correcciones);L.push(...G2)}else o.tipo=o.campo?'auto_ia':'accion_usuario'}if(L.length){o.estado='corregida';o.via='sin IA, al auditar';o.det=L}}});r.antes={score:a0.score,errores:a0.errores};P.auditoria=r;touch()}
+  r.correcciones=det.concat(r.correcciones);r.antes={score:a0.score,errores:a0.errores};P.auditoria=r;
+  (r.ia||[]).forEach(o=>{if(o.tipo!=='auto_deterministico'||o.estado==='corregida')return;const L=det.filter(c=>!o.campo||c.campo===o.campo);if(!L.length){const G2=PerfilaAg.corregirSegunObs(P,G,o);G2.forEach(c=>markEdit(P,c.campo));if(G2.length){r.correcciones=G2.concat(r.correcciones);L.push(...G2)}else o.tipo=o.campo?'auto_ia':'accion_usuario'}if(L.length){o.det=L;agCierra(P,o,'sin IA, al auditar')}});
+  r.huellas=PerfilaAg.huellas(P);r.despues=PerfilaAg.auditar(P,G);r.msgTodas='';touch()}
  catch(e){AGMSG='No se pudo completar la auditoría'}
  AGRUN=false;AGMSG='';const s=$('sec');if(s)pintaSec(s);else upd()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.id==='auditar'){agRun();return}
  if(t.dataset.agia!=null){agIA(+t.dataset.agia);return}
- if(t.dataset.agiaall){const P=projs[cur],L=agPendIA(P.auditoria);(async()=>{const cola=L.slice();for(const i of cola)await agIA(i)})();return}
- if(t.dataset.agdet!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agdet];useP(P);let L=agDet(P);if(o&&!L.length){L=PerfilaAg.corregirSegunObs(P,G,o);L.forEach(c=>markEdit(P,c.campo))}if(o){if(L.length){o.estado='corregida';o.via='sin IA';o.antes=null;o.det=L;o.err=''}else{o.tipo=o.campo?'auto_ia':'accion_usuario';o.err='no había una cifra que cambiar sin IA: reescríbela con IA o corrígela en su campo'}}if(A&&L.length)A.correcciones=L.concat(A.correcciones||[]);touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja();return}
+ if(t.dataset.agiaall){agIATodas();return}
+ if(t.dataset.agdet!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agdet];useP(P);let L=agDet(P);if(o&&!L.length){L=PerfilaAg.corregirSegunObs(P,G,o);L.forEach(c=>markEdit(P,c.campo))}if(o){if(L.length){o.antes=null;o.det=L;agCierra(P,o,'sin IA')}else{o.tipo=o.campo?'auto_ia':'accion_usuario';o.err='no había una cifra que cambiar sin IA: reescríbela con IA o corrígela en su campo'}}if(A&&L.length)A.correcciones=L.concat(A.correcciones||[]);touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja();return}
  if(t.dataset.agiaundo!=null){const P=projs[cur],A=P.auditoria,o=A&&A.ia[+t.dataset.agiaundo];if(!o)return;
   if(o.antes!=null&&o.campo){set(P,o.campo,Array.isArray(get(P,o.campo))?o.antes.split('\n'):o.antes)}
   else if(o.det)o.det.forEach(c=>{set(P,c.campo,Array.isArray(get(P,c.campo))?c.antes.split('\n'):c.antes);const x=(A.correcciones||[]).find(y=>y.campo===c.campo&&y.antes===c.antes);if(x)x.error='deshecho'});
-  o.estado='';o.antes=undefined;o.det=undefined;touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja();return}
+  PerfilaAg.reabrirObs(P,o);o.estado='';o.antes=undefined;o.det=undefined;A.huellas=A.huellas||{};if(o.campo)A.huellas[o.campo]=PerfilaAg.huellaCampo(P,o.campo);touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja();return}
  if(t.id==='altcalc'){const P=projs[cur];const par=PerfilaAg.altJustCalc(P);if(par){P.v.altJust=par;P.edit=P.edit||{};P.edit['v.altJust']=Date.now();if(P.redactado)delete P.redactado['v.altJust'];touch();pintaSec($('sec'));const f=document.querySelector('[data-k="v.altJust"]');if(f)f.scrollIntoView({block:'center'})}return}
  if(t.id==='auditar2'){const c=$('agcard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});agRun();return}
  if(t.dataset.agundo!=null){const P=projs[cur],c=P.auditoria&&P.auditoria.correcciones[+t.dataset.agundo];if(!c)return;const ks=c.campo.split('.');let o=P;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=Array.isArray(o[ks.at(-1)])?c.antes.split('\n'):c.antes;c.error='deshecho';touch();const s=$('sec');if(s)pintaSec(s)}});
@@ -934,7 +954,7 @@ function benefJustCalc(P){const v=P.v||{},K=P.claves||{},com=P.meta.comuna||K.co
  const p=[`El área de influencia del proyecto corresponde a ${zona}, ${uv.length>1?'donde se emplaza el recinto y desde donde':'donde se emplaza el recinto y desde donde'} la población puede acceder a pie o en trayectos cortos, sin barreras urbanas relevantes. Se define a partir de la ubicación del terreno marcada en el mapa de unidades vecinales del municipio.`];
  if(d)p.push(`Los beneficiarios directos son ${fmt(d)} personas, que corresponden a la población residente en ${uv.length?'esas unidades vecinales':'el área de influencia'} según el Censo de Población y Vivienda 2024 (INE). Es la población que usará el recinto de manera habitual.`);
  if(i)p.push(`Los beneficiarios indirectos son ${fmt(i)} personas, que corresponden a la población total de la comuna de ${com} según el mismo Censo 2024. Es la población que puede hacer uso ocasional del recinto, por ejemplo en actividades comunales o competencias.`);
- const cat=((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el entorno; su distancia, estado y capacidad no permiten cubrir la demanda del área de influencia, lo que justifica la intervención.`);
+ const cat=(typeof PerfilaTerr!=='undefined'&&PerfilaTerr.catOficial)?(c=>c.todos||c)(PerfilaTerr.catOficial((P.ev&&P.ev.cat)||[],temaDeP(P))):((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el entorno; su distancia, estado y capacidad no permiten cubrir la demanda del área de influencia, lo que justifica la intervención.`);
  return p.join('\n\n')}
 document.addEventListener('click',e=>{const t=e.target.closest('#benefcalc');if(!t||!cur)return;const P=projs[cur];P.v.benefJust=benefJustCalc(P);P.edit=P.edit||{};P.edit['v.benefJust']=Date.now();if(P.redactado)delete P.redactado['v.benefJust'];touch();pintaSec($('sec'));setTimeout(()=>focoCampo('v.benefJust'),30)});
 
@@ -943,7 +963,7 @@ function inflGenCalc(P){const g=P.g||{},K=P.claves||{},com=P.meta.comuna||K.comu
  const zona=uv.length?`la${uv.length>1?'s':''} unidad${uv.length>1?'es':''} vecinal${uv.length>1?'es':''} ${uv.length>1?uv.slice(0,-1).join(', ')+' y '+uv[uv.length-1]:uv[0]} de la comuna de ${com}`:`la comuna de ${com}`;
  const p=[`El área de estudio corresponde a la comuna de ${com} y el área de influencia del proyecto a ${zona}${g.lugar?', en torno a '+String(g.lugar).replace(/\.$/,''):''}. Se define a partir de la localización del proyecto${uv.length?', marcada en el mapa de unidades vecinales,':''} y de la distancia que la población está dispuesta a recorrer para acceder al servicio, sin barreras urbanas ni geográficas relevantes dentro de ella.`];
  if(ref)p.push(`La población de referencia es de ${fmt(ref)} personas, que corresponden a los habitantes del área de influencia según el Censo de Población y Vivienda 2024 (INE).`+(obj?` La población objetivo es de ${fmt(obj)} personas, la parte de la población de referencia que presenta el problema y que el proyecto atenderá${obj<ref?' ('+Math.round(obj/ref*100)+'% de la población de referencia)':''}.`:''));
- const cat=((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el área; su capacidad, estado y distancia no permiten atender a la población objetivo, lo que justifica la intervención.`);
+ const cat=(typeof PerfilaTerr!=='undefined'&&PerfilaTerr.catOficial)?(c=>c.todos||c)(PerfilaTerr.catOficial((P.ev&&P.ev.cat)||[],temaDeP(P))):((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el área; su capacidad, estado y distancia no permiten atender a la población objetivo, lo que justifica la intervención.`);
  return p.join('\n\n')}
 document.addEventListener('click',e=>{const t=e.target.closest('#reddeis');if(!t||!cur)return;const P=projs[cur];const com=(P.claves&&P.claves.comuna)||P.meta.comuna;const d=(window.PerfilaSalud&&typeof DCDATA!=='undefined')?PerfilaSalud.redDeis(DCDATA,com):[];
  if(!d.length){let m=t.parentNode.querySelector('.altmsg');if(!m){m=document.createElement('span');m.className='st altmsg';m.style.color='#b42318';t.parentNode.appendChild(m)}m.textContent=com?'El DEIS no registra SAPU, SAR ni SUR con atenciones en '+com+'.':'Elige primero la comuna.';return}
