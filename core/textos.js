@@ -117,7 +117,13 @@ const conDistancia = (x) => nombreRecinto(x.nombre) + (x.distancia_m ? ` (a ${fm
 export function limpiarDistanciaDoble(t) {
   return String(t || '').replace(/\(\s*(?:a\s+)?([\d.,]+)\s*(m|km)\s*\)\s*\(\s*a\s+\1\s*\2\s*\)/gi, '(a $1 $2)');
 }
-const NIEGA_RECINTOS = /no se (identifican|registran|observan|encuentran|detectan|reconocen)\s+(recintos|espacios|instalaciones|equipamientos?|canchas|infraestructuras?)|no (se )?(identifica|registra|observa|encuentra|detecta|reconoce)n?\s+(ning[uú]n\s+)?(recintos?|espacios? (deportivos?|p[uú]blicos?)|instalaciones|equipamientos?|canchas?)\b(?![^.]*(en buen estado|habilitad|cuantificad))|no (existen|hay) (recintos|espacios deportivos|instalaciones|canchas|equipamientos?)|no corresponde informar distancias/i;
+// Oración que niega recintos que el catastro sí registra (misma regla en app/limpieza.js y core/textos.js; la prueba compara ambas).
+// Cubre tiempos y formas ("no identifica", "no identificó", "no se han registrado", "no existen", "no hay", "ningún recinto", "carece de recintos")
+// y exige que hable del catastro, la oferta o la prestación del servicio, para no tocar el problema ni las causas.
+const NIEGA_RX = /(\bno\s+(se\s+)?(ha(n|bría|brían)?\s+)?(sido\s+)?(identific|registr|observ|encontr|detect|reconoc|catastr|levant|exist|hay\b|cuenta|dispone|presta)\p{L}*\s+(con\s+|de\s+)?((ning[uú]n|otros?|actualmente|hoy|a\s+la\s+fecha)\s+)*|\bcarece(n)?\s+de\s+|\bning[uú]n(a)?\s+)(\p{L}+\s+){0,2}?(recintos?|espacios?\s+(deportivos?|p[uú]blicos?|comunitarios?|recreativos?)|instalaciones|equipamientos?|canchas?|infraestructura\s+(deportiva|comunitaria))\b(?![^.]*\b(en\s+buen\s+estado|habilitad|certificad|adecuad|en\s+condiciones))/iu;
+const NIEGA_CTX = /catastr|oferta|identific|registr|exist|\bhay\b|prest|levant|entorno|[aá]rea de influencia/i;
+export { NIEGA_RX, NIEGA_CTX };
+const NIEGA_RECINTOS = { test: (x) => (NIEGA_RX.test(String(x || '')) && NIEGA_CTX.test(String(x || ''))) || /no corresponde informar distancias/i.test(String(x || '')) };
 export function contradiceCatastro(texto, nRecintos) {
   return Number(nRecintos) > 0 && NIEGA_RECINTOS.test(String(texto || ''));
 }
@@ -169,7 +175,9 @@ export function corregirOfertaCatastro(texto, recintos, unidad) {
   const r = (recintos || []).filter((x) => x && x.nombre);
   if (!contradiceCatastro(texto, r.length)) return { texto: String(texto || ''), cambio: false };
   const lista = r.map(conDistancia).join(', ');
-  const abre = `En el entorno del proyecto se identifican ${r.length} recinto${r.length > 1 ? 's' : ''} catastrado${r.length > 1 ? 's' : ''}: ${lista}. ${r.length > 1 ? 'Estos recintos no cuentan' : 'Este recinto no cuenta'} con capacidad efectiva cuantificada en ${unidad || 'la unidad de demanda'} ni con estado de conservación verificado en terreno, por lo que, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`;
+  // Si el texto ya abre con el conteo correcto del catastro, solo se quitan las oraciones que lo niegan.
+  const yaAbre = new RegExp('\\b' + r.length + '\\s+recintos?\\b', 'i').test(String(texto).split(/\n\s*\n/)[0] || '');
+  const abre = yaAbre ? '' : `En el entorno del proyecto se identifican ${r.length} recinto${r.length > 1 ? 's' : ''} catastrado${r.length > 1 ? 's' : ''}: ${lista}. ${r.length > 1 ? 'Estos recintos no cuentan' : 'Este recinto no cuenta'} con capacidad efectiva cuantificada en ${unidad || 'la unidad de demanda'} ni con estado de conservación verificado en terreno, por lo que, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`;
   const resto = String(texto).split(/\n\s*\n/).map((p) => oraciones(p).filter((o) => !NIEGA_RECINTOS.test(o) && !/^En consecuencia, no corresponde/i.test(o)).join(' ')).filter((p) => p.trim()).join('\n\n');
-  return { texto: limpiarDistanciaDoble(abre + (resto ? '\n\n' + resto : '')), cambio: true };
+  return { texto: limpiarDistanciaDoble(abre ? abre + (resto ? '\n\n' + resto : '') : resto), cambio: true };
 }

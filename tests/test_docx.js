@@ -130,6 +130,18 @@ await ok('recintos: los otros = total − dentro de la UV; la oferta no niega lo
   assert.ok(D, 'PerfilaAg.resumen no disponible');
   assert.deepEqual([D.catastro_conteo_oficial.total_recintos_entorno, D.catastro_conteo_oficial.recintos_en_uv_directa, D.catastro_conteo_oficial.recintos_fuera_uv], [6, 2, 4]);
 });
+await ok('se quitan todas las formas de negar los recintos del catastro (y la misma regla en core y en el Word)', async () => {
+  const T = await import('../core/textos.js');
+  assert.equal(T.NIEGA_RX.source, L.NIEGA_RX.source, 'la regla de core/textos.js y la de app/limpieza.js deben ser la misma');
+  const niegan = ['Sin embargo, el catastro aportado por el formulador no identifica recintos que presten actualmente el servicio con una capacidad efectiva cuantificada.',
+    'El catastro no identificó recintos que presten el servicio.', 'No se han identificado recintos deportivos operativos en el área de influencia.',
+    'El catastro de oferta no registra recintos que presten actualmente el servicio.', 'A la fecha no existen espacios deportivos en el entorno.', 'Ningún recinto presta hoy el servicio en el área de influencia.'];
+  for (const t of niegan) { assert.ok(L.niegaRecintos(t), 'no detectó: ' + t); assert.ok(T.contradiceCatastro(t, 7), 'core no detectó: ' + t); }
+  const quedan = ['Los vecinos carecen de espacios deportivos.', 'No existen recintos en buen estado en el entorno.', 'Los recintos no cuentan con iluminación.'];
+  for (const t of quedan) assert.ok(!L.niegaRecintos(t), 'quitó una oración válida: ' + t);
+  const r = T.corregirOfertaCatastro('En el entorno del proyecto se identifican 2 recintos catastrados: A y B.\n\nSin embargo, el catastro no identifica recintos que presten actualmente el servicio. Se requiere visita.', [{ nombre: 'A' }, { nombre: 'B' }], 'usuarios-hora');
+  assert.ok(!/no identifica recintos/.test(r.texto) && (r.texto.match(/se identifican 2 recintos/g) || []).length === 1, r.texto);
+});
 await ok('el cálculo económico y la Carta Gantt no cambian', () => {
   assert.equal(JSON.stringify(G2.calc(P)), calcAntes);
   assert.ok(tit('Carta Gantt'), 'falta la sección Carta Gantt');
