@@ -276,8 +276,20 @@ export function calcularCronograma(cr, totalClp, plazoMaxMeses = 0) {
   const obra = acts.find((a) => ES_OBRA.test(a.actividad));
   const mesesObra = dias ? Math.ceil(dias / 30) : obra ? obra.mes_termino - obra.mes_inicio + 1 : 0;
   const mesIniObra = obra ? obra.mes_inicio : 1;
+  let ajustado = false;
   if (dias && obra && obra.mes_termino - obra.mes_inicio + 1 !== mesesObra) {
-    avisos.push(`La actividad "${obra.actividad}" dura ${obra.mes_termino - obra.mes_inicio + 1} meses en la carta Gantt, pero ${dias} días corridos son ${mesesObra} meses de obra.`);
+    // El plazo en días manda: la obra dura lo que dicen los días y las actividades posteriores se corren lo mismo,
+    // así la carta Gantt, el calendario y los estados de pago terminan en el mismo mes.
+    const antes = obra.mes_termino - obra.mes_inicio + 1, delta = obra.mes_inicio + mesesObra - 1 - obra.mes_termino;
+    acts.forEach((a) => {
+      if (a === obra) { a.mes_termino = obra.mes_inicio + mesesObra - 1; return; }
+      if (a.mes_inicio > obra.mes_inicio) {
+        a.mes_inicio = Math.max(obra.mes_inicio, a.mes_inicio + delta);
+        a.mes_termino = Math.max(a.mes_inicio, a.mes_termino + delta);
+      }
+    });
+    ajustado = true;
+    avisos.push(`La actividad "${obra.actividad}" duraba ${antes} meses en la carta Gantt, pero ${dias} días corridos son ${mesesObra} meses de obra: se ajustó la carta Gantt al plazo.`);
   }
   if (plazoMaxMeses && mesesObra > plazoMaxMeses) avisos.push(`El plazo de obras (${mesesObra} meses) supera el máximo de ${plazoMaxMeses} meses de la línea de financiamiento.`);
   const inicio = /^\d{4}-\d{1,2}/.test(String(cr.inicio || '')) ? String(cr.inicio).slice(0, 7) : null;
@@ -316,6 +328,7 @@ export function calcularCronograma(cr, totalClp, plazoMaxMeses = 0) {
   return {
     inicio, inicio_txt: fIni ? `${MESES_LARGOS[fIni.mes - 1]} de ${fIni.anio}` : null, plazo_dias: dias || null, meses_obra: mesesObra,
     mes_inicio_obra: mesIniObra, termino_obras_txt: termino, meses_total: mesesTotal,
+    mes_termino_obra: mesesObra ? mesIniObra + mesesObra - 1 : null, ajustado,
     actividades, estados_pago: estados, avance_supuesto: supuesto, avisos
   };
 }

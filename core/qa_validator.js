@@ -2,6 +2,7 @@
 // Validador determinístico Anti-RS / Anti-OT / Anti-FI para Perfila (SNI Chile)
 import { calcularMatriz } from './calc_engine.js';
 import { evaluarElegibilidad } from './elegibilidad.js';
+import { textoBorrador, palabras, MAX_PALABRAS_NODO } from './textos.js';
 
 // matriz: resultado de calcularMatriz (se calcula aquí si no viene). Los topes y la O&M se revisan con las
 // cifras del motor de cálculo (presupuesto por partida), no con lo que diga el texto.
@@ -235,6 +236,30 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
 
   // QA-CRONO: coherencia de la carta Gantt, el plazo en días y el avance mensual (no bloquea).
   (matriz.cronograma?.avisos || []).forEach((a) => warnings.push(`[QA-CRONO] ${a}`));
+  // QA-CRONO-02: el último estado de pago debe caer en el mes de término de la obra del calendario.
+  {
+    const cr = matriz.cronograma || {}, ult = (cr.estados_pago || []).slice(-1)[0];
+    const obra = (cr.actividades || []).find((x) => /obra|ejecuci|construcci|instalaci|conservaci/i.test(x.actividad));
+    if (ult && obra && ult.mes !== obra.mes_termino) {
+      errors.push(`[QA-CRONO-02 FECHAS] La obra termina en el mes ${obra.mes_termino} del calendario${obra.hasta ? ` (${obra.hasta})` : ''}, pero el último estado de pago es del mes ${ult.mes}${ult.periodo ? ` (${ult.periodo})` : ''}. Iguala la carta Gantt con el plazo en días.`);
+    }
+  }
+  // QA-TXT-01: textos de borrador en campos que van al documento (oferta actual, modelo de gestión, financiamiento).
+  [['oferta_actual_texto', 'Oferta actual (7.1)'], ['modelo_gestion', 'Modelo de gestión (12.2)'], ['financiamiento_operacion', 'Financiamiento de la operación (12.3)']].forEach(([k, l]) => {
+    const v = projectData[k];
+    if (v === undefined) return;
+    const b = textoBorrador(v);
+    if (b) warnings.push(`[QA-TXT-01 BORRADOR] ${l}: ${b}${String(v).trim() ? ` ("${String(v).trim().slice(0, 60)}")` : ''}. Redáctalo o usa "Redactar con IA".`);
+  });
+  // QA-TXT-02: repeticiones del tipo "alternativa 1 (alternativa 1)" en los textos del formulador.
+  Object.entries(projectData).forEach(([k, v]) => {
+    if (typeof v === 'string' && /\balternativa (\d+) \((?:la )?alternativa \1\)/i.test(v)) warnings.push(`[QA-TXT-02 REPETICIÓN] El campo "${k}" repite "alternativa N (alternativa N)"; el documento lo corrige, pero conviene limpiarlo.`);
+  });
+  // QA-ARBOL: la frase central del árbol de problemas u objetivos tiene máximo 25 palabras.
+  [['problema_central_resumen', 'del árbol de problemas'], ['objetivo_general_resumen', 'del árbol de objetivos']].forEach(([k, l]) => {
+    const n = palabras(projectData[k]).length;
+    if (n > MAX_PALABRAS_NODO) errors.push(`[QA-ARBOL] La frase central ${l} tiene ${n} palabras; el máximo es ${MAX_PALABRAS_NODO}.`);
+  });
 
   // QA-PRES-01: el monto declarado debe cuadrar al peso con el presupuesto por partida.
   const declarado = Number(projectData.monto_utm || 0);

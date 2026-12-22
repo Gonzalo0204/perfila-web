@@ -4,6 +4,8 @@
 // No calcula nada nuevo: solo copia, suma cantidades × precios y reparte gastos generales e IVA en las partidas
 // para que cada partida quede con su monto final y el total cuadre al peso con el de la app.
 
+import { resumirNodo, rolValido } from './textos.js';
+
 const num = (x) => {
   if (typeof x === 'number') return Number.isFinite(x) ? x : 0;
   let s = String(x ?? '').replace(/[$\s]/g, '');
@@ -74,10 +76,13 @@ function comunes(P, linea) {
     anio_base: String(new Date().getFullYear()),
     tasa_descuento: 0.055,
     tipo_iniciativa: 'publica',
-    rol: txt(K.rol),
+    rol: rolValido(K.rol) ? txt(K.rol) : '',
     erd: txt(K.erd),
     pladeco: txt([K.pladeco, K.pladecoAnio && `(${K.pladecoAnio})`].filter(Boolean).join(' ')),
     problema: txt(pr.central),
+    problema_central_resumen: txt(pr.centralCorto) || resumirNodo(pr.central),
+    objetivo_general: txt((P.objetivos || {}).general),
+    objetivo_general_resumen: txt((P.objetivos || {}).generalCorto) || resumirNodo((P.objetivos || {}).general),
     justificacion: txt(T.justificacion),
     cronograma: cronogramaDe(P)
   };
@@ -171,6 +176,9 @@ function desdeS31(P) {
     texto_resumen: txt([a.nombre, a.desc].filter(Boolean).join(': ')),
     responsable_om: txt(g.finOp),
     compromiso_om: txt(g.gestion),
+    oferta_actual_texto: txt(g.ofertaDesc),
+    modelo_gestion: txt(g.gestion),
+    financiamiento_operacion: txt(g.finOp),
     // Con detalle por partida, el total de la alternativa se declara para que la QA verifique que cuadren al peso.
     monto_total_declarado_clp: det.length && invAlt ? invAlt : undefined,
     gastos_generales_pct: det.length && num(g.gg) ? num(g.gg) : undefined,

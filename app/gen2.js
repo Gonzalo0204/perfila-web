@@ -92,6 +92,10 @@ function observaciones(P,C){
  if(!String(g.situacionBase||'').trim())add(7,'aviso','Falta la situación base optimizada.');
  if(C.cb&&C.alts[C.best]&&C.alts[C.best].invM&&C.alts[C.best].van<0)add(8,'aviso','El VAN social de la mejor alternativa es negativo: el proyecto no sería recomendable con estos datos.');
  if(!(P.gantt||[]).length)add(9,'aviso','Falta la carta Gantt.');
+ {const Kc=P.claves||{},rolOK=/[1-9]/.test(String(Kc.rol||''))&&/^\d{1,6}(\s*-\s*\d{1,5})?$/.test(String(Kc.rol||'').trim());if(Kc.terreno&&Kc.terreno!=='bnup'&&!rolOK)add(7,'aviso',Kc.rol?`El rol de avalúo "${Kc.rol}" no es válido (manzana-predio, ej.: 1234-56): no se imprime en el documento.`:'Falta el rol de avalúo SII del terreno (manzana-predio).')}
+ // Textos de borrador en campos que van al documento (oferta actual, modelo de gestión, financiamiento de la operación).
+ {const TX=typeof window!=='undefined'&&window.PerfilaTxt;[['ofertaDesc',6,'La oferta actual'],['gestion',10,'El modelo de gestión'],['finOp',10,'El financiamiento de la operación']].forEach(([k,n,l])=>{const v=String(g[k]||'').trim();if(!v)return;const b=TX?TX.textoBorrador(v):v.length<40?'muy corto':'';if(b)add(n,'aviso',`${l} parece un borrador (${b}): "${v.slice(0,60)}". Redáctalo o usa "Redactar con IA".`)})}
+ {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX){[['problema','centralCorto',4,'del árbol de problemas'],['objetivos','generalCorto',2,'del árbol de objetivos']].forEach(([o,k,n,l])=>{const v=String((P[o]||{})[k]||'').trim();if(v&&TX.palabras(v).length>TX.MAX_PALABRAS_NODO)add(n,'aviso',`La frase central ${l} tiene ${TX.palabras(v).length} palabras: máximo ${TX.MAX_PALABRAS_NODO}.`)})}}
  if(!String(g.finOp||'').trim())add(10,'aviso','Falta indicar quién financia la operación y mantención (compromiso firmado).');
  const R=risItems(P),pend=R.filter(x=>(g.ris[x.k]||'pend')==='pend').length;
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)){const D=PerfilaS31.docs(P),dd=(P.s31&&P.s31.docs)||{},np=D.filter(([k])=>(dd[k]||'pend')==='pend').length;if(np)add(11,'aviso',`Quedan ${np} antecedentes de la carpeta digital del BIP por adjuntar.`)}
@@ -153,6 +157,10 @@ function ceTexto(k,tipo,D){
 }
 
 const SB_DEF='Antes de definir alternativas de inversión se analizó la optimización de la situación actual mediante medidas de gestión de bajo costo (redistribución de horarios y espacios, mantención menor y uso de infraestructura cercana). Estas medidas no resuelven el déficit identificado, por lo que se requiere una solución de inversión.';
+// Etiqueta única de la tipología: en el menor a 5.000 UTM manda la categoría del instructivo (p. ej. "Deporte · Espacios deportivos
+// en plazas"), la misma en la tabla de identificación, los objetivos y la tabla de admisibilidad.
+function etiqueta(P){const S=P.s31||{},T=tipo((P.g||{}).tip)||{};const s31=typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)&&S.cat&&S.sub;
+ return s31?{sector:S.cat,sub:S.sub,nombre:S.cat+' · '+S.sub,obj:S.sub}:{sector:T.sector||'',sub:T.sub||'',nombre:T.nombre||'',obj:String(T.nombre||'').split(':')[0]}}
 function generar(P,soloVacios){
  const g=P.g,T=tipo(g.tip)||{},M=P.meta,com=M.comuna||'la comuna',nom=T.nombre||'la iniciativa',u=T.unidad||'usuarios';
  const R0=T.ris&&CAT?CAT.ris[T.ris[0]]:null;
@@ -160,9 +168,9 @@ function generar(P,soloVacios){
  const cort=(s,n)=>{s=String(s||'');if(s.length<=n)return s;const i=s.lastIndexOf('. ',n);return s.slice(0,i>200?i+1:n)};
  put(P.textos,'politica',R0&&R0.orientaciones?cort(R0.orientaciones,1600):`La iniciativa se enmarca en las orientaciones del sector ${T.sector||''} y en los instrumentos de planificación comunal y regional vigentes.`);
  put(P.textos,'alcance',R0&&R0.alcance?cort(R0.alcance,900):'');
- const obj=low(nom.split(':')[0]);
+ const ET=etiqueta(P),obj=low(ET.obj||nom.split(':')[0]);
  put(P.objetivos,'general',`Mejorar el acceso de la población de ${com} a los servicios de ${obj}, con una infraestructura que cumpla los estándares técnicos y normativos vigentes.`);
- put(P.objetivos,'especificos',[`Resolver el déficit de capacidad estimado en el diagnóstico para los ${u}.`,`Disponer de una infraestructura que cumpla la normativa vigente y las orientaciones de la RIS 2026 del subsector ${T.sub||''}.`,`Asegurar la sostenibilidad de la operación con un modelo de gestión y el compromiso de financiamiento de la institución responsable.`].join('\n'));
+ put(P.objetivos,'especificos',[`Resolver el déficit de capacidad estimado en el diagnóstico para los ${u}.`,`Disponer de una infraestructura que cumpla la normativa vigente y las orientaciones de la RIS 2026 ${ET.sub&&ET.sub!==T.sub?'y del instructivo regional para la tipología '+ET.nombre:'del subsector '+(T.sub||'')}.`,`Asegurar la sostenibilidad de la operación con un modelo de gestión y el compromiso de financiamiento de la institución responsable.`].join('\n'));
  const ps=(g.problemas||[]).map(k=>PROB[k]).filter(Boolean);
  put(P.problema,'central',`Insuficiente e inadecuada oferta de ${obj} para la población de ${com}`+(g.lugar?`, en ${g.lugar}`:'')+'.');
  const SX=CE_SECT[T.sector]||{c:[],e:[]};
@@ -184,6 +192,10 @@ function doc(E){
  const TR=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:(typeof require!=='undefined'?require('./territorio.js'):null));
  const {Paragraph,AlignmentType,TableOfContents,BorderStyle}=D;
  const g=P.g,C=calc(P),Tp=C.T,u=Tp.unidad||'usuarios',A=C.alts[C.best],an=g.alts[C.best],$=v=>'$'+fmt(v),cb=C.cb;
+ // Corta un texto largo en el fin de una oración (nunca a mitad de un monto: antes quedaba "$263.986.").
+ const cortaOr=(t,n)=>{t=String(t||'').trim();if(t.length<=n)return t;const c=t.slice(0,n),i=Math.max(c.lastIndexOf('. '),c.lastIndexOf('.\n'));return i>80?c.slice(0,i+1):t};
+ // Nombre del indicador por unidad: si la tipología lo llama igual que el CAE total, se rotula "CAE por <unidad>" (antes salían dos filas "Costo Anual Equivalente (CAE)").
+ const uSing=String(u).replace(/ anuales?$/,'').replace(/s\b/g,''),indNom=!Tp.indicador||/^\s*costo anual equivalente\s*\(cae\)\s*$/i.test(Tp.indicador)?'CAE por '+uSing:Tp.indicador;
  const reg=(M.region||'').replace(/^Región\s+(de\s+)?/i,'');
  const K=P.claves||{},tema=PF?PF.temaDe(g.tip,Tp.nombre,Tp.sector):'general';
  const alt2=C.alts.filter((a,i)=>i!==C.best&&a.invM).sort((a,b)=>(cb?b.van-a.van:a.vac-b.vac))[0];
@@ -210,12 +222,12 @@ function doc(E){
  // 1. Antecedentes generales
  X.push(H1('Antecedentes generales de la iniciativa'));
  X.push(H2('Identificación'));
- X.push(TB(['Campo','Detalle'],[['Nombre',M.nombre||'[por definir]'],['Código BIP',M.idi||'Por asignar'],['Sector / subsector',(Tp.sector||'')+' / '+(Tp.sub||'')],['Tipología',Tp.nombre||''],['Etapa a la que postula',etapaNom(g.etapa)],['Institución responsable',M.institucion||'[por definir]'],['Unidad técnica',M.unidadTecnica||'[por definir]'],['Fuente de financiamiento',M.fuente||'[por definir]'],['Localización','Comuna de '+com+(reg?', Región '+reg:'')]],[3000,5838],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));
+ X.push(TB(['Campo','Detalle'],[['Nombre',M.nombre||'[por definir]'],['Código BIP',M.idi||'Por asignar'],['Sector / subsector',etiqueta(P).sector+' / '+etiqueta(P).sub],['Tipología',etiqueta(P).nombre],['Etapa a la que postula',etapaNom(g.etapa)],['Institución responsable',M.institucion||'[por definir]'],['Unidad técnica',M.unidadTecnica||'[por definir]'],['Fuente de financiamiento',M.fuente||'[por definir]'],['Localización','Comuna de '+com+(reg?', Región '+reg:'')]],[3000,5838],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));
  X.push(H2('Marco metodológico'));
  const mets=(Tp.met||[]).map(m=>m.archivo.replace(/\.pdf$/i,'').replace(/^[\d_]+(wpdm_)?/,'').replace(/[-_]+/g,' ').trim());
  X.push(P_((typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))?`El presente estudio se formula como proyecto menor a 5.000 UTM conforme al artículo 19 bis del DL N° 1.263, el Oficio Circular N° 40/2024 de Hacienda y del Ministerio de Desarrollo Social y Familia${(PerfilaS31.reglas(P)||{}).preset!=='def'&&PerfilaS31.reglas(P).nombre?' y el instructivo regional ('+PerfilaS31.reglas(P).nombre+')':' y el instructivo del Gobierno Regional'}, aplicando ${mets.length?'las siguientes metodologías del Ministerio de Desarrollo Social y Familia: '+mets.join('; '):'la Metodología General de Preparación y Evaluación de Proyectos'}.`:`El presente estudio se formula de acuerdo con las Normas, Instrucciones y Procedimientos (NIP) del Sistema Nacional de Inversiones vigentes, los Requisitos de Información Sectorial (RIS) 2026 del subsector ${Tp.sub||''} y ${mets.length?'las siguientes metodologías del Ministerio de Desarrollo Social y Familia: '+mets.join('; '):'la Metodología General de Preparación y Evaluación de Proyectos'}.`));
- X.push(P_(cb?`El enfoque de evaluación es costo-beneficio: se identifican, cuantifican y valoran los beneficios y costos sociales de cada alternativa, y se calculan el Valor Actual Neto social (VAN) y la Tasa Interna de Retorno social (TIR). Se recomienda la alternativa con VAN mayor o igual a cero y de mayor VAN.`:`El enfoque de evaluación es costo-eficiencia: las alternativas entregan beneficios similares, por lo que se selecciona la de menor costo para la sociedad mediante el Valor Actual de Costos (VAC), el Costo Anual Equivalente (CAE) y el indicador ${Tp.indicador||'CAE por unidad de demanda'}.`));
- X.push(TB(['Parámetro','Valor'],[['Enfoque',cb?'Costo-beneficio':'Costo-eficiencia'],['Indicador',cb?'VAN y TIR social':(Tp.indicador||'CAE por unidad')],['Criterio de decisión',Tp.criterio||''],['Horizonte de evaluación',C.H+' años'],['Tasa social de descuento','5,5% (precios sociales 2026)'],['Unidad de demanda',u]],[3000,5838],{num:false}));X.push(CAP('Parámetros de evaluación','MDSF, metodologías sectoriales y precios sociales 2026'));
+ X.push(P_(cb?`El enfoque de evaluación es costo-beneficio: se identifican, cuantifican y valoran los beneficios y costos sociales de cada alternativa, y se calculan el Valor Actual Neto social (VAN) y la Tasa Interna de Retorno social (TIR). Se recomienda la alternativa con VAN mayor o igual a cero y de mayor VAN.`:`El enfoque de evaluación es costo-eficiencia: las alternativas entregan beneficios similares, por lo que se selecciona la de menor costo para la sociedad mediante el Valor Actual de Costos (VAC), el Costo Anual Equivalente (CAE) y el indicador ${indNom}.`));
+ X.push(TB(['Parámetro','Valor'],[['Enfoque',cb?'Costo-beneficio':'Costo-eficiencia'],['Indicador',cb?'VAN y TIR social':indNom],['Criterio de decisión',Tp.criterio||''],['Horizonte de evaluación',C.H+' años'],['Tasa social de descuento','5,5% (precios sociales 2026)'],['Unidad de demanda',u]],[3000,5838],{num:false}));X.push(CAP('Parámetros de evaluación','MDSF, metodologías sectoriales y precios sociales 2026'));
  if(PF){X.push(H2('Proceso de inversión'));X.push(...PF.proceso(E,S))}
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))X.push(...PerfilaS31.word(E,P));
  // 2. Presentación
@@ -309,7 +321,7 @@ function doc(E){
   X.push(TB(['Indicador'].concat(g.alts.map(a=>a.nombre)),[rr('Beneficio anual año 1 ($)',(a,i)=>fmt(num(g.alts[i].ben))),rr('VAN social ($)',a=>fmt(a.van)),rr('TIR social',a=>a.tir==null?'–':pct(a.tir))],cws));X.push(CAP('Indicadores de rentabilidad social','elaboración propia'));
   X.push(P_(A&&A.invM?`La alternativa de mayor VAN social es ${an.nombre}, con un VAN de ${$(A.van)}`+(A.tir!=null?` y una TIR de ${pct(A.tir)}`:'')+`. ${A.van>=0?'Como el VAN es mayor o igual a cero, el proyecto es socialmente rentable.':'Como el VAN es negativo, con los antecedentes actuales el proyecto no resulta socialmente rentable.'}`:'[Completar: inversión y beneficios de las alternativas]'));}
  else{X.push(P_([R('VAC = I₀ + Σ Cₜ / (1 + r)ᵗ − VR / (1 + r)ⁿ        CAE = VAC × r(1 + r)ⁿ / ((1 + r)ⁿ − 1)',{bold:true})],{al:AlignmentType.CENTER}));
-  X.push(TB(['Indicador'].concat(g.alts.map(a=>a.nombre)),[rr('VAC ($)',a=>fmt(a.vac)),rr('CAE ($)',a=>fmt(a.cae)),rr('Demanda promedio ('+u+')',()=>fmt(C.demAvg)),rr((Tp.indicador||'CAE por unidad')+' ($)',a=>fmt(a.ind))],cws));X.push(CAP('Indicadores de costo-eficiencia','elaboración propia'));
+  X.push(TB(['Indicador'].concat(g.alts.map(a=>a.nombre)),[rr('VAC ($)',a=>fmt(a.vac)),rr('CAE ($)',a=>fmt(a.cae)),rr('Demanda promedio ('+u+')',()=>fmt(C.demAvg)),rr(indNom+' ($)',a=>fmt(a.ind))],cws));X.push(CAP('Indicadores de costo-eficiencia','elaboración propia'));
   X.push(P_(A&&A.invM?`La alternativa de menor costo por unidad de demanda es ${an.nombre}, con un CAE de ${$(A.cae)} y un indicador de ${$(A.ind)} por ${u.replace(/s\b/g,'').replace(/ anuales?$/,'')} al año.`:'[Completar: inversión y costos de las alternativas]'));}
  {const AG=(typeof PerfilaAg!=='undefined'?PerfilaAg:null);const aj=String(g.altJust||'').trim()||(AG&&AG.altJustGen?AG.altJustGen(P):'');if(aj){X.push(H2('Fundamento de la elección entre alternativas'));aj.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>X.push(P_(x)))}}
  {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);if(AP&&AP.es(P))X.push(...AP.wordCEA(E,P,C,X3))}
@@ -352,8 +364,8 @@ function doc(E){
  // Resumen de la alternativa seleccionada (observación MDSF: El Volcán, 2026)
  X.push(H1('Resumen de la alternativa seleccionada'));
  if(A&&an){X.push(P_(`La alternativa recomendada es ${an.nombre}. El cuadro resume lo que el analista revisa para emitir el resultado: población objetivo, impacto en el déficit, costos e indicadores.`));
-  const rs=[['Alternativa',an.nombre||''],['Descripción',String(an.desc||'[Completar: descripción acotada]').slice(0,400)],['Población objetivo (usuarios de la alternativa)',fmt(num(g.pobObj))+' personas'],['Demanda año 1',fmt(C.dem1)+' '+u],['Oferta actual',fmt(C.of)+' '+u],['Déficit año 1',fmt(Math.max(0,C.def1))+' '+u],['Inversión total (precios de mercado)',$(A.invM)],['Costo anual de operación y mantención',$(A.coM)]];
-  if(cb){rs.push(['VAN social',$(A.van)]);rs.push(['TIR social',A.tir==null?'–':pct(A.tir)])}else{rs.push(['Costo anual equivalente (CAE)',$(A.cae)]);rs.push([Tp.indicador||'CAE por unidad',$(A.ind)])}
+  const rs=[['Alternativa',an.nombre||''],['Descripción',cortaOr(an.desc,600)||'[Completar: descripción acotada]'],['Población objetivo (usuarios de la alternativa)',fmt(num(g.pobObj))+' personas'],['Demanda año 1',fmt(C.dem1)+' '+u],['Oferta actual',fmt(C.of)+' '+u],['Déficit año 1',fmt(Math.max(0,C.def1))+' '+u],['Inversión total (precios de mercado)',$(A.invM)],['Costo anual de operación y mantención',$(A.coM)]];
+  if(cb){rs.push(['VAN social',$(A.van)]);rs.push(['TIR social',A.tir==null?'–':pct(A.tir)])}else{rs.push(['Costo anual equivalente (CAE)',$(A.cae)]);rs.push([indNom,$(A.ind)])}
   X.push(TB(['Concepto','Valor'],rs,[3800,5038],{num:false}));X.push(CAP('Resumen de la alternativa seleccionada','elaboración propia'));
   X.push(PEND('planta general de la alternativa, población postergada (demanda que la alternativa no alcanza a cubrir) y cronograma físico y de inversión firmados y coherentes con la ficha IDI'))}
  else X.push(PEND('resumen de la alternativa seleccionada'));
@@ -362,7 +374,7 @@ function doc(E){
  if(PF&&PF.postulacionSNI){X.push(...PF.postulacionSNI(E,S));X.push(...PF.tdrDiseno(E,S));X.push(...PF.involucrados(E,S))}
  X.push(new Paragraph({heading:E.D.HeadingLevel.HEADING_1,children:[R('Conclusiones',{bold:true,size:22})]}));
  X.push(P_(`El estudio identifica en la comuna de ${com} el problema de ${low(String(P.problema.central||'oferta insuficiente').replace(/\.$/,''))}. La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}.`));
- if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)} y un ${(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:null;const ce=AP&&AP.es(P)?(AP.cea(P,C,X3)||[])[C.best]:null;return ce?'costo equivalente por atención de '+$(ce.ceaCon)+' (incluido el costo de los usuarios)':(Tp.indicador||'costo por unidad')+' de '+$(A.ind)})()}.`));
+ if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)} y un ${(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:null;const ce=AP&&AP.es(P)?(AP.cea(P,C,X3)||[])[C.best]:null;return ce?'costo equivalente por atención de '+$(ce.ceaCon)+' (incluido el costo de los usuarios)':indNom+' de '+$(A.ind)})()}.`));
  X.push(P_(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?`Por tratarse de un proyecto menor a 5.000 UTM, exento del informe del Ministerio de Desarrollo Social y Familia, se solicita al Gobierno Regional su revisión técnica y su declaración de admisibilidad para financiar la etapa de ${etapaNom(g.etapa).toLowerCase()} con cargo al Subtítulo 31.`:`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
 
 
@@ -384,6 +396,6 @@ function mkFUG(E){const {P_,X3,com}=E;
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+const API={etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);
