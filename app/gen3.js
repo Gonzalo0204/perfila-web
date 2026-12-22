@@ -8,7 +8,9 @@
 (function(root){
 const TSD=0.055;
 const num=v=>{const x=typeof v==='string'?parseFloat(v.replace(/\./g,'').replace(',','.')):v;return isFinite(x)?x:0};
-const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+const LIMP=()=>(typeof PerfilaLimpio!=='undefined'?PerfilaLimpio:(typeof globalThis!=='undefined'&&globalThis.PerfilaLimpio)||null);
+// Una línea que es nota editorial o del auditor ("Se depuran del árbol…") nunca llega a listas, árboles ni al Word.
+const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean).filter(s=>!(LIMP()&&LIMP().esMeta(s)));
 const fmt=n=>(n===null||n===undefined||isNaN(n))?'–':Math.round(n).toLocaleString('de-DE');
 const fmt1=n=>(Math.round(n*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const pct=(n,d=1)=>(n*100).toFixed(d).replace('.',',')+'%';

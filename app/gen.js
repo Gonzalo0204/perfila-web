@@ -8,7 +8,9 @@ const FSOC={obra:0.8214,eqm:0.8298,eq:0.8335}; // factor social por defecto si n
 const fmt=n=>(n===null||n===undefined||isNaN(n))?'–':Math.round(n).toLocaleString('de-DE');
 const pct=(n,d=1)=>(n*100).toFixed(d).replace('.',',')+'%';
 const num=v=>{const x=typeof v==='string'?parseFloat(v.replace(/\./g,'').replace(',','.')):v;return isFinite(x)?x:0};
-const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+const LIMP=()=>(typeof PerfilaLimpio!=='undefined'?PerfilaLimpio:(typeof globalThis!=='undefined'&&globalThis.PerfilaLimpio)||null);
+// Una línea que es nota editorial o del auditor ("Se depuran del árbol…") nunca llega a listas, árboles ni al Word.
+const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean).filter(s=>!(LIMP()&&LIMP().esMeta(s)));
 
 function nuevo(){return {
  v:1,tipologia:'sar',claves:null,costosReferencia:false,
@@ -175,7 +177,9 @@ function hojaRevision(P,D,o){const {Document,Paragraph,TextRun,Table,TableRow,Ta
  const nt=o.notas||{},nk=Object.keys(nt).filter(k=>nt[k]&&(Array.isArray(nt[k])?nt[k].length:1));
  if(nk.length){X.push(H('5. Alertas del redactor (texto retirado del Word)'));X.push(Pp('Estas frases las escribió el redactor como advertencia. Se retiraron del preinversional para que quede firme; revisa si apuntan a un dato que debas corregir.'));X.push(TB(['Sección','Alerta'],[].concat(...nk.map(k=>(Array.isArray(nt[k])?nt[k]:[nt[k]]).map(f=>[k,String(f)]))).slice(0,60),[2400,6838]))}
  return new Document({creator:'Perfila',title:'Hoja de Revisión Interna',styles:{default:{document:{run:{font:'Arial',size:SZ}}}},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1134,bottom:1134,left:1134,right:1134}}},children:X}]})}
-function buildDoc(P,D,ctx){
+// Dos pasadas: la primera arma el índice; la segunda lo usa para escribir las remisiones con el título exacto ("7.1. Oferta actual").
+function buildDoc(P,D,ctx){const c0=Object.assign({},ctx||{});delete c0._toc;let toc=null;try{toc=buildDoc0(P,D,c0).toc}catch(e){toc=null}return buildDoc0(P,D,Object.assign(c0,{_toc:toc||[]}))}
+function buildDoc0(P,D,ctx){
  // Formato calcado del preinversional SAR Alejandro del Río (SSMSO, julio 2026):
  // carta, márgenes 2,5/3 cm, Arial 10,5, títulos numerados 1. / 1.1., capítulos continuos, portada institucional e índice.
  const C=calc(P),O=observaciones(P,C);
@@ -186,7 +190,12 @@ function buildDoc(P,D,ctx){
  const servicio=(M.servicio||K.servicioSalud||'').replace(/^servicio de salud\s*/i,'').trim();
  const estab=(K.establecimiento||'').trim();
  const nomSAR=(()=>{const m=(M.nombre||'').match(/\(SAR\)\s*(.*?)(,|$)/);return (m&&m[1]?m[1].trim():estab).replace(/^(sapu|sar|cesfam|cecosf|ces)\s+/i,'')})();
- const R=(t,o={})=>new TextRun({text:MARCA.test(String(t))?sinMarcas(t):String(t), /* ningún [DATO PENDIENTE] llega al Word: va a la hoja de revisión */size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});
+ // Limpieza común de todo texto del Word: sin tablas Markdown, sin notas editoriales, remisiones con el título del índice.
+ const L0=LIMP(),IDX=L0&&ctx&&ctx._toc?L0.indiceDe(ctx._toc):[],LREV=[];
+ // Conteo único de recintos del catastro (total del entorno y dentro de la UV): corrige cualquier otra cifra en el texto.
+ const CC=(()=>{try{const G=typeof PerfilaG2!=='undefined'?PerfilaG2:null,TRc=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null;return G&&TRc&&TRc.catConteo&&((P.ev||{}).cat||[]).length?TRc.catConteo(G.recintosCat(P),P.claves):null}catch(e){return null}})();
+ const limpiaR=t=>{let s=String(t);if(!L0||!s)return s;if(s.indexOf('|')>=0)s=L0.sinTablaMd(s).replace(/\n+/g,' ');if(L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}if(IDX.length)s=L0.refsIndice(s,IDX);return s};
+ const R=(t,o={})=>new TextRun({text:limpiaR(MARCA.test(String(t))?sinMarcas(t):String(t)), /* ningún [DATO PENDIENTE] llega al Word: va a la hoja de revisión */size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});
  // Pendientes: en el texto solo un código corto [P-NN]; el detalle va a la Hoja de Revisión Interna.
  const PENDS=[];let capAct='Portada';
  const pcode=t=>{t=String(t||'').trim().replace(/\.$/,'');let e=PENDS.find(x=>x.falta.toLowerCase()===t.toLowerCase()&&x.cap===capAct);if(!e){e={id:'P-'+String(PENDS.length+1).padStart(2,'0'),cap:capAct,falta:t};PENDS.push(e)}return e.id};
@@ -201,11 +210,13 @@ function buildDoc(P,D,ctx){
  const COLA=/,?\s*(lo que|esto|lo cual|como|y)?\s*(se\s+)?\p{L}+(á|án)\s+(con|mediante|en|por)\s*(\[[^\]]*\]\s*(,|y|e)?\s*(con\s*)?)+\s*(?=[.;]?\s*$)/iu;
  const sinMarcas=s=>String(s).split(/(?<=[.!?])\s+|\n/).map(o=>{const m=o.match(MARCA);if(!m)return o;let mm,re=new RegExp(MARCA.source,'gi');while((mm=re.exec(o)))pcode(mm[1]||'dato faltante');const c=o.replace(COLA,'');return c!==o&&!MARCA.test(c)&&c.replace(/[.;\s]/g,'').length>25?c.replace(/\s*([.;])?\s*$/,'.'):''}).filter(Boolean).join(' ');
  // Markdown mínimo a estilos Word: **negrita**, *cursiva*; marcadores [DATO PENDIENTE: x] o [Completar: x] a [P-NN]. Nunca deja asteriscos.
- const md=(s,o={})=>{const out=[];const re=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/gi;let i=0,m;s=String(s);if(MARCA.test(s))s=sinMarcas(s);if(/(á|án)\s+(con|mediante|en|por)(\s+y\s+con)?\s*[.;]/.test(s))s=sinTruncas(s);s=redac(s);
+ const md=(s,o={})=>{const out=[];const re=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/gi;let i=0,m;s=String(s);if(L0&&CC&&CC.total){const r=L0.corregirConteoRecintos(s,CC);if(r.cambios.length){s=r.texto;r.cambios.forEach(c=>LREV.push('Conteo de recintos: '+c))}}if(L0&&L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}if(MARCA.test(s))s=sinMarcas(s);if(/(á|án)\s+(con|mediante|en|por)(\s+y\s+con)?\s*[.;]/.test(s))s=sinTruncas(s);s=redac(s);
   while((m=re.exec(s))){if(m.index>i)out.push(R(s.slice(i,m.index),o));if(m[1]!==undefined)out.push(PRUN(m[1]||'dato faltante'));else if(m[2]!==undefined)out.push(R(m[2],Object.assign({},o,{bold:true})));else out.push(R(m[3],Object.assign({},o,{it:true})));i=re.lastIndex}
   if(i<s.length)out.push(R(s.slice(i).replace(/\*\*|(^|\s)\*(?=\s)/g,'$1'),o));return out.length?out:[R('',o)]};
  const P_=(t,o={})=>new Paragraph({spacing:{after:160,line:264},alignment:o.al||AlignmentType.JUSTIFIED,children:[].concat(...(Array.isArray(t)?t:[t]).map(x=>typeof x==='string'?md(x):[x]))});
- const PP=t=>String(t||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).map(s=>P_(s.replace(/\n/g,' ')));
+ const PPs=t=>String(t||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).map(s=>P_(s.replace(/\n/g,' ')));
+ // Una tabla Markdown dentro de un texto se vuelve tabla nativa de Word (con su título); nunca se imprimen las barras.
+ const PP=t=>{const s=String(t||'');if(!L0||s.indexOf('|')<0)return PPs(s);const out=[];L0.partirTablas(s).forEach((x,i,a)=>{if(x.t==='txt'){let v=x.s;if(a[i+1]&&a[i+1].t==='tabla')v=v.replace(/(^|[.!?]\s+)[^.!?\n]*:\s*$/,'$1');out.push(...PPs(v))}else if(x.head.length&&x.rows.length){const n=x.head.length,w0=Math.floor(W/n);out.push(T(x.head,x.rows,Array(n).fill(w0).map((v,k)=>k===0?W-w0*(n-1):v),{num:false}));out.push(CAP(x.head.length>1?x.head[0]+' por '+x.head.slice(1).join(', ').toLowerCase():x.head[0],'elaboración propia'))}});return out};
  const FALTA=t=>PRUN(t);
  const PEND=t=>{pcode(t);const p=new Paragraph({children:[]});p.__vacio=1;return p};
  const txt=(v,t)=>v&&String(v).trim()?PP(v):[PEND(t)];
@@ -527,7 +538,8 @@ function buildDoc(P,D,ctx){
   sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1417,bottom:1417,left:1701,right:1701}},titlePage:true},
    footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({children:[PageNumber.CURRENT],size:18})]})]}),first:new Footer({children:[new Paragraph({children:[]})]})},
    children:X.filter(x=>x&&!x.__vacio)}]});
- return {doc,calc:C,obs:O,pend:PENDS};
+ if(LREV.length&&ctx&&ctx._toc){const u=Array.from(new Set(LREV));(P.revNotas=P.revNotas||{})['documento']=u.slice(0,40)}
+ return {doc,calc:C,obs:O,pend:PENDS,toc:TOC,limpieza:LREV};
 }
 function fmt1(n){return (Math.round(n*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})}
 function fmt2(n){return String(Math.round(n*100)/100).replace('.',',')}

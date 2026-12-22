@@ -25,7 +25,9 @@ const VIDA={obra:30,eqm:15,eq:10};
 const ETAPAS=[['perfil','Perfil'],['prefactibilidad','Prefactibilidad / factibilidad'],['diseno','Diseño'],['ejecucion','Ejecución']];
 const etapaNom=e=>(ETAPAS.find(x=>x[0]===e)||[e,e])[1];
 const num=v=>{const x=typeof v==='string'?parseFloat(v.replace(/\./g,'').replace(',','.')):v;return isFinite(x)?x:0};
-const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+const LIMP=()=>(typeof PerfilaLimpio!=='undefined'?PerfilaLimpio:(typeof globalThis!=='undefined'&&globalThis.PerfilaLimpio)||null);
+// Una línea que es nota editorial o del auditor ("Se depuran del árbol…") nunca llega a listas, árboles ni al Word.
+const lines=t=>String(t||'').split(/\n+/).map(s=>s.trim()).filter(Boolean).filter(s=>!(LIMP()&&LIMP().esMeta(s)));
 const fmt=n=>(n===null||n===undefined||isNaN(n))?'–':Math.round(n).toLocaleString('de-DE');
 const fmt1=n=>(Math.round(n*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmt2=n=>String(Math.round(n*100)/100).replace('.',',');
@@ -82,7 +84,7 @@ function cifrasDemanda(P,C){C=C||calc(P);const g=P.g||{},pr=C.proy||[];if(!pr.le
 // Recintos del catastro (oferta del mismo servicio) marcados por el usuario.
 function recintosCat(P){const TX=typeof window!=='undefined'&&window.PerfilaTxt,TR=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null,PF=typeof PerfilaProf!=='undefined'?PerfilaProf:null,cat=(P.ev||{}).cat||[];let rows;
  if(TR&&TR.catOficial){let tema='';try{const Tp=tipo((P.g||{}).tip)||{};tema=PF?PF.temaDe(P.g.tip,Tp.nombre,Tp.sector):''}catch(e){}const c=TR.catOficial(cat,tema);rows=(c.todos||c)}else rows=cat.filter(r=>r&&String(r[0]||'').trim());
- return rows.filter(r=>String(r[0]||r[1]||'').trim()).map(r=>({nombre:TX&&TX.nombreRecinto?TX.nombreRecinto(r[0]||r[1]):String(r[0]||r[1]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null}))}
+ return rows.filter(r=>String(r[0]||r[1]||'').trim()).map(r=>({nombre:TX&&TX.nombreRecinto?TX.nombreRecinto(r[0]||r[1]):String(r[0]||r[1]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null,uv:(String(r[4]||'').match(/\bUV\s+([\w-]+)/i)||[])[1]||''}))}
 // ---------- observaciones ----------
 function observaciones(P,C){
  const g=P.g,M=P.meta,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
