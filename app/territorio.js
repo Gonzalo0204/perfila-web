@@ -132,11 +132,11 @@ function catConteo(rows,K){K=K||{};
  const ds=it.map(x=>parseFloat(String(x.d==null?'':x.d).replace(/\./g,'').replace(',','.'))).filter(x=>isFinite(x)&&x>0),mx=ds.length?Math.max(...ds):0;
  const radio=!mx?'':mx<=1000?(mx>900?'1 km':Math.ceil(mx/100)*100+' m'):(Math.ceil(mx/100)/10).toFixed(1).replace('.',',').replace(/,0$/,'')+' km';
  const uvs=Array.from(set),uvTxt=uvs.length?(uvs.length===1?'la unidad vecinal '+uvs[0]:'las unidades vecinales '+uvs.slice(0,-1).join(', ')+' y '+uvs[uvs.length-1]):'';
- return {total:it.length,dentro,radio,uvTxt,uvs}}
+ return {total:it.length,dentro,fuera:dentro!=null?it.length-dentro:null,radio,uvTxt,uvs}}
 /* Frase oficial del conteo: la misma en todas las secciones del Word y en los prompts. */
 function catFrase(c){if(!c||!c.total)return '';const n=(k,s,p)=>k===1?'1 '+s:k+' '+p;
  let t=`el catastro registra ${n(c.total,'recinto','recintos')} en el entorno${c.radio?' de hasta '+c.radio:''} del emplazamiento`;
- if(c.dentro!=null&&c.uvTxt)t+=c.dentro?`, de los cuales ${c.dentro===1?'1 se ubica':c.dentro+' se ubican'} dentro de ${c.uvTxt} (área de influencia directa)`:`, ninguno dentro de ${c.uvTxt} (área de influencia directa)`;
+ if(c.dentro!=null&&c.uvTxt)t+=c.dentro?`, de los cuales ${c.dentro===1?'1 se ubica':c.dentro+' se ubican'} dentro de ${c.uvTxt} (área de influencia directa)${c.total-c.dentro>0?` y ${c.total-c.dentro===1?'1 fuera de ella':(c.total-c.dentro)+' fuera de ella'}`:''}`:`, ninguno dentro de ${c.uvTxt} (área de influencia directa)`;
  return t}
 function evSeccion(E,S){const {H2,P_,T:TB,CAP,PEND,FIG}=E,ev=S.ev||{},out=[];const ok=r=>Array.isArray(r)&&r.some(x=>String(x||'').trim());
  const autoSal=r=>/Verificar estado en terreno|registro DEIS/.test(r[4]||'')&&!/educ/i.test(r[1]||'');
@@ -147,7 +147,7 @@ function evSeccion(E,S){const {H2,P_,T:TB,CAP,PEND,FIG}=E,ev=S.ev||{},out=[];con
  if(cat.length){const malo=cat.filter(r=>/malo/i.test(r[2]||'')).length,reg=cat.filter(r=>/regular/i.test(r[2]||'')).length;
   const sinVer=cat.every(r=>!String(r[2]||'').trim()||/verificar/i.test(r[2]));
   const fu=[cat.some(r=>/DEIS/.test(r[4]||''))?'el Ministerio de Salud (DEIS)':'',cat.some(r=>/MINEDUC/.test(r[4]||''))?'el Ministerio de Educación':'',cat.some(r=>/OpenStreetMap/.test(r[4]||''))?'OpenStreetMap':'',cat.some(r=>/Overture Maps/.test(r[4]||''))?'Overture Maps':''].filter(Boolean),fuT=fu.length>1?fu.slice(0,-1).join(', ')+' y '+fu[fu.length-1]:fu[0]||'';
-  const cc=catConteo(cat.todos||cat,{uvInfo:S.uvInfo}),ccD=cc.dentro!=null&&cc.uvTxt?(cc.dentro?`, de los cuales ${cc.dentro===1?'1 se ubica':cc.dentro+' se ubican'} dentro de ${cc.uvTxt} (área de influencia directa)`:`, ninguno dentro de ${cc.uvTxt} (área de influencia directa)`):'';
+  const cc=catConteo(cat.todos||cat,{uvInfo:S.uvInfo}),ccD=cc.dentro!=null&&cc.uvTxt?(cc.dentro?`, de los cuales ${cc.dentro===1?'1 se ubica':cc.dentro+' se ubican'} dentro de ${cc.uvTxt} (área de influencia directa)${cc.fuera>0?` y ${cc.fuera} fuera de ella`:''}`:`, ninguno dentro de ${cc.uvTxt} (área de influencia directa)`):'';
   if(sinVer)out.push(P_(`A partir de ${fuT?'los registros de '+fuT:'los registros disponibles'} se ${tot===1?'identificó 1 recinto':'identificaron '+tot+' recintos'} en el entorno${cc.radio?' de hasta '+cc.radio:''} del proyecto${ccD}${tot>cat.length?`; la tabla siguiente detalla los ${cat.length} más cercanos`:`, que se ${tot===1?'detalla':'detallan'} en la tabla siguiente`} con su distancia al emplazamiento. Su estado y su uso efectivo se registrarán en la visita a terreno.`));else
   out.push(P_(`El catastro realizado en terreno${ev.catFecha?' ('+ev.catFecha+')':''} identificó ${tot} recinto${tot===1?'':'s'} o elemento${tot===1?'':'s'} de equipamiento en el entorno${cc.radio?' de hasta '+cc.radio:''} del proyecto${ccD}${malo||reg?`, de los cuales `+[malo?`${malo} se encuentra${malo===1?'':'n'} en mal estado`:'',reg?`${reg} ${malo?'':'se encuentra'+(reg===1?'':'n')+' '}en estado regular`:''].filter(Boolean).join(' y '):''}. Este levantamiento permite dimensionar la oferta existente y su condición, que limita el uso por parte de la población.`));
   // Recintos con coordenadas: van al mapa del catastro con el mismo número que en la tabla.
