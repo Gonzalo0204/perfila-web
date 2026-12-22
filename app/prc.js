@@ -37,11 +37,11 @@ function mapa(el,D,pt,onPick){if(!el)return;const feats=D.zonas.length?D.zonas:D
  const pth=g=>polys(g).map(p=>p.map(r=>'M'+r.map(([x,y])=>X(x).toFixed(1)+' '+Y(y).toFixed(1)).join('L')+'Z').join('')).join('');
  let vb=[0,0,W,H];if(pt){const cx=X(pt[1]),cy=Y(pt[0]),s=Math.min(W,H)*0.25;vb=[cx-s,cy-s*0.62,2*s,1.24*s]}
  const sw=Math.max(W,H)/900;
- el.innerHTML=`<svg viewBox="${vb.join(' ')}" style="width:100%;height:420px;background:#f7f8fa;border-radius:12px;cursor:crosshair;touch-action:none" role="img" aria-label="Mapa de zonificación del Plan Regulador Comunal">
-  <g>${D.lu.map(f=>`<path d="${pth(f.geometry)}" fill="#fff" stroke="#9ca3af" stroke-width="${sw*2}" stroke-dasharray="${sw*6} ${sw*4}"/>`).join('')}</g>
-  <g>${D.zonas.map((f,i)=>{const z=propZona(f.properties);return `<path d="${pth(f.geometry)}" fill="${colorZona(z.cod)}" stroke="#fff" stroke-width="${sw*0.6}"><title>${(z.nom||z.cod).replace(/</g,'')}</title></path>`}).join('')}</g>
-  <g>${D.riesgo.map(f=>`<path d="${pth(f.geometry)}" fill="rgba(220,38,38,.18)" stroke="#dc2626" stroke-width="${sw*0.8}"/>`).join('')}</g>
-  <g id="prc-pt">${pt?`<circle cx="${X(pt[1])}" cy="${Y(pt[0])}" r="${sw*7}" fill="#111827" stroke="#fff" stroke-width="${sw*2.5}"/>`:''}</g></svg>
+ el.innerHTML=`<svg viewBox="${vb.join(' ')}" style="width:100%;height:420px;background:var(--map-bg);border-radius:12px;cursor:crosshair;touch-action:none" role="img" aria-label="Mapa de zonificación del Plan Regulador Comunal">
+  <g>${D.lu.map(f=>`<path d="${pth(f.geometry)}" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="${sw*2}" stroke-dasharray="${sw*6} ${sw*4}"/>`).join('')}</g>
+  <g style="opacity:var(--prc-op)">${D.zonas.map((f,i)=>{const z=propZona(f.properties);return `<path d="${pth(f.geometry)}" fill="${colorZona(z.cod)}" stroke="var(--bg-surface)" stroke-width="${sw*0.6}"><title>${(z.nom||z.cod).replace(/</g,'')}</title></path>`}).join('')}</g>
+  <g>${D.riesgo.map(f=>`<path d="${pth(f.geometry)}" fill="var(--badbg)" stroke="var(--danger)" stroke-width="${sw*0.8}"/>`).join('')}</g>
+  <g id="prc-pt">${pt?`<circle cx="${X(pt[1])}" cy="${Y(pt[0])}" r="${sw*7}" fill="var(--danger)" stroke="var(--bg-surface)" stroke-width="${sw*2.5}"/>`:''}</g></svg>
   <div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px"><span class="st" style="flex:1 1 260px">Haz clic en el mapa para marcar el terreno. Rueda del mouse para acercar y arrastra para moverte.</span><button type="button" class="btn sec sm" id="prc-full" style="flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;min-height:36px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Ver comuna completa</button></div>`;
  const svg=el.querySelector('svg');let drag=null,moved=false;
  const setVB=()=>svg.setAttribute('viewBox',vb.join(' '));
@@ -50,14 +50,14 @@ function mapa(el,D,pt,onPick){if(!el)return;const feats=D.zonas.length?D.zonas:D
  svg.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,vb[0],vb[1]];moved=false});
  svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),s=Math.max(vb[2]/r.width,vb[3]/r.height),dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.abs(dx)+Math.abs(dy)>4)moved=true;if(moved){vb[0]=drag[2]-dx*s;vb[1]=drag[3]-dy*s;setVB()}});
  svg.addEventListener('pointerup',e=>{const was=moved;drag=null;if(was)return;const [wx,wy]=toW(e);const lon=B[0]+wx/(kx*1e4),lat=B[3]-wy/1e4;
-  svg.querySelector('#prc-pt').innerHTML=`<circle cx="${wx}" cy="${wy}" r="${sw*7}" fill="#111827" stroke="#fff" stroke-width="${sw*2.5}"/>`;onPick&&onPick([+lat.toFixed(6),+lon.toFixed(6)])});
+  svg.querySelector('#prc-pt').innerHTML=`<circle cx="${wx}" cy="${wy}" r="${sw*7}" fill="var(--danger)" stroke="var(--bg-surface)" stroke-width="${sw*2.5}"/>`;onPick&&onPick([+lat.toFixed(6),+lon.toFixed(6)])});
  el.querySelector('#prc-full').onclick=()=>{vb=[0,0,W,H];setVB()};}
 function resumenHTML(D,q,esc){esc=esc||(s=>String(s));const f=D&&D.ficha;let h='';
  if(f&&f.prc)h+=`<p><b>${esc(f.prc.nombre)}</b>, vigente desde ${fechaTxt(f.prc.fecha_vigencia)}${f.mods?`, con ${f.mods} modificaciones vigentes`:''}.${f.intercomunal?` Aplica además el ${esc(f.intercomunal)}.`:''}</p>`;
  else if(f)h+=`<p>La comuna no tiene un Plan Regulador Comunal vigente en el Portal IPT de MINVU.${f.intercomunal?` Aplica el ${esc(f.intercomunal)}.`:''}</p>`;
  if(q&&q.zona){const z=propZona(q.zona);h+=`<p><b>Zona ${esc(z.cod)}</b>${z.nom&&z.nom!==z.cod?` (${esc(z.nom)})`:''}${q.dist?` · zona más cercana, a ${q.dist} m`:''}</p>${z.uperm?`<p class="st"><b>Usos permitidos:</b> ${esc(z.uperm)}</p>`:''}`}
  else if(q)h+=`<p class="st">El punto no cae en una zona del PRC digital${q.lu===false?' y está fuera del límite urbano':''}.</p>`;
- if(q&&q.riesgo&&q.riesgo.length)h+=`<p style="color:#b91c1c"><b>Área de riesgo:</b> ${q.riesgo.map(r=>{const x=propRiesgo(r);return esc(x.nom||x.cod)}).join('; ')}</p>`;
+ if(q&&q.riesgo&&q.riesgo.length)h+=`<p style="color:var(--bad)"><b>Área de riesgo:</b> ${q.riesgo.map(r=>{const x=propRiesgo(r);return esc(x.nom||x.cod)}).join('; ')}</p>`;
  return h}
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function fechaTxt(s){if(!s)return 'fecha no informada';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`el ${+m[3]} de ${MES[+m[2]-1]} de ${m[1]}`:s}

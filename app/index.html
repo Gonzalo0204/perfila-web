@@ -7,266 +7,78 @@
 <meta name="claude:search" content="Perfila (Formulador SNI): herramienta para formular postulaciones de inversión pública en Chile. Se ingresan los insumos del estudio preinversional por capítulo y genera el documento en Word con el formato del SNI, el cálculo del CEA según la Metodología APS 2025 y las observaciones pendientes. Tipología disponible: SAR (salud).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--ink:#0f172a;--ink2:#334155;--mute:#64748b;--line:#e8eaef;--soft:#f1f3f6;--soft2:#f8f9fb;--pri:#111827;--acc:#0369a1;--sel:#e0f2fe;--ok:#15803d;--okbg:#dcfce7;--warn:#b45309;--warnbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2;--r:18px;--r2:12px;--sh:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.04);--sni:#0369a1;--fril:#16a34a;--c33:#d97706;--f8:#7c3aed}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-html{color-scheme:light only}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-button,input,select,textarea{font:inherit;color:inherit}
-h1,h2,h3,h4{margin:0;line-height:1.25;letter-spacing:-.01em}
-a{color:var(--acc)}
-svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-[hidden]{display:none!important}
-:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
-.sr{position:absolute;left:-9999px}
-/* shell */
-.shell{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100%}
-.side{background:#fff;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
-.brand{font-weight:700;font-size:18px;padding:4px 8px 18px;display:flex;align-items:center;gap:10px}
-.brand small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
-.side h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:14px 10px 4px;font-weight:600}
-.navl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:12px;cursor:pointer;min-height:42px;color:var(--ink2);text-decoration:none;font-weight:500}
-.navl:hover{background:var(--soft)}.navl.on{background:var(--pri);color:#fff}
-.newbtn{margin:10px 0 4px;justify-content:center;width:100%}
-.pl{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:12px;cursor:pointer;min-height:44px;color:var(--ink2)}
-.pl:hover{background:var(--soft)}.pl.on{background:var(--soft);color:var(--ink);font-weight:600}
-.pl .vd{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
-.pl .tx{flex:1;font-size:13.5px;line-height:1.35}.pl small{display:block;font-size:12px;color:var(--mute);font-weight:400}
-.pl .mini{display:block;height:4px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.pl .mini i{display:block;height:100%;background:var(--acc)}
-.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.me{display:flex;align-items:center;gap:10px;padding:12px 10px;border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--soft2)}
-.me img{width:34px;height:34px;border-radius:50%;flex:none}.me .av{width:34px;height:34px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
-.me div{flex:1;font-size:13.5px;line-height:1.3}.me small{display:block;color:var(--mute);font-size:12px}
-.me .ib{border:0;background:none;border-radius:10px;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;color:var(--mute);text-decoration:none}.me .ib:hover{background:#fff;color:var(--ink)}
-.st{font-size:12.5px;color:var(--mute)}
-main{padding:22px 30px 70px;max-width:1480px;width:100%}
-/* top bar */
-.topbar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:22px}
-.topbar h1{font-size:26px;font-weight:700}.topbar .sub{margin-top:2px}
-.tb-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.srch{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:42px;min-width:300px;color:var(--mute)}
-.srch input{border:0!important;outline:0;background:transparent!important;padding:8px 0;flex:1;min-width:0}
-.chipd{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13.5px;color:var(--ink2)}
-.sub{color:var(--mute);font-size:14px}
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--pri);background:var(--pri);color:#fff;font-weight:600;border-radius:12px;padding:9px 16px;min-height:42px;cursor:pointer;text-decoration:none;font-size:14.5px}
-.btn:hover{background:#1f2937}
-.btn.sec{background:#fff;color:var(--ink);border-color:var(--line)}.btn.sec:hover{background:var(--soft)}
-.osmbox{margin-top:10px;padding:12px 14px;border:1px solid #93c5fd;border-left:5px solid #1e3a8a;background:#eff6ff;border-radius:12px}.osmbox .osmtit{display:flex;align-items:center;gap:6px;font-weight:700;color:#1e3a8a;margin-bottom:8px;font-size:14px}.osmbox .osmtit span{font-weight:500;color:#475569;font-size:12.5px;margin-left:4px}.osmbox select{background:#fff}
-.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink2);font-weight:500}.btn.ghost:hover{background:#fff}
-.btn.acc{background:var(--acc);border-color:var(--acc)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.sm{min-height:34px;padding:5px 12px;font-size:13.5px;border-radius:10px}
-.ib2{border:1px solid var(--line);background:#fff;border-radius:10px;width:34px;height:34px;display:inline-grid;place-items:center;cursor:pointer;color:var(--ink2)}.ib2:hover{background:var(--soft)}
-.lnk{border:0;background:none;color:var(--acc);cursor:pointer;padding:4px 6px;font-size:13px;min-height:32px;font-weight:500}
-/* cards */
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;margin-bottom:16px;box-shadow:var(--sh)}
-.card h2{font-size:16.5px;font-weight:650;margin-bottom:2px}.card>.sub{margin-bottom:14px}
-.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.ch h2{margin:0}
-.altg{display:grid;grid-template-columns:minmax(150px,200px) 1fr 1fr;gap:10px 16px;align-items:start;margin-top:8px}.altg .alth{font-weight:700;font-size:13px;padding-bottom:4px;border-bottom:1px solid #e5e7eb}.altg .altl{padding-top:9px;display:flex;flex-direction:column;gap:2px}.altg .altc .f{margin:0}.altg .altc .f>label:empty{display:none}.altg .altro{padding:9px 12px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;font-weight:600;display:flex;align-items:baseline;gap:8px}.altg .altro .h{font-weight:400}.altg [data-fmt]{display:none}.altg .altl .h{font-size:12px}@media(max-width:720px){.altg{grid-template-columns:1fr}.altg .alth:first-of-type{display:none}}.f .fh{margin-top:4px}.f [data-fmt]{display:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 18px}
-.f{display:flex;flex-direction:column;gap:5px}
-.f label{font-weight:600;font-size:13.5px;color:var(--ink2)}
-.f .h{font-size:12.5px;color:var(--mute)}
-input,select,textarea{color-scheme:light;background-color:#fff!important;color:var(--ink)!important;border:1px solid #d9dde4;border-radius:10px}
-.f input,.f select,.f textarea,td input,td select{border:1px solid #d9dde4;border-radius:10px;padding:9px 12px;background:#fff;width:100%;min-height:40px}
-.f input:focus,.f select:focus,.f textarea:focus,td input:focus,td select:focus{border-color:var(--acc);outline:3px solid #e0f2fe}
-.f textarea{min-height:110px;resize:vertical;line-height:1.5}
-.f.wide{grid-column:1/-1}
-input::placeholder,textarea::placeholder{color:#94a3b8;opacity:1}
-input[type=checkbox],input[type=radio]{accent-color:var(--pri);width:18px;height:18px}
-.u{position:relative}.u input{padding-right:60px}.u span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--mute)}
-.ai{align-self:flex-start;margin-top:4px}
-table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
-th{background:var(--soft2);text-align:left;padding:10px;border-bottom:1px solid var(--line);font-weight:600;color:var(--mute);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}
-td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-tr:last-child td{border-bottom:0}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:16px}
-.kp>div{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff}.kp b{display:block;font-size:21px;margin-top:2px;font-variant-numeric:tabular-nums}
-.opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
-.oc{border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;text-align:left;background:#fff;cursor:pointer;min-height:44px;display:flex;flex-direction:column;gap:2px}
-.oc:hover{border-color:#cbd5e1;background:var(--soft2)}
-.oc b{display:block;font-weight:600}.oc span{font-size:12.5px;color:var(--mute)}
-.oc.on{border-color:var(--pri);background:#fff;box-shadow:inset 0 0 0 1px var(--pri)}.oc:disabled{cursor:not-allowed;opacity:.55}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
-.chips label:has(input:checked){border-color:var(--pri);background:var(--pri);color:#fff}
-.chips input{width:auto;accent-color:#fff}
-.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.segop{display:flex;flex-direction:column;gap:2px;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;background:#fff;cursor:pointer;font-weight:600;min-height:44px}.segop:hover{border-color:#cbd5e1}.segop.on,.segop:has(input:checked){border-color:var(--pri);background:#f1f5fb;box-shadow:inset 0 0 0 1px var(--pri)}.segop input{position:absolute;opacity:0;width:1px;height:1px}.segop span{font-size:12.5px;font-weight:400;color:var(--mute)}
-.alert{border-radius:14px;padding:13px 16px;margin-bottom:16px;background:var(--warnbg);color:var(--warn);font-size:14px}
-.excl31{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}.excl31 label{display:flex!important;gap:10px;align-items:flex-start;font-size:13.5px;font-weight:400!important;margin:0!important;color:var(--ink,#0f172a);cursor:pointer}.excl31 label.off{color:var(--mute);cursor:default}.excl31 input{width:16px!important;height:16px!important;min-height:0!important;flex:none;margin:2px 0 0!important;padding:0!important}.excl31 small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.excl31d{margin-top:8px}.excl31d summary{cursor:pointer}
-.alert.bad{background:var(--badbg);color:var(--bad)}.alert.ok{background:var(--okbg);color:var(--ok)}
-.obs{list-style:none;margin:0;padding:0}
-.obs li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;margin-bottom:8px;font-size:14px}
-.obs li.error{background:var(--badbg);color:var(--bad)}.obs li.aviso{background:var(--warnbg);color:var(--warn)}
-.obs li .btn{margin-left:auto;flex:none}
-.tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
-.tag.ok{background:var(--okbg);color:var(--ok)}.tag.aviso{background:var(--warnbg);color:var(--warn)}.tag.error{background:var(--badbg);color:var(--bad)}.tag.n{background:var(--soft);color:var(--ink2)}
-.vtag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:var(--soft);color:var(--ink2);white-space:nowrap}
-.vtag i{width:7px;height:7px;border-radius:50%;display:inline-block}
-.empty{max-width:640px;margin:60px auto;text-align:center}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.del{border:0;background:none;color:var(--bad);cursor:pointer;font-size:18px;min-width:34px;min-height:34px;border-radius:8px}.del:hover{background:var(--badbg)}
-.nav2{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
-.agres{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.agres span{background:#f1f5f9;border-radius:10px;padding:6px 10px;font-size:13px}.agobs li{align-items:flex-start}.agobs li>svg{flex:none;margin-top:3px}.agtx{flex:1;min-width:0}.agbt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.obs li .agbt .btn{margin-left:0}.agtodas{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 10px}
-.obsbox{border:1px solid #fde68a;background:#fffbeb;color:#78350f;border-radius:14px;padding:12px 16px;margin:0 0 14px;font-size:13.5px}.obsbox.err{border-color:#fecaca;background:var(--badbg);color:#7f1d1d}.obsbox ul{margin:6px 0 0;padding-left:0;list-style:none}.obsbox li{padding:4px 0;border-top:1px solid rgba(0,0,0,.06)}.obsbox li:first-child{border-top:0}.obsbox .lnk{font-size:13px;margin-left:4px}.obsn{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-right:4px;background:#fef3c7;color:#92400e}.obsn.e{background:#fff;color:#991b1b;border:1px solid #fecaca}
-.bloq{border:1px solid #fecaca;background:var(--badbg);color:var(--bad);border-radius:14px;padding:12px 16px;margin:8px 0 14px}.bloq ul{margin:6px 0 0;padding-left:20px}
-.bar{height:8px;background:var(--soft);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri);border-radius:999px}
-.figgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.figgal figure{margin:0;border:1px solid var(--line);border-radius:14px;padding:8px;background:#fff}.figgal img{width:100%;display:block;border-radius:8px}.figgal figcaption{font-size:12.5px;color:var(--mute);margin-top:6px;line-height:1.35}
-/* KPI cards */
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px;min-height:132px}
-.kpi .kt{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13.5px;font-weight:500}
-.kpi .ki{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
-.kpi .kv{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
-.kpi .kf{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:auto}
-.kpi .kd{font-size:12.5px;color:var(--mute)}
-.up{color:var(--ok);font-weight:600}.dn{color:var(--bad);font-weight:600}
-/* home */
-.hgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-.ptab td{padding:12px 10px}.ptab .nm{font-weight:600;color:var(--ink);text-decoration:none}.ptab .nm:hover{text-decoration:underline}
-.ptab .pp{display:flex;align-items:center;gap:8px;min-width:130px}.ptab .pp .bar{flex:1}
-.ptab .acts{display:flex;gap:6px;justify-content:flex-end}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12.5px}
-.cal .dw{color:var(--mute);font-weight:600;padding:4px 0}
-.cal button{border:0;background:none;border-radius:10px;min-height:34px;cursor:pointer;font-size:13px;color:var(--ink2);position:relative}
-.cal button:hover{background:var(--soft)}.cal button.o{color:#cbd5e1}.cal button.hoy{background:var(--pri);color:#fff;font-weight:700}
-.cal button.ev::after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}.cal button.hoy.ev::after{background:#7dd3fc}.cal button.vc::after{background:var(--bad)}
-.rem{list-style:none;margin:0;padding:0}.rem li{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
-.rem li:last-child{border-bottom:0}
-.rem li input{margin-top:2px;flex:none}.rem li div{flex:1}.rem li small{display:block;color:var(--mute)}
-.rem li.venc small b{color:var(--bad)}.rem li.hecho{opacity:.6}.rem li.hecho span{text-decoration:line-through}
-.remf{display:grid;gap:8px;margin-top:12px}.remf input,.remf select{border:1px solid #d9dde4;border-radius:10px;padding:8px 10px;width:100%}
-.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.legend{display:grid;gap:8px;font-size:13.5px}.legend div{display:flex;align-items:center;gap:8px}.legend i{width:10px;height:10px;border-radius:3px;flex:none}.legend b{margin-left:auto;font-variant-numeric:tabular-nums}
-.hbars{display:grid;gap:10px}.hbars div{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:13px}.hbars .bar{height:10px}
-.vias{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.cat31{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.cat31 section{border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px 14px;background:#fff}.cat31 section>b{display:block}.cat31 .st{font-size:12px}.chips31{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips31 button{border:1px solid #d6dae1;background:#f8fafc;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;color:#1f2937}.chips31 button:hover{border-color:#94a3b8}.chips31 button.on{background:#1e3a5f;border-color:#1e3a5f;color:#fff}
-.guia{margin:14px 0 0;padding:12px 16px}.guia summary{cursor:pointer}.gv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:10px}.gv .vh{display:flex;gap:8px;align-items:center}.gv .vh i{width:8px;height:8px;border-radius:50%;display:inline-block}.gv p{margin:4px 0 0}
-.via{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px}
-.via:hover{border-color:#cbd5e1;box-shadow:var(--sh)}.via .vh{display:flex;align-items:center;gap:8px;font-weight:700}.via .vh i{width:10px;height:10px;border-radius:50%}.via span{font-size:13px;color:var(--mute)}
-.via.on{border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
-/* project workspace */
-.phead{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
-.crumb{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}.crumb a{color:var(--mute);text-decoration:none}.crumb a:hover{color:var(--ink)}
-.phead h1{font-size:22px;font-weight:700;margin:4px 0 8px;max-width:820px}
-.hk{display:flex;gap:10px;flex-wrap:wrap}.hk>div{border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-width:150px;background:var(--soft2)}.hk span{display:block;font-size:12px;color:var(--mute)}.hk b{font-size:18px;font-variant-numeric:tabular-nums}
-.wk{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
-.chap{position:sticky;top:16px}
-.ringrow{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.chl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.chl a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;color:var(--ink2);text-decoration:none;font-size:13.5px;line-height:1.3;border:1px solid transparent}
-.chl a:hover{background:var(--soft)}.chl a.on{background:var(--soft);border-color:var(--line);color:var(--ink);font-weight:600}
-.chl a.lk{color:#94a3b8;cursor:not-allowed}
-.chl small{display:block;font-size:11.5px;color:var(--mute);font-weight:400}
-.sn{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink2);border:1.5px solid var(--line)}
-.sn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.sn.aviso{background:#fff;border-color:#f59e0b;color:var(--warn)}.sn.error{background:#fff}.sn.cur{background:var(--pri);border-color:var(--pri);color:#fff}
-.sn svg.i{width:14px;height:14px;stroke-width:2.6}
-.shd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:2px 0 14px}.shd .st{text-transform:uppercase;letter-spacing:.05em;font-weight:600}.shd h2{font-size:20px;font-weight:700}
-.kq{background:linear-gradient(180deg,#f0f9ff,#fff 140px);border-color:#bae6fd}
-.kqh{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}.kqh .ki{width:38px;height:38px;border-radius:12px;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
-.kqh h2{font-size:16.5px}.kq h3{font-size:14px;margin:16px 0 8px;color:var(--ink2)}
-.selrow{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px}
-.selrow b{display:block}.selrow span{font-size:12.5px;color:var(--mute)}
-details>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;padding:10px 12px;margin:0 -12px;border-radius:10px;transition:background .15s}details>summary::-webkit-details-marker{display:none}details>summary:hover{background:#f1f5f9}details>summary:focus-visible{outline:2px solid var(--pri);outline-offset:2px}details>summary::after{content:'';margin-left:auto;flex:none;width:28px;height:28px;border-radius:8px;background:#eef2ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234338ca' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .2s}details[open]>summary::after{transform:rotate(180deg)}@media (prefers-reduced-motion:reduce){details>summary::after{transition:none}}
-.tsec{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;background:#fff}.tsec summary{cursor:pointer}
-/* login */
-.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg)}
-.login .l1{background:radial-gradient(1200px 600px at 10% 0%,#1e293b,#0b1220);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;border-radius:0 28px 28px 0}
-.login .l1 h1{font-size:36px;line-height:1.12;margin:28px 0 14px;max-width:480px;letter-spacing:-.02em}.login .l1 p{color:#cbd5e1;max-width:480px}
-.login .l1 ul{padding-left:0;list-style:none;color:#e2e8f0;max-width:480px;display:grid;gap:10px}.login .l1 li{display:flex;gap:10px;align-items:flex-start}
-.login .l2{display:flex;align-items:center;justify-content:center;padding:40px}
-.login form{width:100%;max-width:420px;display:grid;gap:14px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--sh)}
-.login .acc{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft2)}
-.login .acc img{width:40px;height:40px;border-radius:50%}
-.logo{display:flex;align-items:center;gap:10px}.logo svg{flex:none}
-@media (max-width:1250px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:1100px){.hgrid,.wk,.charts{grid-template-columns:1fr}.chap{position:static}}
-.login .l1{background:radial-gradient(900px 500px at 15% 0%,#1e3a8a 0%,#0b1220 60%),#0b1220;position:relative;overflow:hidden}
-.login .l1 .hl{background:linear-gradient(90deg,#67e8f9,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
-.login .lgart{position:relative;height:300px;max-width:520px}
-.login .lgc{position:absolute;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.25);border-radius:16px;backdrop-filter:blur(6px);color:#e2e8f0;box-shadow:0 20px 40px rgba(0,0,0,.35)}
-.login .lgc.main{left:0;top:20px;width:340px;padding:16px}
-.login .lgh{display:flex;justify-content:space-between;align-items:center;font-size:12px}.login .lgh .pill{background:rgba(96,165,250,.2);color:#bfdbfe;padding:3px 10px;border-radius:999px}.login .lgh .ok{color:#86efac}
-.login .lgrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}.login .lgrow small{display:block;color:#94a3b8;font-size:11px}.login .lgrow b{font-size:17px}
-.login .lgchart{width:100%;height:60px}
-.login .lgtags{display:flex;gap:6px;flex-wrap:wrap}.login .lgtags span{font-size:11px;background:rgba(148,163,184,.15);padding:3px 8px;border-radius:8px}
-.login .lgc.kpi{right:0;top:0;padding:14px 18px;text-align:center;border-color:rgba(103,232,249,.5)}.login .lgc.kpi b{display:block;font-size:30px;color:#67e8f9}.login .lgc.kpi small{color:#cbd5e1;font-size:12px}
-.login .lgc.chk{right:10px;bottom:0;padding:12px 16px;display:grid;gap:6px;font-size:13px}
-.login .lgb{display:flex;align-items:center;gap:10px;font-size:20px}.login .lgb svg{width:30px;height:30px}
-.login form{border:0;box-shadow:none;background:transparent}
-.login .l2{background:#fff}
-@media (max-width:820px){.login .lgart{display:none}}
-.segc{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
-.segc button{border:0;background:transparent;padding:7px 12px;font:inherit;font-size:13px;color:var(--mut,#475569);cursor:pointer;min-height:36px;border-right:1px solid var(--line)}
-.segc button:last-child{border-right:0}.segc button:hover{background:var(--soft2,#f1f5f9)}
-.segc button.on.ok{background:#dcfce7;color:#166534;font-weight:600}.segc button.on.pend{background:#fef3c7;color:#92400e;font-weight:600}.segc button.on.na{background:#e2e8f0;color:#334155;font-weight:600}
-.segc button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
-.orqdet>summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft2,#f8fafc)}
-.orqdet>summary::-webkit-details-marker{display:none}.orqdet[open]>summary span:last-child{display:none}
-@media (max-width:820px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:16px}.login{grid-template-columns:1fr}.login .l1{padding:28px;border-radius:0}.kpis{grid-template-columns:1fr}.srch{min-width:0;flex:1}}
-@media (prefers-reduced-motion:no-preference){.navl,.btn,.oc,.via,.chl a,.bar i{transition:background .15s,border-color .15s,width .3s}}
-
-.orqest{border-radius:12px;padding:14px 16px;border:1px solid #e5e7eb;background:#f8fafc}
-.orqest.ok{background:#f0fdf4;border-color:#bbf7d0}
-.orqest.falta{background:#fffbeb;border-color:#fde68a}
-.orqest .ot{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;margin-bottom:2px}
-.orqest .faltas li{background:#fff}
-.agq{display:inline-block;font-size:11px;font-weight:600;color:#64748b;background:#f1f5f9;border-radius:6px;padding:1px 6px;margin-right:4px;vertical-align:1px}
-.orqest .faltas li b{color:#1f2937;font-weight:600}
-.mkform{background:#fff;border:1px solid #fde68a;border-radius:10px;padding:8px 12px}
-.mkrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #f1f5f9;font-size:13.5px}
-.mkrow:first-of-type{border-top:0}
-@media (max-width:720px){.mkrow{flex-direction:column;align-items:stretch}}
-</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("perfila.tema")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="theme.css?v=20261222n">
 </head>
 <body>
 <div class="shell" id="shell">
+ <header class="tbx">
+  <div class="tbx-l">
+   <button class="ib3 tbx-menu" type="button" data-sh="menu" aria-label="Abrir el menú"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+   <a class="tbx-logo" href="#inicio" title="Ir al inicio"><svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect class="lg0" width="34" height="34" rx="8"/><path class="lg1" d="M10 26V8h8a5 5 0 0 1 0 10h-8" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path class="lg2" d="M18 24.5l2.8 2.8 5.7-6.3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="bname">Perfila</b></a>
+   <div class="tbx-path" id="tb-path"></div>
+  </div>
+  <button class="tbx-cmd" type="button" data-sh="cmd" aria-label="Buscar capítulos, acciones y secciones (Ctrl+K)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar o ir a…</span><kbd id="tb-k">Ctrl K</kbd></button>
+  <div class="tbx-r">
+   <div class="utm" id="tb-utm" hidden></div>
+   <button class="ib3" type="button" id="tb-tema" data-sh="tema" aria-label="Cambiar tema"><svg class="i ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+   <button class="btn" type="button" id="tb-exp" hidden aria-label="Exportar DOCX"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Exportar DOCX</span></button>
+   <button class="ib3" type="button" id="tb-insp" data-sh="insp" hidden title="Mostrar u ocultar el panel de auditoría" aria-label="Mostrar u ocultar el panel de auditoría"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+  </div>
+ </header>
  <aside class="side" aria-label="Navegación">
-  <div class="brand logo"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#111827"/><path d="M10 26V8h8a5 5 0 0 1 0 10h-8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 24.5l2.8 2.8 5.7-6.3" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span id="bname">Perfila</span><small>Formulador de proyectos públicos</small></span></div>
-  <h3>Menú</h3>
-  <a class="navl" href="#inicio" id="nav-inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
-  <a class="navl" href="#catalogo" id="nav-cat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg>Catálogo de iniciativas</a>
-  <a class="navl" href="#admin" id="nav-adm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Panel de agentes</a>
-  <a class="navl" href="#perfil" id="nav-perfil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mi perfil</a>
-  <button class="btn newbtn" type="button" id="nuevo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva postulación</button>
-  <h3>Recientes</h3>
-  <div id="lista"></div>
-  <a class="navl" href="#inicio" id="vertodas" style="font-size:13.5px">Ver todas</a>
-  <div style="margin-top:auto"></div>
+  <div class="side-in">
+   <nav class="menu" aria-label="Menú">
+    <h3>Menú</h3>
+    <a class="navl" href="#inicio" id="nav-inicio" title="Inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+    <a class="navl" href="#catalogo" id="nav-cat" title="Catálogo de iniciativas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg><span>Catálogo de iniciativas</span></a>
+    <a class="navl" href="#admin" id="nav-adm" title="Panel de agentes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Panel de agentes</span></a>
+    <a class="navl" href="#perfil" id="nav-perfil" title="Mi perfil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Mi perfil</span></a>
+    <button class="btn newbtn" type="button" id="nuevo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva postulación</button>
+   </nav>
+   <div class="recientes"><h3>Recientes</h3><div id="lista"></div><a class="navl" href="#inicio" id="vertodas"><span>Ver todas</span></a></div>
+   <nav class="caps" id="caps" aria-label="Capítulos del estudio"></nav>
+  </div>
+  <div class="capsf" id="capsf" role="status"></div>
   <div class="me" id="me"></div>
-  <div class="st" id="almac" style="padding:6px 10px"></div>
+  <div class="st" id="almac"></div>
  </aside>
  <main id="main" tabindex="-1"></main>
+ <aside class="insp" aria-label="Copilot Audit y Preflight">
+  <div class="insp-h"><div id="insp-t"></div><button class="ib3" type="button" data-sh="insp" aria-label="Ocultar el panel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+  <div class="insp-b" id="insp-b"></div>
+  <div class="insp-f" id="insp-f"></div>
+ </aside>
+ <button class="velo" type="button" data-sh="velo" aria-label="Cerrar el panel"></button>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261222m"></script>
+<script src="perfila-runtime.js?v=20261222n"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261222m"></script>
-<script src="docx.js?v=20261222m"></script>
-<script src="fund.js?v=20261222m"></script>
-<script src="salud.js?v=20261222m"></script>
-<script src="aps.js?v=20261222m"></script>
-<script src="limpieza.js?v=20261222m"></script>
-<script src="gen.js?v=20261222m"></script>
-<script src="prof.js?v=20261222m"></script>
-<script src="gen2.js?v=20261222m"></script>
-<script src="planillas.js?v=20261222m"></script>
-<script src="informe.js?v=20261222m"></script>
-<script src="ppto.js?v=20261222m"></script>
-<script type="module">import * as C from "../core/calc_engine.js?v=20261222m";window.PerfilaCore=C;</script>
-<script type="module">import * as T from "../core/textos.js?v=20261222m";window.PerfilaTxt=T;</script>
-<script type="module">import * as PR from "../core/prompts_campos.js?v=20261222m";window.PerfilaPrompts=PR;</script>
-<script type="module">import * as E from "../core/elegibilidad.js?v=20261222m";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
-<script src="gen3.js?v=20261222m"></script>
-<script src="s31.js?v=20261222m"></script>
-<script src="appgen.js?v=20261222m"></script>
-<script src="appflow.js?v=20261222m"></script>
-<script src="prc.js?v=20261222m"></script>
-<script src="territorio.js?v=20261222m"></script>
-<script src="agentes.js?v=20261222m"></script>
-<script src="figs.js?v=20261222m"></script>
+<script src="perfila-auth.js?v=20261222n"></script>
+<script src="docx.js?v=20261222n"></script>
+<script src="fund.js?v=20261222n"></script>
+<script src="salud.js?v=20261222n"></script>
+<script src="aps.js?v=20261222n"></script>
+<script src="limpieza.js?v=20261222n"></script>
+<script src="gen.js?v=20261222n"></script>
+<script src="prof.js?v=20261222n"></script>
+<script src="gen2.js?v=20261222n"></script>
+<script src="planillas.js?v=20261222n"></script>
+<script src="informe.js?v=20261222n"></script>
+<script src="ppto.js?v=20261222n"></script>
+<script type="module">import * as C from "../core/calc_engine.js?v=20261222n";window.PerfilaCore=C;</script>
+<script type="module">import * as T from "../core/textos.js?v=20261222n";window.PerfilaTxt=T;</script>
+<script type="module">import * as PR from "../core/prompts_campos.js?v=20261222n";window.PerfilaPrompts=PR;</script>
+<script type="module">import * as E from "../core/elegibilidad.js?v=20261222n";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
+<script src="gen3.js?v=20261222n"></script>
+<script src="s31.js?v=20261222n"></script>
+<script src="appgen.js?v=20261222n"></script>
+<script src="appflow.js?v=20261222n"></script>
+<script src="prc.js?v=20261222n"></script>
+<script src="territorio.js?v=20261222n"></script>
+<script src="agentes.js?v=20261222n"></script>
+<script src="figs.js?v=20261222n"></script>
+<script src="shell.js?v=20261222n"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -279,7 +91,7 @@ function reformat(el){if(el.dataset.plain)return;const v=el.value;if(/,\d*$/.tes
 let DB=null,UID=null,DL=null,SAMPLE=null;
 let projs={};      // id -> P
 let cur=null, tab=0, saveT=null, saving=Promise.resolve();
-const LOGO_SVG='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#0369a1"/><path d="M10 26V8h8a5 5 0 0 1 0 10h-8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 24.5l2.8 2.8 5.7-6.3" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LOGO_SVG='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect class="lg0" width="34" height="34" rx="8"/><path class="lg1" d="M10 26V8h8a5 5 0 0 1 0 10h-8" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path class="lg2" d="M18 24.5l2.8 2.8 5.7-6.3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LS='formuladorSNI.mvp.v1',LSP='formuladorSNI.perfil.v1',SS='formuladorSNI.sesion';
 let PERFIL=null,ME=null,USER=null,renombrando=null,borrando=null,filtro='';
 const CDATA={"cols":["comuna","region","cut","poblacion","pob65","pob0_14","viviendas","viv_ocupadas","viv_hacinadas","viv_con_indice","pob_rural","hogares","pobreza_pct","pobreza_personas"],"regiones":{"Tarapacá":369806,"Antofagasta":635416,"Atacama":299180,"Coquimbo":832864,"Valparaíso":1896053,"Libertador General Bernardo O'Higgins":987228,"Maule":1123008,"Biobío":1613059,"La Araucanía":1010423,"Los Lagos":890284,"Aysén del General Carlos Ibáñez del Campo":100745,"Magallanes y de la Antártica Chilena":166537,"Metropolitana de Santiago":7400741,"Los Ríos":398230,"Arica y Parinacota":244569,"Ñuble":512289},"datos":[["Algarrobo","Valparaíso",5602,16076,4012,2416,21335,7044,243,6305,4940,6448,6.1,981],["Alhué","Metropolitana de Santiago",13502,7768,1011,1611,3318,2787,199,2702,3654,2777,9.6,746],["Alto Biobío","Biobío",8314,6016,551,1422,2776,2084,246,2001,6016,2030,22.1,1330],["Alto Hospicio","Tarapacá",1107,142086,7706,36164,46807,43731,5314,40504,2748,42399,15.3,21739],["Alto del Carmen","Atacama",3302,4788,0,4788,3164,1943,83,1885,4788,1922,15.1,723],["Ancud","Los Lagos",10202,40949,6644,6704,19900,16905,527,15566,12934,15726,5.5,2252],["Andacollo","Coquimbo",4103,11566,1953,2103,5129,4308,153,3999,1937,4067,10.5,1214],["Angol","La Araucanía",9201,53022,8223,9807,22141,20462,910,18948,4457,19276,9.0,4772],["Antofagasta","Antofagasta",2101,401096,39059,75810,140680,131910,8545,126847,2938,135023,7.2,28879],["Antuco","Biobío",8302,4373,0,4373,2672,1735,71,1700,2262,1723,14.5,634],["Antártica","Magallanes y de la Antártica Chilena",12202,60,0,60,4,0,0,0,60,4,null,null],["Arauco","Biobío",8202,37163,5341,6837,15190,13191,643,12982,9912,13212,9.2,3419],["Arica","Arica y Parinacota",15101,241653,30636,47551,86173,77918,5878,74704,21561,80658,9.1,21990],["Aysén","Aysén del General Carlos Ibáñez del Campo",11201,23170,2746,4459,11105,9827,403,8993,3406,9126,5.3,1228],["Buin","Metropolitana de Santiago",13402,116969,12127,24919,42526,39777,2003,36667,13375,37708,4.4,5147],["Bulnes","Ñuble",16102,23863,4113,4139,10531,8953,415,8668,9599,8775,12.7,3031],["Cabildo","Valparaíso",5402,20015,3200,3629,7339,6733,318,6618,8289,6779,8.9,1781],["Cabo de Hornos","Magallanes y de la Antártica Chilena",12201,1750,0,1750,780,619,37,611,137,622,1.2,21],["Cabrero","Biobío",8303,31256,4626,5527,13272,11408,508,11261,9604,11393,10.4,3251],["Calama","Antofagasta",2201,166334,15044,34790,61290,55553,4894,52525,4642,56541,8.1,13473],["Calbuco","Los Lagos",10102,36474,5400,6428,15942,13814,689,13345,19911,13417,8.5,3100],["Caldera","Atacama",3102,18805,2708,3620,18161,7358,322,6774,1919,6984,4.1,771],["Calera","Valparaíso",5502,50631,8126,9069,19744,18472,860,17023,2416,17536,7.1,3595],["Calera de Tango","Metropolitana de Santiago",13403,25491,3435,4593,8406,8140,447,7682,15205,7859,3.5,892],["Calle Larga","Valparaíso",5302,16597,2195,3392,6204,5839,294,5633,4398,5769,7.0,1162],["Camarones","Arica y Parinacota",15102,861,0,861,1035,433,37,427,861,437,12.6,108],["Camiña","Tarapacá",1402,1335,0,1335,1178,482,80,479,1335,489,24.0,320],["Canela","Coquimbo",4202,9639,2259,1455,5779,4173,141,3748,7674,3779,16.3,1571],["Carahue","La Araucanía",9102,24957,4451,4573,11658,9473,473,9030,12546,9095,17.9,4467],["Cartagena","Valparaíso",5603,24599,5058,4318,18256,9629,591,9013,2211,9318,7.4,1820],["Casablanca","Valparaíso",5102,29876,4412,5399,14008,11097,498,10393,11083,10603,8.2,2450],["Castro","Los Lagos",10201,46997,5897,8213,21265,19106,797,17727,13964,18004,3.2,1504],["Catemu","Valparaíso",5702,13760,2292,2445,5608,5061,256,4860,5646,4928,12.0,1651],["Cauquenes","Maule",7201,42798,8009,7540,20267,17070,875,16029,9394,16229,11.6,4965],["Cañete","Biobío",8203,34640,5174,6801,14535,12560,602,12428,17450,12568,13.3,4607],["Cerrillos","Metropolitana de Santiago",13102,85041,11059,15862,31728,29576,1945,27144,0,28279,5.2,4422],["Cerro Navia","Metropolitana de Santiago",13103,127250,18733,22366,40235,39520,3853,38509,0,42018,6.0,7635],["Chaitén","Los Lagos",10401,4025,0,4025,2562,1804,55,1664,2284,1681,9.0,362],["Chanco","Maule",7202,9446,1747,1569,4442,3490,191,3433,5553,3486,14.3,1351],["Chañaral","Atacama",3201,12345,1844,2506,7261,4863,231,4299,1919,4415,11.5,1420],["Chiguayante","Biobío",8103,85822,13167,14251,30674,29522,1070,28846,41,29395,5.7,4892],["Chile Chico","Aysén del General Carlos Ibáñez del Campo",11401,4905,0,4905,3108,2364,79,2097,1823,2114,6.2,304],["Chillán","Ñuble",16101,190382,28816,33121,81247,71676,2818,68619,21064,70266,10.5,19990],["Chillán Viejo","Ñuble",16103,32688,4135,6012,13043,12090,536,11521,5553,11764,8.5,2778],["Chimbarongo","Libertador General Bernardo O'Higgins",6303,37258,5671,6597,14250,13374,749,13000,12810,13280,8.5,3167],["Cholchol","La Araucanía",9121,13167,2049,2683,5272,4670,321,4519,9258,4553,19.7,2594],["Chonchi","Los Lagos",10203,16078,2178,2720,8288,6676,303,6307,10557,6357,9.3,1495],["Chépica","Libertador General Bernardo O'Higgins",6302,15668,2896,2565,5963,5468,293,5393,6763,5533,8.9,1394],["Cisnes","Aysén del General Carlos Ibáñez del Campo",11202,5137,0,5137,3437,2534,95,2169,1444,2183,5.0,257],["Cobquecura","Ñuble",16202,5495,0,5495,3898,2339,88,2276,3788,2312,19.1,1050],["Cochamó","Los Lagos",10103,4199,0,4199,3063,1908,53,1881,4199,1891,10.8,453],["Cochrane","Aysén del General Carlos Ibáñez del Campo",11301,3458,0,3458,2126,1521,81,1449,755,1469,6.3,218],["Codegua","Libertador General Bernardo O'Higgins",6102,13955,2014,2515,5182,4773,225,4571,6312,4660,5.5,768],["Coelemu","Ñuble",16203,15895,2956,2697,7089,5904,291,5555,5031,5642,13.0,2066],["Coihueco","Ñuble",16302,29766,4233,5492,12134,10793,515,10349,20665,10473,13.5,4018],["Coinco","Libertador General Bernardo O'Higgins",6103,7916,1447,1333,3386,2914,152,2755,4586,2796,9.8,776],["Colbún","Maule",7402,22637,3770,4149,10583,8720,473,8137,13428,8224,11.8,2671],["Colchane","Tarapacá",1403,790,0,790,2218,263,56,241,790,353,22.3,176],["Colina","Metropolitana de Santiago",13301,173293,13246,41206,54882,52278,3192,49940,28418,51045,5.1,8838],["Collipulli","La Araucanía",9202,24303,3739,4566,10504,9388,436,8652,6295,8814,13.1,3184],["Coltauco","Libertador General Bernardo O'Higgins",6104,21373,3446,3867,8586,7672,419,7406,9949,7553,10.0,2137],["Combarbalá","Coquimbo",4302,12954,2918,1967,7650,5608,211,5201,7450,5256,11.0,1425],["Concepción","Biobío",8101,230375,34073,31862,101617,90583,3172,87961,5435,92197,5.4,12440],["Conchalí","Metropolitana de Santiago",13104,121587,19248,20108,38978,37714,3212,36968,0,40890,6.1,7417],["Concón","Valparaíso",5103,48294,7370,7853,26984,19272,606,17880,4536,18259,2.7,1304],["Constitución","Maule",7102,47004,6583,8982,23445,18392,862,17373,8982,17599,10.8,5076],["Contulmo","Biobío",8204,5905,0,5905,2992,2312,83,2271,3540,2290,12.3,726],["Copiapó","Atacama",3101,168831,18681,33541,64740,57572,3222,54963,6437,57356,7.2,12156],["Coquimbo","Coquimbo",4102,263719,34450,50870,113426,90484,4245,87429,18600,90296,7.1,18724],["Coronel","Biobío",8102,123648,15688,24741,45781,42054,2249,41295,3992,41939,6.3,7790],["Corral","Los Ríos",14102,5501,0,5501,3360,2343,119,2112,2696,2133,7.6,418],["Coyhaique","Aysén del General Carlos Ibáñez del Campo",11101,57823,7192,11220,28073,23506,1212,22196,10969,22543,2.9,1677],["Cunco","La Araucanía",9103,19177,3850,3260,10541,7929,362,7279,9872,7332,14.8,2838],["Curacautín","La Araucanía",9203,18536,3516,3185,9923,7527,371,7073,5615,7109,10.9,2020],["Curacaví","Metropolitana de Santiago",13503,35165,5310,6456,14237,12692,629,11751,14873,12020,6.0,2110],["Curaco de Vélez","Los Lagos",10204,3662,0,3662,1915,1498,58,1418,3662,1423,9.5,348],["Curanilahue","Biobío",8205,31119,4688,5865,13235,11353,524,10989,2489,11133,8.5,2645],["Curarrehue","La Araucanía",9104,7733,1126,1543,4432,3313,205,2888,5820,2907,15.2,1175],["Curepto","Maule",7103,9519,2281,1240,5199,3812,169,3749,6366,3791,14.1,1342],["Curicó","Maule",7301,159968,21895,29580,62496,57375,2888,55893,19709,57624,7.3,11678],["Dalcahue","Los Lagos",10205,14894,1936,2678,7227,5868,265,5590,9013,5615,9.3,1385],["Diego de Almagro","Atacama",3202,11397,1172,2412,6809,4345,208,4088,591,4168,5.7,650],["Doñihue","Libertador General Bernardo O'Higgins",6105,21925,3321,4064,8384,7838,420,7600,5105,7708,9.1,1995],["El Bosque","Metropolitana de Santiago",13105,155257,24036,27509,50573,49136,3772,47413,0,50477,6.2,9626],["El Carmen","Ñuble",16104,13186,2293,2195,6212,5095,163,4966,7577,5014,14.9,1965],["El Monte","Metropolitana de Santiago",13602,37497,5011,7528,13390,12628,801,11910,6627,12174,7.1,2662],["El Quisco","Valparaíso",5604,18971,4765,2925,18725,8453,344,7488,1752,7727,9.0,1707],["El Tabo","Valparaíso",5605,16260,4283,2406,25148,7580,307,6621,732,6787,3.3,537],["Empedrado","Maule",7104,3990,0,3990,1892,1484,72,1458,1300,1464,12.6,503],["Ercilla","La Araucanía",9204,7730,1225,1571,3784,3183,239,2764,3943,2789,17.8,1376],["Estación Central","Metropolitana de Santiago",13106,181049,19291,31175,76453,68989,10009,64990,0,68183,5.0,9052],["Florida","Biobío",8104,12958,2493,2052,6748,4952,254,4920,8737,4956,10.8,1399],["Freire","La Araucanía",9105,26164,4580,4377,12597,10379,507,9636,20197,9724,14.4,3768],["Freirina","Atacama",3303,7577,1183,1489,4398,2898,151,2679,2979,2736,13.4,1015],["Fresia","Los Lagos",10104,12320,2199,2035,6288,5250,217,4836,4781,4856,11.2,1380],["Frutillar","Los Lagos",10105,22554,3114,4344,10304,8724,432,8081,7301,8164,5.8,1308],["Futaleufú","Los Lagos",10402,3062,0,3062,1794,1338,56,1325,1066,1337,5.6,171],["Futrono","Los Ríos",14202,15635,2277,3136,7932,5876,325,5728,7688,5763,9.3,1454],["Galvarino","La Araucanía",9106,12710,2054,2452,5476,4773,317,4478,8486,4516,16.8,2135],["General Lagos","Arica y Parinacota",15202,508,0,508,624,224,58,217,508,227,21.2,108],["Gorbea","La Araucanía",9107,14148,2911,2276,6702,5784,226,5528,4839,5587,12.8,1811],["Graneros","Libertador General Bernardo O'Higgins",6106,35938,4376,7131,13041,12273,693,11700,4180,12187,5.3,1905],["Guaitecas","Aysén del General Carlos Ibáñez del Campo",11203,1598,0,1598,816,605,28,603,129,609,6.1,97],["Hijuelas","Valparaíso",5503,19286,2750,3588,7376,6782,412,6532,5566,6682,9.1,1755],["Hualaihué","Los Lagos",10403,9480,1299,1698,5218,4101,163,3692,5701,3713,10.4,986],["Hualañé","Maule",7302,10775,2157,1703,5199,4246,190,4001,5911,4069,9.2,991],["Hualpén","Biobío",8112,87731,13983,13910,32364,31003,1369,29760,779,30684,3.2,2807],["Hualqui","Biobío",8105,25795,3630,4889,10881,9167,486,8712,4631,8824,10.3,2657],["Huara","Tarapacá",1404,2858,0,2858,3215,1118,143,1009,1586,1039,18.1,517],["Huasco","Atacama",3304,9369,1632,1750,7377,4272,182,3397,1522,3491,11.4,1068],["Huechuraba","Metropolitana de Santiago",13107,101808,11458,19459,31189,30315,1859,29709,93,32057,4.3,4378],["Illapel","Coquimbo",4201,32009,5457,5788,14216,12109,516,11335,11557,11593,8.1,2593],["Independencia","Metropolitana de Santiago",13108,116943,12839,20475,50466,45882,6088,43804,0,45569,5.8,6783],["Iquique","Tarapacá",1101,199587,24228,37595,76870,68763,5611,66439,3579,71344,7.9,15767],["Isla de Maipo","Metropolitana de Santiago",13603,39274,5152,7507,14572,13424,767,12664,9775,13043,6.4,2514],["Isla de Pascua","Valparaíso",5201,4800,0,4800,3115,2360,130,2067,319,2077,5.4,259],["Juan Fernández","Valparaíso",5104,904,0,904,472,396,31,371,904,376,2.5,23],["La Cisterna","Metropolitana de Santiago",13109,103157,14776,17137,41697,38442,2363,36795,0,38159,4.1,4229],["La Cruz","Valparaíso",5504,24939,3056,5036,9860,8931,329,8442,3375,8582,3.2,798],["La Estrella","Libertador General Bernardo O'Higgins",6202,4609,0,4609,3678,1815,92,1784,3314,1814,9.7,447],["La Florida","Metropolitana de Santiago",13110,374836,60747,58762,143924,134657,6124,128533,123,133971,3.5,13119],["La Granja","Metropolitana de Santiago",13111,112022,18281,18992,36842,36079,2885,35427,0,37274,6.0,6721],["La Higuera","Coquimbo",4104,4335,0,4335,3214,1830,92,1604,3239,1626,10.7,464],["La Ligua","Valparaíso",5401,39270,6566,6808,24098,14683,657,13983,13845,14322,8.2,3220],["La Pintana","Metropolitana de Santiago",13112,175421,22301,35740,53379,52089,4810,50727,0,54319,9.3,16314],["La Reina","Metropolitana de Santiago",13113,89870,16096,14657,31667,30552,732,29711,0,30645,1.6,1438],["La Serena","Coquimbo",4101,250141,33067,45405,109766,87698,3285,84107,29954,86795,5.9,14758],["La Unión","Los Ríos",14201,38907,6501,6718,17181,15358,719,14458,13148,14616,8.7,3385],["Lago Ranco","Los Ríos",14203,10527,1825,1902,6248,4533,242,4065,8543,4090,12.4,1305],["Lago Verde","Aysén del General Carlos Ibáñez del Campo",11102,779,0,779,724,411,12,370,779,376,0.9,7],["Laguna Blanca","Magallanes y de la Antártica Chilena",12102,269,0,269,290,102,4,95,269,101,2.3,6],["Laja","Biobío",8304,23706,3946,4240,10091,8569,412,8459,8323,8565,11.3,2679],["Lampa","Metropolitana de Santiago",13302,145160,9741,35062,50344,47152,3298,44624,27246,45519,4.9,7113],["Lanco","Los Ríos",14103,16876,2723,3060,7784,7044,265,6364,5964,6435,3.9,658],["Las Cabras","Libertador General Bernardo O'Higgins",6107,27554,4467,4932,14775,10050,603,9625,17752,9846,7.6,2094],["Las Condes","Metropolitana de Santiago",13114,296134,53683,41831,129083,121263,1829,113902,0,116322,0.9,2665],["Lautaro","La Araucanía",9108,41936,5749,8231,18221,16168,837,14704,13011,14825,8.8,3690],["Lebu","Biobío",8201,25246,3615,4739,10277,8802,431,8678,2490,8825,10.5,2651],["Licantén","Maule",7303,6892,1290,1095,4500,2670,138,2615,2480,2668,7.4,510],["Limache","Valparaíso",5802,56145,8845,10301,24799,20809,920,19401,11341,19916,6.9,3874],["Linares","Maule",7401,96744,15202,17721,41546,36485,1757,34632,20500,35302,8.9,8610],["Litueche","Libertador General Bernardo O'Higgins",6203,8852,1677,1543,5461,3596,187,3349,5492,3410,9.4,832],["Llaillay","Valparaíso",5703,25484,3872,4982,10458,9344,494,8721,7857,8937,9.2,2345],["Llanquihue","Los Lagos",10107,18088,2693,3154,6960,6405,353,6091,3669,6209,5.9,1067],["Lo Barnechea","Metropolitana de Santiago",13115,112620,12825,22642,36425,33535,957,31668,769,32513,0.9,1014],["Lo Espejo","Metropolitana de Santiago",13116,87295,13601,15405,27488,26649,2374,25012,0,27529,6.8,5936],["Lo Prado","Metropolitana de Santiago",13117,91290,15094,14324,31111,30214,2625,29835,0,31971,5.3,4838],["Lolol","Libertador General Bernardo O'Higgins",6304,7791,1502,1243,3719,2896,168,2838,5371,2898,11.5,896],["Loncoche","La Araucanía",9109,25158,4551,4416,12378,10293,483,9510,9174,9576,12.3,3094],["Longaví","Maule",7403,33299,5481,5836,14137,12270,795,11818,24055,12001,11.6,3863],["Lonquimay","La Araucanía",9205,10247,1587,2074,5662,3991,331,3737,6570,3774,18.4,1885],["Los Alamos","Biobío",8206,21950,2941,4422,9317,8177,376,7925,3754,7997,11.1,2436],["Los Andes","Valparaíso",5301,63440,9761,11610,26142,24247,956,22682,4231,23192,8.1,5139],["Los Angeles","Biobío",8301,219441,29466,41913,93310,80465,3706,77460,63239,78739,8.5,18652],["Los Lagos","Los Ríos",14104,21431,3368,3900,9574,8120,373,7838,11145,7910,6.7,1436],["Los Muermos","Los Lagos",10106,17162,3087,2887,8705,7125,300,6627,9278,6666,11.6,1991],["Los Sauces","La Araucanía",9206,7348,1314,1314,3373,2788,146,2690,2996,2720,17.4,1279],["Los Vilos","Coquimbo",4203,22879,3684,4400,14236,9146,461,8296,4888,8543,8.5,1945],["Lota","Biobío",8106,39980,6893,6612,15994,13844,879,13578,172,13835,8.4,3358],["Lumaco","La Araucanía",9207,9253,1583,1670,4217,3565,245,3387,5566,3404,21.5,1989],["Machalí","Libertador General Bernardo O'Higgins",6108,60875,6715,12811,22688,20993,670,20192,1368,20491,3.0,1826],["Macul","Metropolitana de Santiago",13118,123800,19926,17981,50777,48631,2213,45697,0,47638,3.5,4333],["Maipú","Metropolitana de Santiago",13119,503635,71127,80972,169599,165847,6642,162216,2612,167650,3.3,16620],["Malloa","Libertador General Bernardo O'Higgins",6109,13882,2428,2348,5741,4975,267,4824,8304,4937,9.8,1360],["Marchihue","Libertador General Bernardo O'Higgins",6204,8715,1664,1387,5071,3377,174,3249,6444,3307,9.2,802],["Mariquina","Los Ríos",14106,22973,3286,4578,10274,8757,465,8130,12974,8230,7.9,1815],["María Elena","Antofagasta",2302,4834,0,4834,1939,1677,258,1584,288,1649,5.6,271],["María Pinto","Metropolitana de Santiago",13504,15352,2366,2900,5881,5311,262,5167,8737,5248,7.3,1121],["Maule","Maule",7105,61081,5112,13674,23298,21218,1338,20158,13284,20409,9.1,5558],["Maullín","Los Lagos",10108,15063,2829,2392,7559,6206,193,5940,8165,5965,12.7,1913],["Mejillones","Antofagasta",2102,14084,1113,3346,5823,5130,373,4358,455,4774,7.1,1000],["Melipeuco","La Araucanía",9110,6796,1274,1208,3614,2786,149,2609,4063,2632,15.7,1067],["Melipilla","Metropolitana de Santiago",13501,136325,19311,26419,52376,47598,2646,45243,42758,46619,7.6,10361],["Molina","Maule",7304,48949,7587,8813,19017,17539,1123,16943,10882,17351,7.9,3867],["Monte Patria","Coquimbo",4303,29997,5041,5450,14475,11426,663,10812,15948,11220,12.8,3840],["Mostazal","Libertador General Bernardo O'Higgins",6110,27394,3960,5128,10162,9297,597,8756,6082,9140,7.3,2000],["Mulchén","Biobío",8305,29036,4727,5251,11593,10087,582,9967,6438,10169,12.2,3542],["Máfil","Los Ríos",14105,8074,1319,1441,3441,2994,114,2925,3539,2954,7.2,581],["Nacimiento","Biobío",8306,26140,4009,4867,11089,9334,456,9106,3546,9234,11.0,2875],["Nancagua","Libertador General Bernardo O'Higgins",6305,18723,2855,3295,7112,6511,393,6274,6705,6523,8.9,1666],["Natales","Magallanes y de la Antártica Chilena",12401,24152,3467,4124,11251,10073,445,9349,2685,9536,3.1,749],["Navidad","Libertador General Bernardo O'Higgins",6205,8885,1962,1467,6601,3675,171,3628,7776,3678,12.3,1093],["Negrete","Biobío",8307,10723,1648,1969,4421,3807,183,3721,5026,3762,9.9,1062],["Ninhue","Ñuble",16204,5763,0,5763,2908,2313,67,2296,4154,2309,16.1,928],["Nogales","Valparaíso",5506,22136,3741,3843,8403,7878,413,7343,4074,7534,5.6,1240],["Nueva Imperial","La Araucanía",9111,33988,5787,6232,14842,12741,748,12012,16775,12117,12.8,4350],["O'Higgins","Aysén del General Carlos Ibáñez del Campo",11302,647,0,647,403,296,15,291,647,292,9.2,60],["Olivar","Libertador General Bernardo O'Higgins",6111,13901,2081,2478,5250,4874,240,4633,4628,4713,8.0,1112],["Ollagüe","Antofagasta",2202,256,0,256,438,92,8,89,256,102,8.7,22],["Olmué","Valparaíso",5803,19778,3838,3338,10530,7884,386,7349,5919,7450,7.5,1483],["Osorno","Los Lagos",10301,166455,24124,28432,68924,64827,3038,61733,16697,62744,6.2,10320],["Ovalle","Coquimbo",4301,118696,17357,22295,49869,42927,1904,41148,24319,42363,9.5,11276],["Padre Hurtado","Metropolitana de Santiago",13604,81243,7779,17481,28814,27455,1461,25312,5623,26172,3.7,3006],["Padre Las Casas","La Araucanía",9112,80656,10001,15982,32157,28908,1841,27467,35927,27719,12.7,10243],["Paiguano","Coquimbo",4105,4649,0,4649,2896,2076,90,1827,4649,1870,8.3,386],["Paillaco","Los Ríos",14107,19802,3450,3481,8447,7573,377,7225,8775,7304,6.4,1267],["Paine","Metropolitana de Santiago",13404,78828,10078,15339,30877,27634,1674,25047,26907,25952,5.9,4651],["Palena","Los Lagos",10404,1903,0,1903,1309,887,27,862,801,869,9.1,173],["Palmilla","Libertador General Bernardo O'Higgins",6306,13060,2231,2159,5132,4547,251,4341,9779,4455,8.1,1058],["Panguipulli","Los Ríos",14108,35098,5477,6532,20024,14651,791,13181,21342,13326,10.2,3580],["Panquehue","Valparaíso",5704,7269,1101,1313,2863,2536,120,2401,4705,2442,9.5,691],["Papudo","Valparaíso",5403,7561,1324,1334,8022,2757,155,2652,1558,2715,7.3,552],["Paredones","Libertador General Bernardo O'Higgins",6206,7228,1584,1081,5686,2968,118,2828,5390,2857,14.9,1077],["Parral","Maule",7404,45323,7748,8250,20794,17579,912,16856,13005,17047,9.3,4215],["Pedro Aguirre Cerda","Metropolitana de Santiago",13121,96062,17556,15423,31255,30353,2421,29705,0,32556,5.5,5283],["Pelarco","Maule",7106,9229,1604,1649,4073,3402,184,3191,6807,3247,11.8,1089],["Pelluhue","Maule",7203,8578,1717,1497,7743,3900,142,3447,4518,3488,12.8,1098],["Pemuco","Ñuble",16105,8930,1503,1517,4204,3326,165,3206,4651,3245,19.0,1697],["Pencahue","Maule",7107,9181,1609,1446,4682,3549,154,3387,6280,3423,11.7,1074],["Penco","Biobío",8107,48971,7556,8525,17587,16920,857,16513,755,16858,6.1,2987],["Peralillo","Libertador General Bernardo O'Higgins",6307,12493,2153,2048,5159,4481,227,4408,6103,4486,7.2,899],["Perquenco","La Araucanía",9113,7438,1191,1383,3345,2853,155,2733,3784,2742,14.1,1049],["Petorca","Valparaíso",5404,10206,1846,1656,5037,4018,137,3782,6463,3820,4.5,459],["Peumo","Libertador General Bernardo O'Higgins",6112,14243,2360,2433,5305,4932,285,4767,2156,4867,7.7,1097],["Peñaflor","Metropolitana de Santiago",13605,94402,12048,17745,33115,31372,1801,29790,7365,30805,7.3,6891],["Peñalolén","Metropolitana de Santiago",13122,236478,31555,40122,75730,74090,4497,72627,0,76321,3.2,7567],["Pica","Tarapacá",1405,6272,875,1493,3200,2209,226,2025,1821,2184,10.7,671],["Pichidegua","Libertador General Bernardo O'Higgins",6113,20363,3714,3458,7994,7301,431,7063,12996,7253,10.9,2220],["Pichilemu","Libertador General Bernardo O'Higgins",6201,19847,3264,3565,15015,8228,332,7640,4541,7752,6.9,1369],["Pinto","Ñuble",16106,12502,2237,2006,7664,4789,240,4714,6742,4783,10.3,1288],["Pirque","Metropolitana de Santiago",13202,29060,3994,5449,10193,9677,461,8918,16652,9195,2.7,785],["Pitrufquén","La Araucanía",9114,27041,4569,4797,13114,11130,516,10138,9857,10272,10.7,2893],["Placilla","Libertador General Bernardo O'Higgins",6308,9438,1553,1639,3759,3424,178,3231,7187,3288,9.6,906],["Portezuelo","Ñuble",16205,5203,0,5203,2700,2057,73,2019,3220,2047,15.1,786],["Porvenir","Magallanes y de la Antártica Chilena",12301,6809,789,1301,3551,2823,135,2729,618,2781,3.6,245],["Pozo Almonte","Tarapacá",1401,16878,1709,4053,11659,5506,672,5398,3700,5675,15.3,2582],["Primavera","Magallanes y de la Antártica Chilena",12302,431,0,431,414,179,3,177,431,181,1.3,6],["Providencia","Metropolitana de Santiago",13123,143974,23105,17123,76650,70107,1099,67234,0,69431,1.3,1872],["Puchuncaví","Valparaíso",5105,22539,4078,3943,21161,9049,372,8346,3561,8504,3.3,744],["Pucón","La Araucanía",9115,32321,4354,6183,28773,13477,661,12372,14654,12565,8.2,2650],["Pudahuel","Metropolitana de Santiago",13124,227820,27813,40541,73844,72268,4463,70261,6668,74288,4.4,10024],["Puente Alto","Metropolitana de Santiago",13201,568086,66606,104301,191064,185864,9277,177921,18,183615,5.0,28404],["Puerto Montt","Los Lagos",10101,277040,28551,51260,116425,103572,4890,98788,39142,100585,6.5,18008],["Puerto Octay","Los Lagos",10302,8865,1481,1480,5294,3538,190,3310,7092,3354,7.5,665],["Puerto Varas","Los Lagos",10109,52942,6313,10650,25219,21262,791,18776,16841,19137,2.1,1112],["Pumanque","Libertador General Bernardo O'Higgins",6309,4559,0,4559,2567,1864,66,1751,4559,1777,12.4,565],["Punitaqui","Coquimbo",4304,12076,2129,2270,5891,4645,220,4361,6466,4463,14.5,1751],["Punta Arenas","Magallanes y de la Antártica Chilena",12101,132363,19673,21733,59334,52991,1929,48830,6876,49779,3.5,4633],["Puqueldón","Los Lagos",10206,4048,0,4048,2093,1581,62,1546,4048,1558,17.8,721],["Purranque","Los Lagos",10303,19542,3527,3294,8712,7754,352,7189,5689,7312,8.6,1681],["Purén","La Araucanía",9208,12184,2095,2259,5301,4625,249,4481,5180,4518,12.9,1572],["Putaendo","Valparaíso",5705,17336,3052,3052,6746,6121,291,5868,9611,6049,10.0,1734],["Putre","Arica y Parinacota",15201,1547,0,1547,1853,701,82,583,467,621,7.3,113],["Puyehue","Los Lagos",10304,11712,1954,2013,5987,4676,241,4373,6650,4409,9.6,1124],["Queilén","Los Lagos",10207,5690,0,5690,3143,2302,92,2226,3346,2241,12.3,700],["Quellón","Los Lagos",10208,28460,2642,5637,13515,11479,622,10757,10922,10904,9.0,2561],["Quemchi","Los Lagos",10209,8409,1529,1235,4653,3457,109,3361,5908,3376,12.4,1043],["Quilaco","Biobío",8308,4440,0,4440,2452,1743,78,1707,2442,1731,13.0,577],["Quilicura","Metropolitana de Santiago",13125,205624,17984,39177,67154,64965,3645,63024,457,65227,5.2,10692],["Quilleco","Biobío",8309,9700,1983,1573,4502,3649,170,3536,4144,3584,13.5,1310],["Quillota","Valparaíso",5501,96753,15393,17090,37358,34987,1331,32894,13706,33899,5.3,5128],["Quillón","Ñuble",16107,19165,4053,3012,13493,8243,346,7431,8279,7533,16.0,3066],["Quilpué","Valparaíso",5801,162559,28715,25457,66244,62234,2536,58335,3610,59724,5.5,8941],["Quinchao","Los Lagos",10210,7678,1399,1139,4153,3153,135,3004,4393,3016,12.4,952],["Quinta Normal","Metropolitana de Santiago",13126,129351,17144,22064,46939,45008,4207,43130,0,45855,2.1,2716],["Quinta de Tilcoco","Libertador General Bernardo O'Higgins",6114,13558,2207,2283,5254,4807,259,4698,5874,4856,9.0,1220],["Quintero","Valparaíso",5107,35754,5823,6672,19738,13703,759,12665,6875,13113,7.7,2753],["Quirihue","Ñuble",16201,11746,2227,1915,5630,4638,202,4586,2347,4650,7.8,916],["Rancagua","Libertador General Bernardo O'Higgins",6101,257744,35863,45782,100895,93905,4137,90481,11275,92917,6.3,16238],["Ranquil","Ñuble",16206,6508,1484,1049,3563,2787,94,2586,4739,2618,16.8,1093],["Rauco","Maule",7305,11266,1886,1904,4784,4164,238,3999,6035,4073,10.5,1183],["Recoleta","Metropolitana de Santiago",13127,154615,22592,25486,56548,53386,6018,52058,0,56276,5.1,7885],["Renaico","La Araucanía",9209,10686,1654,2012,4519,4063,220,3775,2271,3837,12.5,1336],["Renca","Metropolitana de Santiago",13128,143622,18388,27703,46640,45192,3447,43832,0,46588,5.3,7612],["Rengo","Libertador General Bernardo O'Higgins",6115,63620,8796,12203,25231,23556,1245,21814,12797,22445,5.4,3435],["Requínoa","Libertador General Bernardo O'Higgins",6116,29508,3878,5620,10515,9932,552,9630,10239,9858,3.0,885],["Retiro","Maule",7405,22310,3821,3894,10150,8507,464,8153,15016,8220,12.2,2722],["Rinconada","Valparaíso",5303,11855,1574,2499,4728,4120,198,3948,2747,4046,8.1,960],["Romeral","Maule",7306,17233,2405,3167,7245,6298,363,5997,8834,6128,7.7,1327],["Río Bueno","Los Ríos",14204,33363,5841,5622,16369,13654,654,12833,15160,12942,5.7,1902],["Río Claro","Maule",7108,14276,2475,2438,6279,5425,295,5054,10632,5132,9.4,1342],["Río Hurtado","Coquimbo",4305,4334,0,4334,2913,1880,82,1850,4334,1882,7.8,338],["Río Ibáñez","Aysén del General Carlos Ibáñez del Campo",11402,2723,0,2723,2242,1302,60,1226,2723,1239,7.0,191],["Río Negro","Los Lagos",10305,13874,2576,2278,6496,5659,253,5218,6799,5277,8.3,1152],["Río Verde","Magallanes y de la Antártica Chilena",12103,102,0,102,188,64,0,63,102,63,2.8,3],["Saavedra","La Araucanía",9116,12877,2481,2352,6757,5128,313,4889,10335,4930,24.3,3129],["Sagrada Familia","Maule",7307,19427,3109,3258,7533,6974,400,6653,10441,6735,8.8,1710],["Salamanca","Coquimbo",4204,27823,4440,5127,12158,10244,431,9808,12386,10058,9.1,2532],["San Antonio","Valparaíso",5601,96770,14583,17827,41029,36374,1997,33805,5086,34941,6.6,6387],["San Bernardo","Metropolitana de Santiago",13401,306371,34684,60805,102678,99287,6505,95032,4374,99053,6.0,18382],["San Carlos","Ñuble",16301,55847,9509,9506,23913,21485,977,20384,21591,20691,13.7,7651],["San Clemente","Maule",7109,47380,7256,8878,22312,17046,1042,16374,21200,16662,10.5,4975],["San Esteban","Valparaíso",5304,20112,2884,3826,8218,7187,331,7006,8993,7132,8.5,1710],["San Fabián","Ñuble",16304,5245,0,5245,3137,2065,96,2007,3293,2023,15.0,787],["San Felipe","Valparaíso",5701,80413,11208,14984,31757,29873,1545,28722,10844,29681,7.0,5629],["San Fernando","Libertador General Bernardo O'Higgins",6301,75585,11176,14159,31482,28464,1371,26878,9940,27372,6.8,5140],["San Gregorio","Magallanes y de la Antártica Chilena",12104,241,0,241,444,114,1,108,241,113,8.1,20],["San Ignacio","Ñuble",16108,17405,3170,2792,7990,6876,301,6533,11543,6621,15.7,2733],["San Javier","Maule",7406,49559,7597,9469,22246,18891,1111,17849,13674,18078,9.7,4807],["San Joaquín","Metropolitana de Santiago",13129,95602,15793,14852,33947,32567,2479,31555,0,33568,4.8,4589],["San José de Maipo","Metropolitana de Santiago",13203,17441,2761,2932,8032,6766,327,6209,5699,6383,4.7,820],["San Juan de la Costa","Los Lagos",10306,7776,1684,1065,6797,3525,162,3329,7776,3343,12.9,1003],["San Miguel","Metropolitana de Santiago",13130,150829,17323,23562,65936,62266,3603,58476,0,60402,2.2,3318],["San Nicolás","Ñuble",16305,15099,2581,2588,6329,5461,283,5364,10204,5445,10.8,1631],["San Pablo","Los Lagos",10307,10883,2052,1804,5133,4241,181,4154,5604,4195,9.8,1067],["San Pedro","Metropolitana de Santiago",13505,11108,1891,2134,5360,4261,285,3898,11108,3975,14.1,1566],["San Pedro de Atacama","Antofagasta",2203,9843,839,2058,5072,4190,505,3688,3545,3919,4.9,482],["San Pedro de la Paz","Biobío",8108,150992,16394,30344,56920,54702,2343,51650,125,52351,5.4,8154],["San Rafael","Maule",7110,11230,1748,2129,4788,4000,238,3884,5299,3925,11.3,1269],["San Ramón","Metropolitana de Santiago",13131,76002,12731,12491,23863,23204,1927,21794,0,25014,6.9,5244],["San Rosendo","Biobío",8310,3575,0,3575,1867,1313,51,1307,668,1323,11.0,393],["San Vicente","Libertador General Bernardo O'Higgins",6117,49559,8532,8485,19297,17770,898,17267,22557,17860,9.2,4559],["Santa Bárbara","Biobío",8311,14075,2399,2474,6395,5379,281,5143,6402,5218,14.7,2069],["Santa Cruz","Libertador General Bernardo O'Higgins",6310,41209,6439,7301,16477,15027,716,14412,16840,14864,6.7,2761],["Santa Juana","Biobío",8109,14947,2494,2703,7532,5684,303,5547,4872,5603,12.8,1913],["Santa María","Valparaíso",5706,15134,2466,2713,6090,5475,237,5286,5811,5362,8.9,1347],["Santiago","Metropolitana de Santiago",13101,438856,35437,55702,241062,214041,19640,199688,0,208348,3.9,17115],["Santo Domingo","Valparaíso",5606,13171,2474,2382,8895,5086,158,4588,6305,4663,6.0,790],["Sierra Gorda","Antofagasta",2103,1472,0,1472,734,507,60,444,1472,487,2.1,31],["Talagante","Metropolitana de Santiago",13601,76429,9877,14473,27580,25877,1343,23761,16312,24483,6.3,4815],["Talca","Maule",7101,232131,34043,40405,95719,85545,3737,82739,12343,85310,5.7,13231],["Talcahuano","Biobío",8110,147322,23905,24209,53938,50765,2393,49472,1357,51086,5.1,7513],["Taltal","Antofagasta",2104,12097,1572,2403,5339,4350,259,3986,858,4129,11.5,1391],["Temuco","La Araucanía",9101,292518,38842,50846,129228,112823,4785,108903,22197,110729,8.6,25157],["Teno","Maule",7308,30113,4815,5152,12501,10962,630,10548,20675,10737,7.5,2258],["Teodoro Schmidt","La Araucanía",9117,15639,3121,2788,8008,6333,358,6019,10834,6051,19.9,3112],["Tierra Amarilla","Atacama",3103,11846,1354,2456,4659,3910,290,3717,2569,3889,6.9,817],["Tiltil","Metropolitana de Santiago",13303,19742,2707,3901,8236,7010,397,6431,5050,6592,6.1,1204],["Timaukel","Magallanes y de la Antártica Chilena",12303,157,0,157,214,65,4,60,157,63,6.4,10],["Tirúa","Biobío",8207,10208,1243,2133,4896,3617,231,3578,7804,3609,20.1,2052],["Tocopilla","Antofagasta",2301,25400,3355,5182,11991,9154,490,8516,945,8811,10.4,2642],["Toltén","La Araucanía",9118,10041,1870,1709,4954,3911,208,3827,7559,3860,16.8,1687],["Tomé","Biobío",8111,56907,10074,9257,25130,20944,935,20311,6169,20751,8.0,4553],["Torres del Paine","Magallanes y de la Antártica Chilena",12402,203,0,203,304,100,3,98,203,101,5.3,11],["Tortel","Aysén del General Carlos Ibáñez del Campo",11303,505,0,505,395,244,11,231,505,234,4.6,23],["Traiguén","La Araucanía",9210,18873,3508,3460,8389,7510,393,6957,4509,7044,14.1,2661],["Treguaco","Ñuble",16207,6124,1172,945,3053,2395,83,2317,3726,2336,17.1,1047],["Tucapel","Biobío",8312,15729,2941,2664,7795,6406,233,6142,2599,6182,11.0,1730],["Valdivia","Los Ríos",14101,170043,24172,27477,73106,64269,2547,61517,18646,63322,3.4,5781],["Vallenar","Atacama",3301,54222,8050,10541,23540,18877,1028,18048,9004,18778,10.7,5802],["Valparaíso","Valparaíso",5101,284938,46538,44277,132788,115192,4814,105683,1644,109579,7.4,21085],["Vichuquén","Maule",7309,4716,0,4716,4422,1957,80,1875,3661,1894,8.7,410],["Victoria","La Araucanía",9211,34464,5859,6218,14463,13112,766,12360,10184,12479,14.3,4928],["Vicuña","Coquimbo",4106,28047,4384,5152,12060,10337,479,9591,11709,9842,10.9,3057],["Vilcún","La Araucanía",9119,31575,4324,6119,13928,11781,708,11166,15191,11237,11.7,3694],["Villa Alegre","Maule",7407,17919,3206,3237,8164,7040,387,6610,7469,6674,9.8,1756],["Villa Alemana","Valparaíso",5804,139571,21751,24469,55321,51516,1651,49319,1693,50084,4.4,6141],["Villarrica","La Araucanía",9120,67737,9847,13190,43272,28128,1443,24836,29514,25214,7.7,5216],["Vitacura","Metropolitana de Santiago",13132,86420,16627,15015,34551,32658,350,30764,0,31142,0.9,778],["Viña del Mar","Valparaíso",5109,334871,59387,49154,163891,133532,5652,128370,297,132347,6.5,21767],["Yerbas Buenas","Maule",7408,20035,3132,3654,8096,7333,452,6997,13649,7105,11.6,2324],["Yumbel","Biobío",8313,23170,4599,3706,14112,9056,361,8826,10145,8894,12.6,2919],["Yungay","Ñuble",16109,18680,3369,3065,10342,7904,268,7237,4986,7316,10.8,2017],["Zapallar","Valparaíso",5405,7980,1473,1501,8100,2939,116,2765,3019,2815,4.3,343],["Ñiquén","Ñuble",16303,12797,2781,1976,6008,5023,245,4869,11388,4921,13.8,1766],["Ñuñoa","Metropolitana de Santiago",13120,241467,35780,31138,121593,113378,2480,105975,0,108724,1.5,3622]]}
@@ -307,7 +119,7 @@ function pobUI(P,pre){const o=pre==='claves'?P.claves:P.demanda;const a=o.alcanc
  else{
   if(a==='intercomunal'){const z=(o.zona||[]).filter(n=>!dc||n!==dc[0]);
    h+=`<div class="f wide"><label>Comunas del área de influencia</label><div class="chips">${dc?`<label style="background:var(--sel)">${esc(dc[0])} (sede)</label>`:''}${z.map(n=>`<label>${esc(n)} <button type="button" class="del" style="min-height:24px;min-width:24px;font-size:15px" aria-label="Quitar ${esc(n)}" data-zrm="${pre}|${esc(n)}">×</button></label>`).join('')}</div>
-   <div class="row" style="margin-top:8px"><input id="zadd-${pre}" list="dl-zona" placeholder="Agregar comuna" style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;max-width:280px"><button class="btn sm sec" type="button" data-zadd="${pre}">Agregar</button>${prov.length?`<button class="btn sm ghost" type="button" data-zprov="${pre}">Agregar las ${prov.length} comunas de su provincia</button>`:''}</div>${dl('dl-zona',COMUNAS.map(c=>c[0]))}</div>`}
+   <div class="row" style="margin-top:8px"><input id="zadd-${pre}" list="dl-zona" placeholder="Agregar comuna" style="border:1px solid var(--border-strong);border-radius:8px;padding:8px 10px;max-width:280px"><button class="btn sm sec" type="button" data-zadd="${pre}">Agregar</button>${prov.length?`<button class="btn sm ghost" type="button" data-zprov="${pre}">Agregar las ${prov.length} comunas de su provincia</button>`:''}</div>${dl('dl-zona',COMUNAS.map(c=>c[0]))}</div>`}
   h+=F(pre+'.pctPublico','% beneficiario del sistema público',{n:'%',h:'Parte de la población que se atiende en FONASA. Deja 100 si el SAR atiende a todos'});
   h+=`<div class="f"><label>Población objetivo calculada</label><div class="kp" style="margin:0"><div><span class="sub">Censo 2024 del área</span><b>${fmt(num(o.pobArea))}</b><span class="sub">Población objetivo: <b style="display:inline;font-size:inherit">${fmt(num(o.pobObj))}</b></span></div></div></div>`}
  return h}
@@ -358,8 +170,7 @@ const SECS_SAR=[
 let SECS=SECS_SAR;
 const stepIdx=t=>t==='a'?0:+t;
 const stepOf=i=>i;
-function pasoDe_old(P){useP(P);if(P.paso==null)P.paso=(P.claves&&P.claves.generado)||!P.claves?SECS.length:0;return P.paso}
-function erroresPaso_old(P,t){useP(P);if(t==='a')return [];const O=G.observaciones(P,G.calc(P));return O.filter(o=>o.nivel==='error'&&(t===0?o.cap===0:SECS[t].caps.includes(o.cap)))}
+
 const capSec=c=>SECS.findIndex(s=>s.caps.includes(c));
 
 // ---------- almacenamiento ----------
@@ -405,43 +216,7 @@ function recs(id){const P=id?projs[id]:null;return P?(P.recordatorios=P.recordat
 function todosRecs(){const out=[];for(const id of Object.keys(projs))for(const r of recs(id))out.push({...r,pid:id});return out.sort((a,b)=>(a.hecho-b.hecho)||String(a.fecha||'9').localeCompare(String(b.fecha||'9')))}
 function recLi(r,pid,conProy){const venc=!r.hecho&&r.fecha&&r.fecha<hoyISO(),hoy=!r.hecho&&r.fecha===hoyISO();
  return `<li class="${r.hecho?'hecho':''}${venc?' venc':''}"><input type="checkbox" aria-label="Marcar como hecho" data-rdone="${pid}|${r.id}"${r.hecho?' checked':''}><div><span>${esc(r.texto)}</span><small>${venc?'<b>Vencido · </b>':hoy?'<b style="color:var(--warn)">Hoy · </b>':''}${esc(fechaTxt(r.fecha))}${conProy?` · <a href="#p/${pid}/${projs[pid].ult??'a'}" title="${esc(nombreDe(projs[pid]))}">${esc(nombreDe(projs[pid]).slice(0,48))}${nombreDe(projs[pid]).length>48?'…':''}</a>`:''}</small></div><button class="del" type="button" aria-label="Borrar recordatorio" data-rdel="${pid}|${r.id}">×</button></li>`}
-function renderLista_old(){
- const ids=ordenados().slice(0,6);
- $('lista').innerHTML=ids.length?ids.map(id=>{const P=projs[id],pc=pcDe(id);return `<button type="button" class="pl${id===cur?' on':''}" data-open="${id}" title="${esc(nombreDe(P))}"><span class="clamp">${esc(nombreDe(P))}</span><small>${esc(P.meta.comuna||'Comuna por definir')} · ${pc}%</small><span class="mini" aria-hidden="true"><i style="width:${pc}%"></i></span></button>`}).join(''):'<p class="st" style="padding:0 8px">Aún no tienes postulaciones.</p>';
- const ni=$('nav-inicio');if(ni)ni.classList.toggle('on',!cur&&location.hash!=='#perfil'&&location.hash!=='#admin'&&!location.hash.startsWith('#catalogo'));const nc=$('nav-cat');if(nc)nc.classList.toggle('on',location.hash.startsWith('#catalogo'));
- const vt=$('vertodas');if(vt)vt.hidden=Object.keys(projs).length<=6;
-}
-function renderMe_old(){const el=$('me');if(!el)return;const nom=(PERFIL&&PERFIL.nombre)||(ME&&ME.name)||'Mi cuenta';
- el.innerHTML=`${ME?`<img alt="" src="${esc(ME.avatarUrl)}">`:''}<div><b></b><small></small></div><a class="lnk" href="#perfil">Perfil</a><button class="lnk" type="button" id="salir">Salir</button>`;
- el.querySelector('b').textContent=nom;el.querySelector('small').textContent=(PERFIL&&PERFIL.institucion)||'';}
-function renderHome_old(){
- const ids=ordenados(),f=norm(filtro);
- const vis=ids.filter(id=>{const P=projs[id];return !f||norm(nombreDe(P)+' '+(P.meta.comuna||'')+' '+(P.meta.institucion||'')).includes(f)});
- const pcs=Object.fromEntries(ids.map(id=>[id,pcDe(id)]));
- const R=todosRecs(),pend=R.filter(r=>!r.hecho),venc=pend.filter(r=>r.fecha&&r.fecha<hoyISO()).length;
- const listos=ids.filter(id=>pcs[id]>=90).length,vacios=ids.filter(id=>vacio(projs[id]));
- const nom=(PERFIL&&PERFIL.nombre)||(ME&&ME.name)||'';const hora=new Date().getHours();
- const saludo=(hora<12?'Buenos días':hora<20?'Buenas tardes':'Buenas noches')+(nom?', '+nom.split(' ')[0]:'');
- if(!ids.length){$('main').innerHTML=`<div class="empty"><h1>${esc(saludo)}</h1><p>Aquí verás tus postulaciones, su avance y tus recordatorios. Parte con la primera: respondes unas preguntas clave y la app redacta el estudio preinversional en formato SNI.</p><div class="row" style="justify-content:center;margin-top:20px"><button class="btn" type="button" data-new="blanco">Nueva postulación con preguntas clave</button><button class="btn sec" type="button" data-new="ejemplo">Ver el ejemplo SAR Alejandro del Río</button></div></div>`;return}
- $('main').innerHTML=`<div class="hello"><div><h1>${esc(saludo)}</h1><p class="sub">Retoma donde quedaste o parte una nueva postulación.</p></div><div class="row"><button class="btn" type="button" data-new="blanco">+ Nueva postulación</button><button class="btn sec" type="button" data-new="ejemplo">Copiar el ejemplo SAR</button></div></div>
- <div class="stats"><div><span>Postulaciones</span><b>${ids.length}</b></div><div><span>En formulación</span><b>${ids.length-listos}</b></div><div><span>Listas para descargar (90% o más)</span><b>${listos}</b></div><div><span>Recordatorios pendientes</span><b>${pend.length}${venc?` <span class="tag error" style="font-size:12px;vertical-align:middle">${venc} vencido${venc>1?'s':''}</span>`:''}</b></div></div>
- <div class="homegrid"><section aria-label="Mis postulaciones">
-  <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:19px">Mis postulaciones</h2><input type="search" id="filtro" placeholder="Buscar por nombre o comuna" value="${esc(filtro)}" style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;min-width:240px" aria-label="Buscar postulaciones"></div>
-  ${vacios.length>1?`<div class="alert" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>Tienes ${vacios.length} borradores vacíos (sin nombre ni comuna).</span><button class="btn sm sec" type="button" id="limpiar">Eliminar borradores vacíos</button></div>`:''}
-  ${vis.map(id=>{const P=projs[id],pc=pcs[id],tipo=tipoNom(P),rp=recs(id).filter(r=>!r.hecho).sort((a,b)=>String(a.fecha||'9').localeCompare(String(b.fecha||'9')))[0];
-   return `<article class="pc2"><div class="hd"><div><h3>${esc(nombreDe(P))}</h3><div class="meta">${esc(P.meta.comuna||'Comuna por definir')} · ${esc(tipo)} · ${esc(P.meta.fuente||'fondo por definir')} · editada ${esc(hace(P.upd))}</div></div>${pc>=90?'<span class="tag ok">Lista para descargar</span>':pc>=50?'<span class="tag aviso">En formulación</span>':'<span class="tag error">Recién iniciada</span>'}</div>
-   <div class="pp"><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance"><i style="width:${pc}%"></i></div><b>${pc}%</b></div>
-   ${rp?`<p class="st" style="margin:0 0 10px">Próximo recordatorio: ${esc(rp.texto)} · ${esc(fechaTxt(rp.fecha))}</p>`:''}
-   ${renombrando===id?`<div class="rn"><input id="rn-in" value="${esc(P.meta.nombre)}" aria-label="Nuevo nombre"><button class="btn sm" type="button" data-rnok="${id}">Guardar</button><button class="btn sm ghost" type="button" data-rncancel="1">Cancelar</button></div>`:
-    borrando===id?`<div class="rn" style="align-items:center"><span style="color:var(--bad)"><b>¿Eliminar esta postulación?</b> No se puede deshacer.</span><button class="btn sm" style="background:var(--bad);border-color:var(--bad)" type="button" data-delok="${id}">Eliminar</button><button class="btn sm ghost" type="button" data-rncancel="1">Cancelar</button></div>`:
-    `<div class="acts"><a class="btn sm" href="#p/${id}/${P.ult??'a'}">Retomar</a><button class="btn sm ghost" type="button" data-rn="${id}">Renombrar</button><button class="btn sm ghost" type="button" data-dup="${id}">Duplicar</button><button class="btn sm ghost" type="button" data-delask="${id}" style="color:var(--bad)">Eliminar</button></div>`}
-   </article>`}).join('')||'<p class="st">No hay postulaciones que coincidan con la búsqueda.</p>'}
- </section>
- <aside class="card" aria-label="Recordatorios"><h2>Recordatorios</h2><p class="sub">Plazos del RATE, visitas a terreno, cotizaciones, firmas.</p>
-  <ul class="rem">${R.length?R.slice(0,12).map(r=>recLi(r,r.pid,true)).join(''):'<li class="st">No tienes recordatorios.</li>'}</ul>
-  ${remForm(null)}
- </aside></div>`;
-}
+
 function remForm(pid){return `<div class="remf"><b style="font-size:14px">Nuevo recordatorio</b><input id="rem-t" placeholder="Ej: responder observaciones RATE" aria-label="Texto del recordatorio"><input id="rem-f" type="date" value="${hoyISO()}" aria-label="Fecha">${pid?'':`<select id="rem-p" aria-label="Postulación">${ordenados().map(id=>`<option value="${id}">${esc(nombreDe(projs[id]))}</option>`).join('')}</select>`}<button class="btn sm sec" type="button" data-remadd="${pid||''}">Agregar recordatorio</button></div>`}
 function renderPerfil(primera){
  const Pf=PERFIL||{};const nomCuenta=(ME&&ME.name)||'';
@@ -461,12 +236,12 @@ function showLogin(){
   <div class="lgart" aria-hidden="true">
    <div class="lgc main"><div class="lgh"><span class="pill">FRIL · Multicancha</span><span class="ok">Lista para postular</span></div>
     <div class="lgrow"><div><small>VAC</small><b>$85,5 M</b></div><div><small>CAE</small><b>$11,3 M</b></div><div><small>Beneficiarios</small><b>7.202</b></div></div>
-    <svg viewBox="0 0 260 70" class="lgchart"><polyline points="0,60 30,52 60,55 90,40 120,44 150,30 180,33 210,18 240,22 260,10" fill="none" stroke="#60a5fa" stroke-width="2.5"/><polyline points="0,64 30,60 60,58 90,54 120,50 150,47 180,44 210,40 240,38 260,35" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4 4"/></svg>
+    <svg viewBox="0 0 260 70" class="lgchart"><polyline points="0,60 30,52 60,55 90,40 120,44 150,30 180,33 210,18 240,22 260,10" fill="none" stroke="var(--accent)" stroke-width="2.5"/><polyline points="0,64 30,60 60,58 90,54 120,50 150,47 180,44 210,40 240,38 260,35" fill="none" stroke="var(--g2)" stroke-width="2" stroke-dasharray="4 4"/></svg>
     <div class="lgtags"><span>Censo 2024</span><span>ERD y PLADECO</span><span>Precios sociales 2026</span></div></div>
    <div class="lgc kpi"><b>92%</b><small>Cumplimiento del auditor</small></div>
    <div class="lgc chk"><span>✓ Árbol de problemas</span><span>✓ Dos alternativas</span><span>✓ Planilla oficial VAC-CAE</span></div>
   </div>
-  <p style="font-size:13px;color:#94a3b8;margin:0">FNDR · FRIL · Circular 33 · FNDR 8% · Sistema Nacional de Inversiones</p></div>
+  <p style="font-size:13px;color:var(--text-muted);margin:0">FNDR · FRIL · Circular 33 · FNDR 8% · Sistema Nacional de Inversiones</p></div>
   <div class="l2">${renderPerfil(true)}</div></div>`;
  const an=$('acc-n');if(an)an.textContent=(ME&&ME.name)||'Tu cuenta';
 }
@@ -534,31 +309,6 @@ function asistErr(P,n){const K=P.claves;
  if(n===4){const f=[];if(!String(K.direccion||'').trim())f.push('la dirección');if(K.terreno==='compra'&&!num(K.valorTerreno))f.push('el valor del terreno a comprar');return f.length?'Falta: '+f.join(' y ')+'.':''}
  if(n===5&&!K.problemas.length)return 'Marca al menos un problema.';
  return ''}
-function asist_old(P){useP(P);
- const K=P.claves||(P.claves=G.clavesVacias());K.sub=Math.min(Math.max(K.sub||1,1),6);const n=K.sub;
- const NOM=['Fondo','Tipo de proyecto','Preguntas clave','Terreno','Problemas','Costos'];
- const fondos=FUENTES.flatMap(([g,o])=>o.map(([a,b])=>[a,b,g]));
- const q=(k,l,o={})=>F('claves.'+k,l,o);
- let h=`<div class="stp" aria-label="Pasos de las preguntas clave">${NOM.map((t,i)=>`<span class="${i+1<n?'ok':i+1===n?'on':''}">${i+1<n?'✓ ':''}${i+1}. ${t}</span>`).join('')}</div>`;
- let body='',fin=true;
- if(n===1)body=card('1. ¿A qué fondo postulas?',`<div class="opt">${fondos.map(([a,b,g])=>`<button type="button" class="oc${K.fondo===a?' on':''}" data-fondo="${esc(a)}" aria-pressed="${K.fondo===a}"><b>${esc(b)}</b><span>${esc(g)}</span></button>`).join('')}</div>`,'El fondo define el formato del documento y quién evalúa.');
- if(n===2){if(esSNI(K.fondo))body=card('2. ¿Qué tipo de proyecto es?',tipoPicker(K),'Catálogo SNI 2026: el SAR tiene formulación completa; las demás tipologías se formulan con su RIS 2026 y su metodología.');
-  else{const L=TIPOS_OTROS[K.fondo]||[];fin=false;body=`<div class="alert"><b>Este fondo no usa el estudio preinversional del SNI.</b> ${esc(K.fondo)} financia iniciativas con un formato propio, sin recomendación del MDSF. Perfila genera el preinversional de la vía SNI (Subtítulo 31.02): vuelve atrás y elige una vía SNI para formular cualquiera de las 74 tipologías del catálogo.</div>`+card('2. Tipos de proyecto de este fondo',`<div class="opt">${L.map(x=>`<button type="button" class="oc" disabled><b>${esc(x)}</b><span>Próximamente</span></button>`).join('')}</div>`)}}
- if(n===3)body=card('3. Preguntas clave',`<div class="grid">
- ${q('comuna','¿En qué comuna? *',{list:'dl-com',ph:'Escribe y elige de la lista'})}${q('region','Región',{sel:[['','Se completa con la comuna']].concat(REGIONES.map(r=>[r,r]))})}
- ${q('institucion','¿Qué institución postula? *',{list:'dl-inst',ph:'Ej.: Municipalidad de …'})}${q('servicioSalud','¿A qué Servicio de Salud pertenece? *',{ph:'Ej.: Metropolitano Sur Oriente'})}
- ${q('establecimiento','¿En qué establecimiento o SAPU se instala? *',{ph:'Ej.: CESFAM Las Ánimas',h:'Se usa en el nombre del proyecto'})}${q('hospitales','¿A qué hospitales deriva?',{ph:'Ej.: Hospital Base Valdivia'})}
- ${q('reemplazaSapu','',{chk:'Reemplaza un SAPU que ya funciona'})}
- ${q('produccion','Atenciones de urgencia del último año *',{n:'aten.',h:'Del SAPU actual (informe de producción)'})}${q('supActual','Superficie del SAPU actual',{n:'m²'})}
- ${q('sectores','¿Qué sectores o unidades vecinales cubre?',{ph:'Ej.: sectores 4, 5 y 8'})}${pobUI(P,'claves')}
- </div>${dl('dl-com',COMUNAS.map(c=>c[0]))}${dl('dl-inst',sugInst({meta:{comuna:K.comuna,region:K.region}}))}`,'Los campos con * son obligatorios para seguir.');
- if(n===4)body=card('4. Terreno',`<div class="grid">${q('terreno','¿Dónde se construye?',{sel:[['propio','En terreno propio del establecimiento'],['concesion','En terreno en concesión o comodato'],['compra','En un terreno que hay que comprar']]})}${q('direccion','Dirección *',{ph:'Calle y número'})}${q('rol','Rol de avalúo')}${q('supTerreno','Superficie del terreno',{n:'m²'})}${q('valorTerreno','Valor del terreno (si se compra)',{n:'$'})}</div>`,'Va en los capítulos 8.3 y 11.2 del documento.');
- if(n===5)body=card('5. ¿Qué problemas tiene hoy la urgencia?',`<div class="chips">${Object.entries(G.PROBLEMAS).map(([k,v])=>`<label><input type="checkbox" data-prob="${k}"${K.problemas.includes(k)?' checked':''}> ${esc(v.t)}</label>`).join('')}</div>`,'Con ellos se escribe el árbol de problemas (capítulo 7.1).');
- if(n===6)body=card('6. Costos',`${q('costosRef','',{chk:'Usar los costos del prototipo SAR como punto de partida (inversión, dotación y operación del caso Alejandro del Río 2026)'})}<p class="sub" style="margin-top:8px">Quedarán marcados para que los reemplaces por el presupuesto de tu proyecto.</p>`);
- if(n>=3&&PerfilaG2.esGen(P))body=asistGen(P,n,q);
- h+=body+`<div id="bloq"></div><div class="nav2">${n>1?`<button class="btn ghost" type="button" data-asub="${n-1}">← Atrás</button>`:'<span></span>'}${n<6?(fin?`<button class="btn" type="button" data-anext="${n}">Siguiente: ${NOM[n]} →</button>`:''):`<span class="row"><span class="st">${K.generado?'Ya generaste un borrador: solo se completarán los campos vacíos.':''}</span><button class="btn" type="button" id="generar">${K.generado?'Completar campos vacíos':'Generar borrador del estudio'} →</button></span>`}</div>`;
- return h;
-}
 
 function resumenDC(P){const ctx=DCDATA&&G.contexto(P,DCDATA);if(!ctx)return DCDATA?'':'<p class="st">Cargando la base de datos comunal…</p>';const c=ctx.com,f=v=>G.fmt1(v);
  const est=ctx.zona.flatMap(z=>z.est),n=t=>est.filter(e=>e[1]===t).length,u=est.filter(e=>e[3]);
@@ -573,7 +323,7 @@ let galTok=0;async function galeria(P){const el=$('figgal');if(!el)return;const 
 function secBody(i){
  const P=projs[cur];useP(P);const C=G.calc(P);if(PerfilaG2.esGen(P))return secGen(i,P,C);
  switch(i){
- case 0:return card('Datos de la iniciativa',`<div class="grid">${F('meta.nombre','Nombre de la iniciativa',{wide:1,h:'Como aparecerá en el BIP: acción + objeto + localización'})}${F('meta.idi','Código IDI (BIP)',{h:'Déjalo vacío si aún no tiene'})}${F('meta.etapa','Etapa',{sel:[['Ejecución','Ejecución']],h:'El SAR es prototipo MINSAL: postula directo a ejecución'})}${F('meta.comuna','Comuna',{list:'dl-com',ph:'Escribe y elige de la lista',h:'Al elegirla se completa la región'})}${F('meta.region','Región',{sel:[['','Elige una región']].concat(REGIONES.map(r=>[r,r]))})}${F('meta.servicio','Servicio de Salud',{ph:'Ej.: Metropolitano Sur Oriente',h:'Aparece en la portada'})}${F('meta.institucion','Institución responsable',{list:'dl-inst',ph:'Elige o escribe',h:'Quien postula la iniciativa'})}${F('meta.unidadTecnica','Unidad técnica',{list:'dl-ut',ph:'Elige o escribe',h:'Quien formula y ejecuta técnicamente'})}${F('meta.fuente','Fuente de financiamiento',{selg:FUENTES})}${F('meta.fecha','Fecha del estudio',{h:'Ej.: Enero 2027'})}</div><p class="sub" id="fuente-h" style="margin-top:12px"></p>${dl('dl-com',comList(P))}${dl('dl-inst',sugInst(P))}${dl('dl-ut',sugUT(P))}`,'Tipología: Salud › Atención primaria de urgencia › SAR. Metodología APS 2025 y PCPS 2026.');
+ case 0:return card('Datos de la iniciativa',`<div class="grid">${F('meta.comuna','Comuna',{list:'dl-com',ph:'Escribe y elige de la lista',h:'Al elegirla se completa la región'})}${F('meta.region','Región',{sel:[['','Elige una región']].concat(REGIONES.map(r=>[r,r]))})}${F('meta.servicio','Servicio de Salud',{ph:'Ej.: Metropolitano Sur Oriente',h:'Aparece en la portada'})}${F('meta.institucion','Institución responsable',{list:'dl-inst',ph:'Elige o escribe',h:'Quien postula la iniciativa'})}${F('meta.unidadTecnica','Unidad técnica',{list:'dl-ut',ph:'Elige o escribe',h:'Quien formula y ejecuta técnicamente'})}${F('meta.fuente','Fuente de financiamiento',{selg:FUENTES})}${F('meta.fecha','Fecha del estudio',{h:'Ej.: Enero 2027'})}</div><p class="sub" id="fuente-h" style="margin-top:12px"></p>${dl('dl-com',comList(P))}${dl('dl-inst',sugInst(P))}${dl('dl-ut',sugUT(P))}`,'Tipología: Salud › Atención primaria de urgencia › SAR. Metodología APS 2025 y PCPS 2026.');
  case 1:return card('1. Presentación',`<div class="grid">${F('textos.politica','Política sectorial',{area:1,rows:7,ai:1,h:'Separa los párrafos con una línea en blanco'})}${F('textos.alcance','Alcance del dispositivo SAR',{area:1,ai:1})}</div>`)+card('2. Objetivos',`<div class="grid">${F('objetivos.general','Objetivo general',{area:1,rows:2,ai:1})}${FCorto(P,'o')}${F('objetivos.especificos','Objetivos específicos',{area:1,rows:7,ai:1,h:'Uno por línea'})}</div>`);
  case 2:return resumenDC(P)+(P.diag.autoComuna?`<div class="alert" style="background:var(--okbg);color:var(--ok)">Datos de <b>${esc(P.diag.autoComuna)}</b> completados automáticamente: Censo 2024 (INE) y estimación comunal de pobreza 2024 (MDSF). Puedes corregirlos.</div>`:`<div class="alert">Elige la comuna en Identificación o en Preguntas clave y estos datos se completan solos.</div>`)+card('4. Antecedentes comunales: población',`<div class="grid">${F('diag.pobComuna','Población comunal',{n:'hab.'})}${F('diag.pobRegion','Población regional',{n:'hab.'})}${F('diag.viviendas','Viviendas',{n:'viv.'})}${F('diag.pob65','Personas de 65 años o más',{n:'hab.'})}${F('diag.pob014','Personas de 0 a 14 años',{n:'hab.'})}${F('diag.superficie','Superficie comunal (opcional)',{n:'km²'})}${F('diag.influencia','Área de influencia',{area:1,rows:3})}</div>`,'Fuente: Censo de Población y Vivienda 2024 (INE).')+
   card('4.3 y 4.4 Características socioeconómicas y pobreza',`<div class="grid">${F('diag.pobreza','Pobreza por ingresos',{n:'%'})}${F('diag.pobrezaPers','Personas en pobreza',{n:'pers.'})}${F('diag.hacin','Viviendas con hacinamiento',{n:'%'})}${F('diag.hacinViv','Viviendas hacinadas',{n:'viv.'})}</div>`,'Pobreza: estimación comunal 2024 del MDSF (áreas pequeñas, CASEN). Hacinamiento: Censo 2024.')+
@@ -606,16 +356,6 @@ function revision(P,C){
 
 // ---------- indicadores en vivo ----------
 function refreshDL(){const P=projs[cur];const a=$('dl-inst'),b=$('dl-ut');if(a)a.innerHTML=sugInst(P).map(x=>`<option value="${esc(x)}"></option>`).join('');if(b)b.innerHTML=sugUT(P).map(x=>`<option value="${esc(x)}"></option>`).join('')}
-function refreshLive_old(){
- const P=projs[cur];if(!P)return;if(useP(P)){liveGen(P);renderProg();return}const C=G.calc(P);
- const d=$('live-dem');if(d)d.innerHTML=`<div><span class="sub">Atenciones año 1</span><b>${fmt(C.at1)}</b></div><div><span class="sub">Atenciones año 10</span><b>${fmt(C.at10)}</b></div><div><span class="sub">Déficit actual</span><b>${fmt(C.at1-num(P.demanda.produccion))}</b></div>`;
- const c=$('live-cea');if(c)c.innerHTML=P.alts.map((a,i)=>`<div><span class="sub">CEA ${esc(a.nombre)}${i===C.best?' (menor)':''}</span><b>$${fmt(C.alts[i].cea)}</b></div>`).join('')+`<div><span class="sub">Inversión total</span><b>$${fmt(C.invTotal)}</b></div>`;
- const f=$('live-fin');if(f)f.textContent=`Costo anual proyectado $${fmt(C.finTot[0])}; aporte MINSAL $${fmt(C.finTot[1])}; el municipio debe comprometer $${fmt(C.finTot[0]-C.finTot[1])} al año.`;
- const hd=$('hd-cea');if(hd)hd.textContent='CEA '+P.alts[C.best].nombre+': $'+fmt(C.alts[C.best].cea);
- const O=G.observaciones(P,C);
-renderProg();
- if(0)document.querySelectorAll('[data-tabdot]').forEach(el=>{const s=+el.dataset.tabdot,os=O.filter(o=>SECS[s].caps.includes(o.cap)||(s===0&&o.cap===0));el.style.background=os.some(o=>o.nivel==='error')?'var(--bad)':os.length?'#d97706':'#16a34a';el.title=os.length?os.length+' observaciones':'Listo'});
-}
 
 // ---------- vistas ----------
 function route(){
@@ -623,42 +363,16 @@ function route(){
  if(!PERFIL&&!sessionStorage.getItem(SS)){showLogin();return}
  if(sessionStorage.getItem(SS)==='fuera'){showLogin();return}
  hideLogin();
- const m=location.hash.match(/^#p\/([\w]+)\/(\d+|a)/);
- if(m&&projs[m[1]]){cur=m[1];useP(projs[cur]);if(m[2]==='a'){location.replace('#p/'+cur+'/0');return}tab=Math.min(+m[2],SECS.length-1);if(stepIdx(tab)>pasoDe(projs[cur])){location.replace('#p/'+cur+'/'+stepOf(pasoDe(projs[cur])));return}if(projs[cur].ult!==m[2]){projs[cur].ult=m[2];lsSave()}renderProj()}
+ const m=location.hash.match(/^#p\/([\w]+)\/(\d+|a|r)(?:\/(\d+))?/);VISTA='';
+ if(m&&projs[m[1]]){cur=m[1];useP(projs[cur]);if(m[2]==='a'){location.replace('#p/'+cur+'/0');return}if(m[2]==='r'){if(pasoDe(projs[cur])<SECS.length-1){location.replace('#p/'+cur+'/'+pasoDe(projs[cur]));return}VISTA='r';RCAP=+m[3]||0;tab=PerfilaShell.secRedaccion(projs[cur]);renderProj();renderLista();renderMe();return}
+  tab=Math.min(+m[2],SECS.length-1);if(stepIdx(tab)>pasoDe(projs[cur])){location.replace('#p/'+cur+'/'+stepOf(pasoDe(projs[cur])));return}if(projs[cur].ult!==m[2]){projs[cur].ult=m[2];lsSave()}renderProj()}
  else if(location.hash.startsWith('#catalogo')){cur=null;renderCatalogo(location.hash.split('/')[1])}
  else if(location.hash==='#admin'){cur=null;renderAdmin()}
  else if(location.hash==='#perfil'){cur=null;$('main').innerHTML=`<div style="max-width:520px">${renderPerfil(false)}</div>`}
  else{cur=null;renderHome()}
  renderLista();renderMe();
 }
-function renderProj_old(){
- if(projs[cur].meta.comuna&&!projs[cur].diag.autoComuna&&!num(projs[cur].diag.pobComuna)&&autoComuna(projs[cur],projs[cur].meta.comuna))queueSave(cur,projs[cur]);
- const P=projs[cur],gen=useP(P),tipo=tipoNom(P);
- const prev=tab==='a'?null:tab===0?'a':tab-1,next=tab==='a'?0:tab<SECS.length-1?tab+1:null;
- $('main').innerHTML=`<div class="top"><div><h1>${esc(P.meta.nombre||'Postulación sin nombre')}</h1><p class="sub">${esc(P.meta.comuna||'Comuna por definir')} · ${esc(tipo)} · ${esc(P.meta.fuente||'fondo por definir')}</p></div></div>
- <div class="work"><div>
- <nav class="tabs" aria-label="Pasos"><a class="tab${tab==='a'?' on':''}" href="#p/${cur}/a" style="text-decoration:none;color:inherit">Preguntas clave</a>${SECS.map((s,i)=>i+1>pasoDe(P)?`<span class="tab lock" aria-disabled="true" title="Termina los pasos anteriores con Siguiente">${i+1}. ${esc(s.t)}</span>`:`<a class="tab${i===tab?' on':''}" href="#p/${cur}/${i}" style="text-decoration:none;color:inherit"${i===tab?' aria-current="page"':''}>${i+1}. ${esc(s.t)}</a>`).join('')}</nav>
- ${P.meta.fuente&&!esSNI(P.meta.fuente)&&tab!=='a'?`<div class="alert bad"><b>El fondo elegido (${esc(P.meta.fuente)}) ${gen?'no pasa por el SNI.</b> Este estudio sigue el formato preinversional del SNI (Subtítulo 31.02).':'no corresponde a un SAR.</b> La construcción de un SAR va por el SNI, Subtítulo 31.02.'} <a href="#p/${cur}/a" style="color:inherit">Revisar el fondo</a></div>`:''}
- <div id="sec">${tab==='a'?asist(P):sec(tab)}</div>
- ${tab==='a'?'':`<div id="bloq"></div><div class="nav2">${`<a class="btn ghost" href="#p/${cur}/${prev}">← Atrás</a>`}${next!==null?`<button class="btn" type="button" data-next="${tab}">Siguiente: ${esc(SECS[next].t)} →</button>`:''}</div>`}
- </div><aside class="prog" id="prog" aria-label="Avance del estudio"></aside></div>`;
- refreshLive();fuenteHint();
-}
-function progreso_old(P){useP(P);
- const C=G.calc(P),O=G.observaciones(P,C);
- const st=os=>os.some(o=>o.nivel==='error')?'error':os.length?'aviso':'ok';
- const K=P.claves;
- const items=[['Preguntas clave',K&&K.generado?'ok':(!K&&P.meta.nombre?'ok':'error'),'a']].concat(SECS.slice(0,-1).map((S,i)=>[(i+1)+'. '+S.t,st(O.filter(o=>i===0?o.cap===0:S.caps.includes(o.cap))),i]));
- const w={ok:1,aviso:0.8,error:0},pc=Math.round(items.reduce((a,x)=>a+w[x[1]],0)/items.length*100);
- return {items,pc,errs:items.filter(x=>x[1]==='error').length,C};
-}
-function renderProg_old(){
- const P=projs[cur],el=$('prog');if(!el)return;const {items,pc,errs}=progreso(P);
- el.innerHTML=`<h2>Avance del preinversional</h2><div class="pc">${pc}%</div><div class="bar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance"><i style="width:${pc}%"></i></div><p class="st">${errs?`${errs} parte${errs>1?'s':''} sin completar`:'Todo completo. Quedan observaciones por revisar.'}</p>
- <ul class="pi">${items.map(([t,s,go])=>stepIdx(go)>pasoDe(P)?`<li><a aria-disabled="true" style="color:#94a3b8;cursor:not-allowed"><span class="ic error" aria-hidden="true"></span><span>${esc(t)} (bloqueado)</span></a></li>`:`<li><a href="#p/${cur}/${go}"><span class="ic ${s}" aria-hidden="true">${s==='ok'?'✓':s==='aviso'?'!':''}</span><span>${esc(t)}<span style="position:absolute;left:-9999px"> (${s==='ok'?'listo':s==='aviso'?'con observaciones':'falta'})</span></span></a></li>`).join('')}</ul>
- ${pasoDe(P)>=SECS.length?`<a class="btn" style="width:100%;justify-content:center" href="#p/${cur}/9">Revisar y descargar Word</a>`:'<p class="st">La descarga se habilita al terminar todos los pasos.</p>'}<p class="st" style="margin-top:8px">✓ listo · ! con observaciones · ○ falta información</p>
- <h2 style="margin-top:18px">Recordatorios</h2><ul class="rem">${recs(cur).map(r=>recLi(r,cur,false)).join('')||'<li class="st">Sin recordatorios.</li>'}</ul>${remForm(cur)}`;
-}
+
 
 // ---------- eventos ----------
 document.addEventListener('input',e=>{
@@ -710,28 +424,32 @@ document.addEventListener('click',async e=>{
  if(t.dataset.zadd){const pre=t.dataset.zadd,P=projs[cur],o=pre==='claves'?P.claves:P.demanda,c=findCom($('zadd-'+pre).value);if(!c){$('zadd-'+pre).focus();return}o.zona=[...new Set((o.zona||[]).concat(c[0]))];recalcPob(P,pre);touch();$('sec').innerHTML=tab==='a'?asist(P):sec(tab);return}
  if(t.dataset.zprov){const pre=t.dataset.zprov,P=projs[cur],o=pre==='claves'?P.claves:P.demanda,dc=datoCom((P.claves&&P.claves.comuna)||P.meta.comuna);if(dc){o.zona=[...new Set((o.zona||[]).concat(CDATA.datos.filter(x=>String(x[2]).slice(0,3)===String(dc[2]).slice(0,3)&&x[0]!==dc[0]).map(x=>x[0])))]}recalcPob(P,pre);touch();$('sec').innerHTML=tab==='a'?asist(P):sec(tab);return}
  if(t.dataset.zrm){const [pre,n]=t.dataset.zrm.split('|'),P=projs[cur],o=pre==='claves'?P.claves:P.demanda;o.zona=(o.zona||[]).filter(x=>x!==n);recalcPob(P,pre);touch();$('sec').innerHTML=tab==='a'?asist(P):sec(tab);return}
- if(t.dataset.asub){projs[cur].claves.sub=+t.dataset.asub;touch();$('sec').innerHTML=asist(projs[cur]);window.scrollTo(0,0);return}
- if(t.dataset.anext){const P=projs[cur],n=+t.dataset.anext,e=asistErr(P,n);if(e){$('bloq').innerHTML=`<div class="bloq" role="alert">${esc(e)}</div>`;$('bloq').scrollIntoView({block:'center'});return}P.claves.sub=n+1;touch();$('sec').innerHTML=asist(P);window.scrollTo(0,0);return}
- if(t.dataset.next!==undefined){const P=projs[cur],tb=+t.dataset.next,es=erroresPaso(P,tb);if(es.length){$('bloq').innerHTML=`<div class="bloq" role="alert"><b>Para seguir, completa esto:</b><ul>${es.map(o=>`<li>${esc(o.t)}</li>`).join('')}</ul>${es.some(o=>o.fix==='cifras')?`<button type="button" class="btn sm" data-fixcifras="1" style="margin-top:8px">Corregir cifras del texto (sin IA)</button>`:''}</div>`;$('bloq').scrollIntoView({block:'center'});return}P.paso=Math.max(pasoDe(P),stepIdx(tb)+1);touch();location.hash='#p/'+cur+'/'+(tb+1);return}
+ if(t.dataset.asub){projs[cur].claves.sub=+t.dataset.asub;touch();$('sec').innerHTML=asist(projs[cur]);scTo(0);return}
+ if(t.dataset.anext){const P=projs[cur],n=+t.dataset.anext,e=asistErr(P,n);if(e){$('bloq').innerHTML=`<div class="bloq" role="alert">${esc(e)}</div>`;$('bloq').scrollIntoView({block:'center'});return}P.claves.sub=n+1;touch();$('sec').innerHTML=asist(P);scTo(0);return}
+ if(t.dataset.next!==undefined){const P=projs[cur],tb=+t.dataset.next,es=erroresPaso(P,tb);if(es.length){$('bloq').innerHTML=`<div class="bloq" role="alert"><b>Para seguir, completa esto:</b><ul>${es.map(o=>`<li>${esc(o.t)}</li>`).join('')}</ul>${es.some(o=>o.fix==='cifras')?`<button type="button" class="btn sm" data-fixcifras="1" style="margin-top:8px">Corregir cifras del texto (sin IA)</button>`:''}</div>`;$('bloq').scrollIntoView({block:'center'});return}P.paso=Math.max(pasoDe(P),stepIdx(tb)+1);touch();location.hash='#p/'+cur+'/'+(tb===SECS.length-2?'r':tb+1);return}
  if(t.id==='dl'){if(typeof eligBloqueo==='function'&&cur&&projs[cur]&&eligBloqueo(projs[cur])){rerenderSec();return}descargar(t);return}
  if(t.id==='dlrev'){descargarRev(t);return}
  if(t.id==='dlxl'){descargarXL(t);return}
  if(t.id==='dlof'){descargarXL(t,true);return}
  if(t.dataset.ai){redactar(t);return}
 });
-window.addEventListener('hashchange',()=>{route();$('main').focus({preventScroll:true});window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{route();$('main').focus({preventScroll:true});scTo(0)});
 
 // ---------- Word ----------
+// Guarda un archivo: con el permiso de descargas del artifact o con un enlace temporal en la web.
+async function guardarArchivo(name,blob){DL=DL||await window.claude?.use('downloads');
+ if(DL)await DL.save({filename:name,data:blob});
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}}
+// Arma el Word sin descargarlo: lo usan el botón y la carpeta BIP (.zip).
+async function armarWord(P,st){
+ if(typeof orqAntesDeDescargar==='function')await orqAntesDeDescargar(P,st);
+ st.textContent='Generando mapas y gráficos…';const [ctx]=await figurasDe(P);st.textContent='Armando el Word…';useP(P);const {doc}=G.buildDoc(P,window.docx,ctx);const blob=await window.docx.Packer.toBlob(doc);
+ return {blob,name:nombreWord(P)}}
+const nombreWord=P=>(PerfilaV.esVia(P)?{fril:'FRIL_',c33:'Circular33_',f8:'FNDR8_'}[P.v.via]:'Preinversional_')+(P.meta.nombre||'SAR').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').slice(0,60)+'.docx';
 async function descargar(btn){
  const P=projs[cur],st=$('dl-st');btn.disabled=true;st.textContent='Generando…';
- try{
-  if(typeof orqAntesDeDescargar==='function')await orqAntesDeDescargar(P,st);
-  st.textContent='Generando mapas y gráficos…';const [ctx]=await figurasDe(P);st.textContent='Armando el Word…';const {doc}=G.buildDoc(P,window.docx,ctx);const blob=await window.docx.Packer.toBlob(doc);
-  const name=(PerfilaV.esVia(P)?{fril:'FRIL_',c33:'Circular33_',f8:'FNDR8_'}[P.v.via]:'Preinversional_')+(P.meta.nombre||'SAR').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').slice(0,60)+'.docx';
-  DL=DL||await window.claude?.use('downloads');
-  if(DL){await DL.save({filename:name,data:blob});st.textContent='Listo.'}
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();st.textContent='Listo.'}
- }catch(err){st.textContent=err&&/declin|cancel|abort/i.test(String(err.code||err.message))?'Descarga cancelada.':'No se pudo descargar: '+(err?.message||err);}
+ try{const W=await armarWord(P,st);await guardarArchivo(W.name,W.blob);st.textContent='Listo.'}
+ catch(err){st.textContent=err&&/declin|cancel|abort/i.test(String(err.code||err.message))?'Descarga cancelada.':'No se pudo descargar: '+(err?.message||err);}
  btn.disabled=false;
 }
 
@@ -740,8 +458,7 @@ async function descargarRev(btn){
  try{const [ctx]=await figurasDe(P);const {pend,obs}=G.buildDoc(P,window.docx,ctx);let aud=null;try{useP(P);aud=PerfilaAg.auditar(P,G)}catch(e){}
   const doc=PreinvGen.hojaRevision(P,window.docx,{pend,aud,obs,notas:P.revNotas,ia:P.auditoria,docs:docsItems(P).map(x=>[x.t,{ok:'Adjunto',na:'No aplica'}[x.st]||'Por adjuntar']).concat(PerfilaV.esVia(P)&&P.v.via==='f8'?[]:[['Certificado de no postulación a otras fuentes de financiamiento','Por emitir'],['Certificado de asesoría técnica (inspección técnica municipal)','Por emitir'],['Compromiso de operación y mantención','Por emitir']])});const blob=await window.docx.Packer.toBlob(doc);
   const name='Hoja_Revision_Interna_'+(P.meta.nombre||'proyecto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_').slice(0,50)+'.docx';
-  DL=DL||await window.claude?.use('downloads');
-  if(DL){await DL.save({filename:name,data:blob})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+  await guardarArchivo(name,blob);
   st.textContent='Listo.'}catch(err){st.textContent=err&&/declin|cancel|abort/i.test(String(err.code||err.message))?'Descarga cancelada.':'No se pudo descargar: '+(err?.message||err)}
  btn.disabled=false}
 
@@ -776,6 +493,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261222m"></script>
+<script src="perfila-admin.js?v=20261222n"></script>
 </body>
 </html>
