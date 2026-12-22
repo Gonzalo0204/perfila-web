@@ -104,8 +104,12 @@ const minus=t=>String(t||'').replace(/^(\s*)(\p{Lu})(?!\p{Lu})/u,(m,a,c)=>a+c.to
 function fraseProblema(t){const s=String(t||'').trim().replace(/\.$/,'');return esOracion(s)?'que '+minus(s):minus(s)}
 
 /* ---------- Oraciones que niegan recintos que el catastro sí tiene ---------- */
-const NIEGA=/\b(no\s+(se\s+)?(identifica|registra|observa|encuentra|detecta|reconoce|existe|hay|cuenta\s+con)n?|ning[uú]n|sin)\s+(\p{L}+\s+){0,3}?(recintos?|espacios?\s+(deportivos?|p[uú]blicos?|comunitarios?)|instalaciones|equipamientos?|canchas?)\b(?![^.]*\b(en\s+buen\s+estado|habilitad|certificad|con\s+capacidad\s+cuantificada|cuantificad))/iu;
-const niegaRecintos=t=>NIEGA.test(String(t||''));
+// Oración que niega recintos que el catastro sí registra (misma regla en app/limpieza.js y core/textos.js; la prueba compara ambas).
+// Cubre tiempos y formas ("no identifica", "no identificó", "no se han registrado", "no existen", "no hay", "ningún recinto", "carece de recintos")
+// y exige que hable del catastro, la oferta o la prestación del servicio, para no tocar el problema ni las causas.
+const NIEGA_RX = /(\bno\s+(se\s+)?(ha(n|bría|brían)?\s+)?(sido\s+)?(identific|registr|observ|encontr|detect|reconoc|catastr|levant|exist|hay\b|cuenta|dispone|presta)\p{L}*\s+(con\s+|de\s+)?((ning[uú]n|otros?|actualmente|hoy|a\s+la\s+fecha)\s+)*|\bcarece(n)?\s+de\s+|\bning[uú]n(a)?\s+)(\p{L}+\s+){0,2}?(recintos?|espacios?\s+(deportivos?|p[uú]blicos?|comunitarios?|recreativos?)|instalaciones|equipamientos?|canchas?|infraestructura\s+(deportiva|comunitaria))\b(?![^.]*\b(en\s+buen\s+estado|habilitad|certificad|adecuad|en\s+condiciones))/iu;
+const NIEGA_CTX = /catastr|oferta|identific|registr|exist|\bhay\b|prest|levant|entorno|[aá]rea de influencia/i;
+const niegaRecintos=t=>{const x=String(t||'');return NIEGA_RX.test(x)&&NIEGA_CTX.test(x)};
 function sinNegacionCatastro(t,total){const q=[],s=String(t==null?'':t);if(!total||!niegaRecintos(s))return {texto:s,quitadas:q};
  return {texto:parrafos(s,p=>p.split(ORAC).filter(o=>{if(niegaRecintos(o)){q.push(o.trim());return false}return true}).join(' ')),quitadas:q}}
 
@@ -118,7 +122,7 @@ function problemasTexto(t){const s=String(t||''),p=[];
  VIEJAS.forEach(v=>{if(new RegExp('["“«‘]'+v,'i').test(s))p.push('remisión antigua: '+v)});
  return p}
 
-const API={puntuacion,esOracion,fraseProblema,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
+const API={NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.PerfilaLimpio=API;
 })(typeof window!=='undefined'?window:globalThis);
