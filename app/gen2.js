@@ -71,6 +71,8 @@ function calc(P){
  return {T,H,r,cb,proy,dem1,demAvg,of,def1,alts,best,frc:frc(r,H)};
 }
 
+// Nombre del indicador de costo-eficiencia: "CAE por usuario-hora" en vez de repetir "Costo Anual Equivalente (CAE)".
+function indicadorNom(T){T=T||{};const uSing=String(T.unidad||'usuario').replace(/ anuales?$/,'').replace(/s\b/g,'');return !T.indicador||/^\s*costo anual equivalente\s*\(cae\)\s*$/i.test(T.indicador)?'CAE por '+uSing:T.indicador}
 // Cifras de demanda cerradas (las mismas de las tablas) para el redactor y la revisión: el texto no recalcula.
 function cifrasDemanda(P,C){C=C||calc(P);const g=P.g||{},pr=C.proy||[];if(!pr.length||!num(g.pobObj))return null;const R0=Math.round,b=pr[0],a1=pr[1]||b,f=pr[pr.length-1];
  return {unidad:(C.T&&C.T.unidad)||'',poblacion_objetivo_base:num(g.pobObj),coeficiente_demanda:num(g.coef)||1,oferta_actual:R0(C.of),
@@ -78,7 +80,7 @@ function cifrasDemanda(P,C){C=C||calc(P);const g=P.g||{},pr=C.proy||[];if(!pr.le
   demanda_ultimo_anio:R0(f[2]),deficit_ultimo_anio:R0(f[2]-C.of),anio_final:f[0],demanda_promedio:R0(C.demAvg||0),
   validas:pr.flatMap(r=>[R0(r[2]),R0(r[2]-C.of)]).concat([R0(C.demAvg||0),R0(C.of)])}}
 // Recintos del catastro (oferta del mismo servicio) marcados por el usuario.
-function recintosCat(P){return ((P.ev||{}).cat||[]).filter(r=>r&&String(r[0]||'').trim()).map(r=>({nombre:String(r[0]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null}))}
+function recintosCat(P){const TX=typeof window!=='undefined'&&window.PerfilaTxt;return ((P.ev||{}).cat||[]).filter(r=>r&&String(r[0]||'').trim()).map(r=>({nombre:TX&&TX.nombreRecinto?TX.nombreRecinto(r[0]):String(r[0]).trim(),tipo:r[1]||'',estado:r[2]||'',distancia_m:num(r[3])||null}))}
 // ---------- observaciones ----------
 function observaciones(P,C){
  const g=P.g,M=P.meta,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
@@ -104,7 +106,8 @@ function observaciones(P,C){
  // Textos de borrador en campos que van al documento (oferta actual, modelo de gestión, financiamiento de la operación).
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX&&TX.revisarCifrasDemanda){const CF=cifrasDemanda(P,C),u=(CF&&CF.unidad)||'';
   // Demanda escrita en el texto = la de las tablas (p. ej. no confundir la población objetivo con la demanda).
-  if(CF)[['demandaDesc',6,'La descripción de la demanda'],['ofertaDesc',6,'La oferta actual'],['situacionBase',7,'La situación base']].forEach(([k,n,l])=>{TX.revisarCifrasDemanda(g[k],CF,u).forEach(e=>{add(n,'error',`${l} ${e.motivo}. Usa "Corregir cifras del texto" o vuelve a redactar el paso.`);O[O.length-1].fix='cifras'})});
+  if(CF)[['demandaDesc',6,'La descripción de la demanda'],['ofertaDesc',6,'La oferta actual'],['situacionBase',7,'La situación base'],['altJust',8,'La justificación de la alternativa'],['gestion',10,'El modelo de gestión']].forEach(([k,n,l])=>{const e=TX.revisarCifrasDemanda(g[k],CF,u);if(e.length){add(n,'error',`${l} ${e.map(x=>x.motivo).join('; ')}. Usa "Corregir cifras del texto" o vuelve a redactar el paso.`);O[O.length-1].fix='cifras'}});
+  [['textos','alcance',5,'El alcance'],['textos','politica',1,'El marco de política']].forEach(([o,k,n,l])=>{const e=TX.revisarCifrasDemanda((P[o]||{})[k],CF||{},u);if(CF&&e.length){add(n,'error',`${l} ${e.map(x=>x.motivo).join('; ')}. Usa "Corregir cifras del texto".`);O[O.length-1].fix='cifras'}});
   const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr)){add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Usa "Corregir cifras del texto": nombra los recintos y deja la oferta efectiva en 0 hasta verificarla en terreno.`);O[O.length-1].fix='cifras'}}}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;[['ofertaDesc',6,'La oferta actual'],['gestion',10,'El modelo de gestión'],['finOp',10,'El financiamiento de la operación']].forEach(([k,n,l])=>{const v=String(g[k]||'').trim();if(!v)return;const b=TX?TX.textoBorrador(v):v.length<40?'muy corto':'';if(b)add(n,'aviso',`${l} parece un borrador (${b}): "${v.slice(0,60)}". Redáctalo o usa "Redactar con IA".`)})}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX){[['problema','centralCorto',4,'del árbol de problemas'],['objetivos','generalCorto',2,'del árbol de objetivos']].forEach(([o,k,n,l])=>{const v=String((P[o]||{})[k]||'').trim();if(v&&TX.palabras(v).length>TX.MAX_PALABRAS_NODO)add(n,'aviso',`La frase central ${l} tiene ${TX.palabras(v).length} palabras: máximo ${TX.MAX_PALABRAS_NODO}.`)})}}
@@ -414,6 +417,6 @@ function mkFUG(E){const {P_,X3,com}=E;
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+const API={indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);

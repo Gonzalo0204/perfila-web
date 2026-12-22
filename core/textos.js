@@ -96,7 +96,7 @@ export function revisarCifrasDemanda(texto, cifras, unidad) {
   let m;
   while ((m = re.exec(t))) {
     const v = aNum(m[1]);
-    if (ok.has(v)) continue;
+    if (ok.has(v) || out.some((x) => x.valor === v)) continue;
     // "un coeficiente de 2 usuarios-hora anuales por habitante" no es una cifra de demanda
     if (/^[\w-]*\s*(anuales?\s+)?(por|\/)\s*(habitante|persona|beneficiario|usuario)/i.test(t.slice(m.index + m[0].length, m.index + m[0].length + 40))) continue;
     const motivo = v === Math.round(cifras.poblacion_objetivo_base || -1)
@@ -108,6 +108,15 @@ export function revisarCifrasDemanda(texto, cifras, unidad) {
 }
 
 // ---------- Oferta actual frente al catastro ----------
+/** Nombre del recinto sin la distancia que a veces trae pegada: "Parque Juan Pablo II (792 m)" → "Parque Juan Pablo II". */
+export function nombreRecinto(n) {
+  return String(n || '').replace(/\s*\(\s*(?:a\s+)?[\d.,]+\s*(?:m|km|metros)\s*\)\s*$/i, '').trim();
+}
+const conDistancia = (x) => nombreRecinto(x.nombre) + (x.distancia_m ? ` (a ${fmtCL(x.distancia_m)} m)` : '');
+/** "Parque X (792 m) (a 792 m)" → "Parque X (a 792 m)". */
+export function limpiarDistanciaDoble(t) {
+  return String(t || '').replace(/\(\s*(?:a\s+)?([\d.,]+)\s*(m|km)\s*\)\s*\(\s*a\s+\1\s*\2\s*\)/gi, '(a $1 $2)');
+}
 const NIEGA_RECINTOS = /no se (identifican|registran|observan|encuentran|detectan|reconocen)\s+(recintos|espacios|instalaciones|equipamientos?|canchas|infraestructuras?)|no (existen|hay) (recintos|espacios deportivos|instalaciones|canchas|equipamientos?)|no corresponde informar distancias/i;
 export function contradiceCatastro(texto, nRecintos) {
   return Number(nRecintos) > 0 && NIEGA_RECINTOS.test(String(texto || ''));
@@ -118,7 +127,7 @@ export function reglaOfertaCatastro(recintos, unidad) {
   const r = (recintos || []).filter((x) => x && x.nombre);
   const u = unidad || 'la unidad de demanda';
   if (!r.length) return 'El catastro no registra recintos en el área de influencia: puedes escribir "no se identifican recintos catastrados en el área de influencia".';
-  const lista = r.map((x) => x.nombre + (x.distancia_m ? ` (a ${fmtCL(x.distancia_m)} m)` : '')).join(', ');
+  const lista = r.map(conDistancia).join(', ');
   return `El catastro registra ${r.length} recinto${r.length > 1 ? 's' : ''} en el área de influencia: ${lista}. PROHIBIDO escribir "no se identifican recintos" o que no existe oferta. Escribe que en el área de influencia se identifican ${r.length} recintos catastrados (nómbralos con su distancia), que no cuentan con capacidad efectiva cuantificada en ${u} ni estado de conservación verificado en terreno, y que por eso, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`;
 }
 
@@ -154,8 +163,8 @@ export function corregirCifrasDemanda(texto, cifras, unidad) {
 export function corregirOfertaCatastro(texto, recintos, unidad) {
   const r = (recintos || []).filter((x) => x && x.nombre);
   if (!contradiceCatastro(texto, r.length)) return { texto: String(texto || ''), cambio: false };
-  const lista = r.map((x) => x.nombre + (x.distancia_m ? ` (a ${fmtCL(x.distancia_m)} m)` : '')).join(', ');
+  const lista = r.map(conDistancia).join(', ');
   const abre = `En el área de influencia se identifican ${r.length} recinto${r.length > 1 ? 's' : ''} catastrado${r.length > 1 ? 's' : ''}: ${lista}. ${r.length > 1 ? 'Estos recintos no cuentan' : 'Este recinto no cuenta'} con capacidad efectiva cuantificada en ${unidad || 'la unidad de demanda'} ni con estado de conservación verificado en terreno, por lo que, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`;
   const resto = String(texto).split(/\n\s*\n/).map((p) => oraciones(p).filter((o) => !NIEGA_RECINTOS.test(o) && !/^En consecuencia, no corresponde/i.test(o)).join(' ')).filter((p) => p.trim()).join('\n\n');
-  return { texto: abre + (resto ? '\n\n' + resto : ''), cambio: true };
+  return { texto: limpiarDistanciaDoble(abre + (resto ? '\n\n' + resto : '')), cambio: true };
 }
