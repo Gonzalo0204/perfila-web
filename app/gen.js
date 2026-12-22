@@ -186,7 +186,7 @@ function buildDoc(P,D,ctx){
  const servicio=(M.servicio||K.servicioSalud||'').replace(/^servicio de salud\s*/i,'').trim();
  const estab=(K.establecimiento||'').trim();
  const nomSAR=(()=>{const m=(M.nombre||'').match(/\(SAR\)\s*(.*?)(,|$)/);return (m&&m[1]?m[1].trim():estab).replace(/^(sapu|sar|cesfam|cecosf|ces)\s+/i,'')})();
- const R=(t,o={})=>new TextRun({text:String(t),size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});
+ const R=(t,o={})=>new TextRun({text:MARCA.test(String(t))?sinMarcas(t):String(t), /* ningún [DATO PENDIENTE] llega al Word: va a la hoja de revisión */size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});
  // Pendientes: en el texto solo un código corto [P-NN]; el detalle va a la Hoja de Revisión Interna.
  const PENDS=[];let capAct='Portada';
  const pcode=t=>{t=String(t||'').trim().replace(/\.$/,'');let e=PENDS.find(x=>x.falta.toLowerCase()===t.toLowerCase()&&x.cap===capAct);if(!e){e={id:'P-'+String(PENDS.length+1).padStart(2,'0'),cap:capAct,falta:t};PENDS.push(e)}return e.id};
@@ -321,7 +321,7 @@ function buildDoc(P,D,ctx){
  const GT=RcG&&RcG.actividades.length?RcG.actividades.map(a=>[a.actividad,a.mes_inicio,a.mes_termino]):P.gantt;
  {const nm=Math.max(12,...GT.map(g=>num(g[2])));const cw=Math.floor(5400/nm),gw=[W-cw*nm].concat(Array(nm).fill(cw));
  const gc=(w,fill,t,center,b)=>new TableCell({width:{size:w,type:WidthType.DXA},margins:{left:center?0:80,right:0},borders:{top:brd,bottom:brd,left:brd,right:brd},shading:fill?{type:ShadingType.SOLID,fill,color:fill}:undefined,children:[new Paragraph({alignment:center?AlignmentType.CENTER:AlignmentType.LEFT,children:t?[R(t,{size:center?14:17,bold:b,color:fill==='1F4E79'?'FFFFFF':undefined})]:[]})]});
- X.push(new Table({width:{size:gw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:gw,rows:[new TableRow({tableHeader:true,children:[gc(gw[0],GRH,'Actividad / Mes',false,true)].concat(Array.from({length:nm},(_,i)=>gc(cw,GRH,String(i+1),true,true)))}),...GT.map(([n,a,b])=>new TableRow({cantSplit:true,children:[gc(gw[0],null,n)].concat(Array.from({length:nm},(_,i)=>gc(cw,(i+1>=num(a)&&i+1<=num(b))?'1F4E79':null,'',true)))}))]}));
+ X.push(new Table({width:{size:gw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:gw,rows:[new TableRow({tableHeader:true,children:[gc(gw[0],GRH,'Actividad / Mes',false,true)].concat(Array.from({length:nm},(_,i)=>gc(cw,GRH,String(i+1),true,true)))}),...GT.map(([n,a,b])=>new TableRow({cantSplit:true,children:[gc(gw[0],null,n)].concat(Array.from({length:nm},(_,i)=>gc(cw,(i+1>=num(a)&&i+1<=num(b))?'1F4E79':null,(i+1>=num(a)&&i+1<=num(b))?'■':'',true)))}))]}));
  X.push(CAP('Carta Gantt','elaboración propia'));}
  // Plazo con fechas y estados de pago: los calcula el motor (core/calc_engine.js), sin IA.
  {const PC=typeof PerfilaCore!=='undefined'?PerfilaCore:null,cr=P.crono||{};

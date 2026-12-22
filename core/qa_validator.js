@@ -2,7 +2,7 @@
 // Validador determinístico Anti-RS / Anti-OT / Anti-FI para Perfila (SNI Chile)
 import { calcularMatriz } from './calc_engine.js';
 import { evaluarElegibilidad } from './elegibilidad.js';
-import { textoBorrador, palabras, MAX_PALABRAS_NODO } from './textos.js';
+import { revisarCifrasDemanda, contradiceCatastro, textoBorrador, palabras, MAX_PALABRAS_NODO } from './textos.js';
 
 // matriz: resultado de calcularMatriz (se calcula aquí si no viene). Los topes y la O&M se revisan con las
 // cifras del motor de cálculo (presupuesto por partida), no con lo que diga el texto.
@@ -284,4 +284,22 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
     advertencias: warnings.concat((elegibilidad.avisos || []).map((x) => `[QA-ELEG] ${x}`)),
     elegibilidad
   };
+}
+/**
+ * Auditoría de los textos ya redactados (capítulos o secciones): cifras de demanda y catastro.
+ * - QA-DEM-01: una cifra escrita junto a la unidad de demanda que no es la de las tablas (p. ej. la población objetivo como demanda).
+ * - QA-OFE-01: el texto dice que no hay recintos y el catastro tiene recintos.
+ * @param {string[]|Object<string,string>} textos
+ * @returns {{ aprobado: boolean, errores: string[] }}
+ */
+export function runQATextos(textos, projectData, matriz) {
+  const lista = Array.isArray(textos) ? textos.map((t, i) => [String(i + 1), t]) : Object.entries(textos || {});
+  const D = matriz && matriz.demanda, u = projectData.unidad_demanda || 'usuarios anuales', n = (projectData.catastro || []).length;
+  const errores = [];
+  if (D) {
+    const cifras = { ...D, validas: (D.proyeccion || []).flatMap((r) => [r.demanda, r.deficit]) };
+    lista.forEach(([k, t]) => revisarCifrasDemanda(t, cifras, u).forEach((e) => errores.push(`[QA-DEM-01] Sección ${k}: el texto ${e.motivo}.`)));
+  }
+  lista.forEach(([k, t]) => { if (contradiceCatastro(t, n)) errores.push(`[QA-OFE-01] Sección ${k}: dice que no se identifican recintos, pero el catastro tiene ${n}. Debe nombrarlos y explicar que su capacidad no está cuantificada (oferta efectiva 0 hasta verificarla).`); });
+  return { aprobado: !errores.length, errores };
 }

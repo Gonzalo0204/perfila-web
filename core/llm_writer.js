@@ -7,6 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { prepararPlanRedaccion, cargarMasterParams } from './chapter_runner.js';
 import { ejecutarEditorCoherencia } from './agents/editor_agent.js';
+import { runQATextos } from './qa_validator.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -215,6 +216,8 @@ export async function generarInformeCompleto(projectData) {
   );
 
   const revision = ejecutarEditorCoherencia(projectData, prep.capitulos.map((c, i) => ({ ...c, texto: textos[i] })), M);
+  const qaT = runQATextos(Object.fromEntries(prep.capitulos.map((c, i) => [c.titulo, textos[i]])), projectData, M);
+  if (!qaT.aprobado) { revision.aprobado = false; revision.hallazgos = (revision.hallazgos || []).concat(qaT.errores); }
   if (!revision.aprobado) {
     console.log('  [Editor_Agent] Observaciones encontradas:');
     revision.hallazgos.forEach((h) => console.log('   -', h));
