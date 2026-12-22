@@ -25,34 +25,16 @@
   };
   function nav() {
     if (document.getElementById('adm-modo')) return;
-    const side = document.querySelector('aside.side'), brand = side && side.querySelector('.brand');
-    if (!brand) return;
-    const st = document.createElement('style'); st.textContent = `
-.admsw{display:grid;grid-template-columns:1fr 1fr;background:#e2e8f0;border-radius:10px;padding:4px;margin:10px 0 4px}
-.admsw a{text-align:center;padding:7px 4px;border-radius:8px;color:#475569;text-decoration:none;font-weight:500;font-size:14px}
-.admsw a.on{background:#0f172a;color:#fff;font-weight:600}
-.admsw a:focus-visible{outline:2px solid #0369a1;outline-offset:1px}
-.side .adm{display:none}
-body.madm .side{background:#1e3a5f;border-right-color:#1e3a5f;color:#dbe4f0}
-body.madm .side .brand,body.madm .side .brand small,body.madm .side h3.adm{color:#c7d3e3}body.madm #bname{color:#fff}
-body.madm .side .adm{display:flex}body.madm .side h3.adm{display:block}
-body.madm .side>h3:not(.adm),body.madm .side>.navl:not(.adm),body.madm #nuevo,body.madm #lista{display:none}
-body.madm .admsw{background:#ffffff26}body.madm .admsw a{color:#dbe4f0}body.madm .admsw a.on{background:#fff;color:#1e3a5f}
-body.madm .admsw a:focus-visible,body.madm .side .navl.adm:focus-visible{outline:2px solid #fff;outline-offset:1px}
-body.madm .side .navl.adm{color:#e6edf6}body.madm .side .navl.adm:hover{background:#ffffff1a}
-body.madm .side .navl.adm.on{background:#fff;color:#1e3a5f;font-weight:600}
-body.madm .me{background:#ffffff14;border-color:#ffffff33;color:#fff}body.madm .me *{color:#fff}body.madm #almac{color:#c7d3e3}
-body.madm main{background:#e8eef6;border-top:4px solid #1e3a5f;min-height:100vh;max-width:none}
-body.madm main .card,body.madm main .kp>div{background:#fff;border-color:#d3dce8}`;
-    document.head.appendChild(st);
+    const menu = document.querySelector('aside.side .menu');
+    if (!menu) return;
     const sw = document.createElement('div'); sw.className = 'admsw'; sw.id = 'adm-modo'; sw.setAttribute('role', 'tablist'); sw.setAttribute('aria-label', 'Modo');
     sw.innerHTML = '<a href="#inicio" id="adm-m-f" role="tab">Formular</a><a href="#usuarios" id="adm-m-a" role="tab">Administrar</a>';
-    brand.parentNode.insertBefore(sw, brand.nextSibling);
+    menu.insertBefore(sw, menu.firstChild);
     let ref = sw;
     const h = document.createElement('h3'); h.className = 'adm'; h.textContent = 'Administración'; ref.parentNode.insertBefore(h, ref.nextSibling); ref = h;
     for (const k in VISTAS) {
       const a = document.createElement('a'); a.className = 'navl adm'; a.href = k; a.dataset.v = k;
-      a.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICO[k] + '</svg>' + VISTAS[k];
+      a.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICO[k] + '</svg><span>' + VISTAS[k] + '</span>';
       ref.parentNode.insertBefore(a, ref.nextSibling); ref = a;
     }
   }
@@ -93,9 +75,9 @@ body.madm main .card,body.madm main .kp>div{background:#fff;border-color:#d3dce8
 <td class="n" style="white-space:nowrap">${n(u.llamadas_hoy)} hoy<br><span class="st">${n(u.llamadas_30d)} en 30 días<br>≈ US$ ${usd(u.tok_in_30d, u.tok_out_30d).toFixed(2).replace('.', ',')}</span></td>
 <td><select data-a="plan" style="min-width:120px;width:auto" aria-label="Plan de ${e(u.email)}">${PLANES.map(([k, t]) => `<option value="${k}"${k === u.plan ? ' selected' : ''}>${t}</option>`).join('')}${PLANES.some(([k]) => k === u.plan) ? '' : `<option selected value="${e(u.plan)}">${e(u.plan)}</option>`}</select></td>
 <td><input type="date" data-a="vence" style="width:auto;min-width:140px" value="${e(u.vence || '')}" aria-label="Vencimiento de ${e(u.email)}"></td>
-<td><span class="tag ${ec}">${et}</span><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button class="btn sm" type="button" data-adm="guardar">Guardar</button> ${yo ? '' : u.estado === 'suspendido' ? '<button class="btn sm sec" type="button" data-adm="activar">Activar</button>' : '<button class="btn sm sec" type="button" data-adm="suspender" style="color:#b42318">Suspender</button>'}</div></td></tr>`;
+<td><span class="tag ${ec}">${et}</span><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;align-items:flex-start"><button class="btn sm" type="button" data-adm="guardar">Guardar</button> ${yo ? '' : u.estado === 'suspendido' ? '<button class="btn sm sec" type="button" data-adm="activar">Activar</button>' : '<button class="btn sm sec" type="button" data-adm="suspender" style="color:var(--bad)">Suspender</button>'}</div></td></tr>`;
     };
-    const tabla = cargando && !datos ? '<p class="st">Cargando usuarios…</p>' : msg ? `<p style="color:#b42318">${e(msg)}</p>` :
+    const tabla = cargando && !datos ? '<p class="st">Cargando usuarios…</p>' : msg ? `<p style="color:var(--bad)">${e(msg)}</p>` :
       `<div class="scroll"><table style="min-width:1000px"><thead><tr><th>Usuario</th><th>Institución</th><th>Registro</th><th class="n">Proyectos</th><th class="n">Uso de IA</th><th>Plan</th><th>Vence</th><th>Estado</th></tr></thead><tbody>${L.map(fila).join('') || '<tr><td colspan="8" class="st">Sin resultados</td></tr>'}</tbody></table></div>`;
     const foco = document.activeElement && document.activeElement.id === 'adm-q';
     main.innerHTML = `<div class="shd"><div><div class="st">Consola de administración</div><h2>Usuarios</h2></div><div class="row" style="gap:8px"><input id="adm-q" type="search" placeholder="Buscar por nombre, correo o institución" value="${e(filtro)}" style="width:300px"><button class="btn sec sm" type="button" data-adm="recargar">${cargando ? 'Actualizando…' : 'Actualizar'}</button></div></div>${kp}
@@ -127,9 +109,9 @@ ${s('llamadas_30d') && !s('tok_out_30d') ? '<div class="alert bad" style="margin
     try {
       const r = await fetch('/api/claude', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (window.PERFILA_TOKEN || '') }, body: JSON.stringify({ tarea: 'diag', prompt: 'diag' }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { box.innerHTML = `<p style="color:#b42318">El servidor respondió ${r.status}: ${e(j.error || '')}</p>`; return; }
+      if (!r.ok) { box.innerHTML = `<p style="color:var(--bad)">El servidor respondió ${r.status}: ${e(j.error || '')}</p>`; return; }
       box.innerHTML = `<p class="st">Clave de Vercel: ${e(j.clave)}. Compárala con la lista de claves de Claude Console (debe ser de la misma organización donde tienes el saldo).</p><div class="scroll"><table><thead><tr><th>Agente</th><th>Modelo</th><th>Resultado</th><th class="n">Tokens (entrada / salida)</th><th class="n">Tiempo</th></tr></thead><tbody>${(j.pruebas || []).map((p) => `<tr><td>${p.tarea === 'redactar' ? 'Redactor' : 'Auditor'}</td><td>${e(p.modelo)}</td><td>${p.ok ? '<span class="tag ok">Funciona</span>' : `<span class="tag error">Falla</span><br><span class="st">${e(p.error)}</span>`}</td><td class="n">${p.ok ? n(p.entrada) + ' / ' + n(p.salida) : '–'}</td><td class="n">${(p.ms / 1000).toFixed(1).replace('.', ',')} s</td></tr>`).join('')}</tbody></table></div>`;
-    } catch (x) { box.innerHTML = `<p style="color:#b42318">No se pudo llamar al servidor: ${e(x.message)}</p>`; }
+    } catch (x) { box.innerHTML = `<p style="color:var(--bad)">No se pudo llamar al servidor: ${e(x.message)}</p>`; }
   }
 
   async function guardar(tr, estado) {

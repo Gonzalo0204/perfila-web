@@ -9,8 +9,8 @@
   const st0 = document.createElement('style'); st0.textContent = '.pa-esp #shell,.pa-esp #loginv{visibility:hidden}'; document.head.appendChild(st0);
   // Aviso de carga mientras bajan los scripts de la app (tardan unos segundos la primera vez).
   const carga = document.createElement('div'); carga.id = 'pcarga';
-  carga.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;font:600 15px Inter,system-ui,sans-serif;color:#475569';
-  carga.innerHTML = '<span style="width:18px;height:18px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:pgira .8s linear infinite"></span>Cargando Perfila…<style>@keyframes pgira{to{transform:rotate(360deg)}}</style>';
+  carga.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--bg-app);font:600 15px Inter,system-ui,sans-serif;color:var(--text-secondary)';
+  carga.innerHTML = '<span style="width:18px;height:18px;border:3px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:pgira .8s linear infinite"></span>Cargando Perfila…<style>@keyframes pgira{to{transform:rotate(360deg)}}</style>';
   (document.body || document.documentElement).appendChild(carga);
   const sinCarga = () => { const c = document.getElementById('pcarga'); if (c) c.remove(); };
   let listo0; window.PERFILA_LISTO = new Promise((r) => { listo0 = r; });
@@ -73,25 +73,25 @@
   };
 
   // ---------- pantalla de acceso ----------
-  const CSS = `#pauth{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#fff;font-family:Inter,system-ui,sans-serif;color:#0f172a}
-#pauth .pa1{background:radial-gradient(900px 500px at 15% 0%,#1e3a8a 0%,#0b1220 60%),#0b1220;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;border-radius:0 28px 28px 0}
+  const CSS = `#pauth{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg-app);font-family:Inter,system-ui,sans-serif;color:var(--text-primary)}
+#pauth .pa1{background:radial-gradient(900px 500px at 15% 0%,var(--accent-soft),transparent 70%),var(--bg-surface);border-right:1px solid var(--border-subtle);color:var(--text-primary);padding:48px;display:flex;flex-direction:column;justify-content:space-between;}
 #pauth .pa1 h1{font-size:36px;line-height:1.12;margin:28px 0 14px;max-width:480px;letter-spacing:-.02em}
-#pauth .pa1 .hl{background:linear-gradient(90deg,#67e8f9,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
-#pauth .pa1 p{color:#cbd5e1;max-width:480px}
+#pauth .pa1 .hl{color:var(--accent)}
+#pauth .pa1 p{color:var(--text-secondary);max-width:480px}
 #pauth .pa2{display:flex;align-items:center;justify-content:center;padding:40px}
 #pauth form{width:100%;max-width:400px;display:grid;gap:14px}
-#pauth h2{font-size:28px;margin:0}#pauth .sub{color:#64748b;margin:6px 0 0;font-size:14px}
+#pauth h2{font-size:28px;margin:0}#pauth .sub{color:var(--text-secondary);margin:6px 0 0;font-size:14px}
 #pauth label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
-#pauth input{width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font:inherit;font-size:15px}
-#pauth input:focus{outline:2px solid #3b82f6;outline-offset:1px;border-color:#3b82f6}
-#pauth .pbtn{background:#0f172a;color:#fff;border:0;border-radius:12px;min-height:46px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+#pauth input{width:100%;box-sizing:border-box;border:1px solid var(--border-subtle);border-radius:8px;background:var(--bg-surface);padding:12px 14px;font:inherit;font-size:15px}
+#pauth input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+#pauth .pbtn{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;min-height:44px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
 #pauth .pbtn[disabled]{opacity:.6;cursor:wait}
 #pauth .plinks{display:flex;justify-content:space-between;gap:10px;font-size:14px}
-#pauth .plinks a{color:#2563eb;text-decoration:none;cursor:pointer}#pauth .plinks a:hover{text-decoration:underline}
-#pauth .pmsg{font-size:14px;border-radius:10px;padding:10px 12px}#pauth .pmsg.err{background:#fef2f2;color:#b91c1c}#pauth .pmsg.ok{background:#f0fdf4;color:#15803d}
+#pauth .plinks a{color:var(--accent);text-decoration:none;cursor:pointer}#pauth .plinks a:hover{text-decoration:underline}
+#pauth .pmsg{font-size:14px;border-radius:10px;padding:10px 12px}#pauth .pmsg.err{background:var(--badbg);color:var(--bad)}#pauth .pmsg.ok{background:var(--okbg);color:var(--ok)}
 #pauth .logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:inherit;text-decoration:none;width:max-content}
 @media (max-width:820px){#pauth{grid-template-columns:1fr;overflow:auto}#pauth .pa1{padding:28px;border-radius:0}#pauth .pa1 .big{display:none}}`;
-  const LOGO = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2563eb"/><path d="M10 24V8h7a5 5 0 0 1 0 10h-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 22l2.5 2.5L25 19" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LOGO = '<svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect class="lg0" width="34" height="34" rx="8"/><path class="lg1" d="M10 26V8h8a5 5 0 0 1 0 10h-8" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path class="lg2" d="M18 24.5l2.8 2.8 5.7-6.3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   let modo = 'entrar', aviso = null;
   const TXT = {
@@ -117,11 +117,11 @@
       : modo === 'nueva' ? '' : '<a data-pm="entrar">Ya tengo cuenta</a>';
     el.innerHTML = `<div class="pa1"><a class="logo" href="/" title="Ir a la página principal de Perfila">${LOGO}<span>Perfila</span></a>
 <div class="big"><h1>Formula y fundamenta<br><span class="hl">tu proyecto de inversión pública</span></h1><p>Respondes las preguntas clave y Perfila redacta el preinversional, calcula VAC y CAE con precios sociales y revisa el estudio como lo haría el analista del Gobierno Regional.</p></div>
-<p style="font-size:13px;color:#94a3b8;margin:0">FNDR · FRIL · Circular 33 · FNDR 8% · Sistema Nacional de Inversiones</p></div>
+<p style="font-size:13px;color:var(--text-muted);margin:0">FNDR · FRIL · Circular 33 · FNDR 8% · Sistema Nacional de Inversiones</p></div>
 <div class="pa2"><form id="pa-f" novalidate><div><h2>${tit}</h2><p class="sub">${sub}</p></div>
 ${aviso ? `<div class="pmsg ${aviso[0]}" role="${aviso[0] === 'err' ? 'alert' : 'status'}">${esc(aviso[1])}</div>` : ''}
 ${campos.join('')}<button class="pbtn" type="submit">${btn}</button><div class="plinks">${links}</div>
-<p style="text-align:center;margin:0;color:#94a3b8;font-size:12px">© 2026 Perfila · Formulación de proyectos de inversión pública</p></form></div>`;
+<p style="text-align:center;margin:0;color:var(--text-muted);font-size:12px">© 2026 Perfila · Formulación de proyectos de inversión pública</p></form></div>`;
     const f = el.querySelector('input'); if (f) f.focus();
   }
   function cambiar(m, a) { modo = m; aviso = a || null; pintar(); }
@@ -173,8 +173,8 @@ ${campos.join('')}<button class="pbtn" type="submit">${btn}</button><div class="
       document.dispatchEvent(new CustomEvent('perfila-cuenta', { detail: data }));
       if (data.estado === 'suspendido') {
         const d = document.createElement('div'); d.id = 'pbloq';
-        d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font:15px Inter,system-ui,sans-serif;padding:24px';
-        d.innerHTML = '<div style="max-width:440px"><h1 style="font-size:24px;margin:0 0 10px">Tu cuenta está suspendida</h1><p style="color:#cbd5e1;line-height:1.5">Tus proyectos siguen guardados. Para reactivar la cuenta, escribe al administrador de Perfila.</p><button id="salir" type="button" style="margin-top:14px;padding:10px 18px;border-radius:10px;border:0;background:#fff;color:#0f172a;font-weight:600;cursor:pointer">Salir</button></div>';
+        d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg-app);color:var(--text-primary);display:flex;align-items:center;justify-content:center;font:15px Inter,system-ui,sans-serif;padding:24px';
+        d.innerHTML = '<div style="max-width:440px"><h1 style="font-size:24px;margin:0 0 10px">Tu cuenta está suspendida</h1><p style="color:var(--text-secondary);line-height:1.5">Tus proyectos siguen guardados. Para reactivar la cuenta, escribe al administrador de Perfila.</p><button id="salir" type="button" style="margin-top:14px;padding:10px 18px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer">Salir</button></div>';
         document.body.appendChild(d);
       }
     });

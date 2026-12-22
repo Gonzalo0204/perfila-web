@@ -129,7 +129,9 @@ export function contradiceCatastro(texto, nRecintos) {
 }
 
 /** Instrucción para redactar la oferta actual según el catastro (lista de {nombre, tipo, distancia_m}). */
-export function reglaOfertaCatastro(recintos, unidad, conteo) {
+/** Cierre de la regla de oferta. oferta = { valor, estimada, frase } (app/oferta.js, info()); sin oferta o con 0 rige la regla conservadora. */
+const hayOferta = (o) => !!(o && Number(o.valor) > 0 && o.frase);
+export function reglaOfertaCatastro(recintos, unidad, conteo, oferta) {
   const r = (recintos || []).filter((x) => x && x.nombre);
   const u = unidad || 'la unidad de demanda';
   if (!r.length) return 'El catastro no registra recintos en el entorno del proyecto: puedes escribir "no se identifican recintos catastrados en el entorno del proyecto".';
@@ -139,7 +141,7 @@ export function reglaOfertaCatastro(recintos, unidad, conteo) {
   const ent = `en el entorno${c.radio ? ' de hasta ' + c.radio : ''} del proyecto`;
   const fuera = c.dentro != null ? (c.fuera != null ? c.fuera : r.length - c.dentro) : null;
   const dentro = c.dentro != null ? `, de los cuales ${c.dentro} se ubica${c.dentro === 1 ? '' : 'n'} dentro de la unidad vecinal del área de influencia directa${fuera > 0 ? ` y ${fuera} fuera de ella (los otros o restantes recintos son siempre ${fuera}, nunca el total)` : ''}` : '';
-  return `El catastro registra ${r.length} recinto${r.length > 1 ? 's' : ''} ${ent}${dentro}: ${lista}. Usa exactamente ${r.length === 1 ? 'esa cifra' : 'esas cifras'} en todas las secciones; no excluyas recintos por su distancia ni escribas otro número. PROHIBIDO escribir "no se identifican recintos" o que no existe oferta. Escribe que ${ent} se identifican ${r.length} recintos catastrados${dentro} (nómbralos con su distancia), que no cuentan con capacidad efectiva cuantificada en ${u} ni estado de conservación verificado en terreno, y que por eso, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`;
+  return `El catastro registra ${r.length} recinto${r.length > 1 ? 's' : ''} ${ent}${dentro}: ${lista}. Usa exactamente ${r.length === 1 ? 'esa cifra' : 'esas cifras'} en todas las secciones; no excluyas recintos por su distancia ni escribas otro número. PROHIBIDO escribir "no se identifican recintos" o que no existe oferta. Escribe que ${ent} se identifican ${r.length} recintos catastrados${dentro} (nómbralos con su distancia), ${hayOferta(oferta) ? `y agrega esta oración literal: "${oferta.frase}" ${oferta.estimada ? 'La cifra es una ESTIMACIÓN referencial: nunca digas que está verificada, medida ni certificada. ' : ''}PROHIBIDO escribir que la oferta efectiva es 0 o nula.` : `que no cuentan con capacidad efectiva cuantificada en ${u} ni estado de conservación verificado en terreno, y que por eso, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`}`;
 }
 
 const oraciones = (p) => p.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/);
@@ -171,13 +173,13 @@ export function corregirCifrasDemanda(texto, cifras, unidad) {
  * Oferta actual que niega recintos que el catastro sí tiene: se quitan esas oraciones y se abre con los recintos catastrados.
  * @returns {{ texto: string, cambio: boolean }}
  */
-export function corregirOfertaCatastro(texto, recintos, unidad) {
+export function corregirOfertaCatastro(texto, recintos, unidad, oferta) {
   const r = (recintos || []).filter((x) => x && x.nombre);
   if (!contradiceCatastro(texto, r.length)) return { texto: String(texto || ''), cambio: false };
   const lista = r.map(conDistancia).join(', ');
   // Si el texto ya abre con el conteo correcto del catastro, solo se quitan las oraciones que lo niegan.
   const yaAbre = new RegExp('\\b' + r.length + '\\s+recintos?\\b', 'i').test(String(texto).split(/\n\s*\n/)[0] || '');
-  const abre = yaAbre ? '' : `En el entorno del proyecto se identifican ${r.length} recinto${r.length > 1 ? 's' : ''} catastrado${r.length > 1 ? 's' : ''}: ${lista}. ${r.length > 1 ? 'Estos recintos no cuentan' : 'Este recinto no cuenta'} con capacidad efectiva cuantificada en ${unidad || 'la unidad de demanda'} ni con estado de conservación verificado en terreno, por lo que, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`;
+  const abre = yaAbre ? '' : `En el entorno del proyecto se identifican ${r.length} recinto${r.length > 1 ? 's' : ''} catastrado${r.length > 1 ? 's' : ''}: ${lista}. ${hayOferta(oferta) ? (String(texto).includes(oferta.frase) ? '' : oferta.frase) : `${r.length > 1 ? 'Estos recintos no cuentan' : 'Este recinto no cuenta'} con capacidad efectiva cuantificada en ${unidad || 'la unidad de demanda'} ni con estado de conservación verificado en terreno, por lo que, para efectos del balance, la oferta efectiva cuantificada se considera 0 hasta su verificación.`}`.trim();
   const resto = String(texto).split(/\n\s*\n/).map((p) => oraciones(p).filter((o) => !NIEGA_RECINTOS.test(o) && !/^En consecuencia, no corresponde/i.test(o)).join(' ')).filter((p) => p.trim()).join('\n\n');
   return { texto: limpiarDistanciaDoble(abre ? abre + (resto ? '\n\n' + resto : '') : resto), cambio: true };
 }
