@@ -255,11 +255,14 @@ function evalAlts(P,C){const v=P.v;C=C||calc(P);const T=C.T||{},k=T.kind;if(!con
 // ---------- observaciones (cap: 0 identificación, 1 diagnóstico, 2 solución, 3 presupuesto, 4 cronograma y operación, 5 antecedentes) ----------
 const CX=['Recursos propios de la institución insuficientes para financiar la inversión requerida.','Aumento de la población y de la demanda sobre la infraestructura y los servicios existentes.','Falta de mantención preventiva sostenida en el tiempo por restricciones presupuestarias.'],EX=['Menor calidad de vida y percepción de abandono del sector por parte de los vecinos.','Mayores tiempos y costos de traslado para acceder al servicio en otros sectores.','Mayor gasto en reparaciones de emergencia y deterioro acelerado de los activos.'];
 function completarArbol(P){const ed=P.edit||{};const L=x=>String(x||'').split('\n').filter(Boolean);const c=L(P.problema.causas),e=L(P.problema.efectos);if(!ed['problema.causas']&&c.length&&c.length<3)P.problema.causas=c.concat(CX.filter(x=>!c.includes(x)).slice(0,3-c.length)).join('\n');if(!ed['problema.efectos']&&e.length&&e.length<3)P.problema.efectos=e.concat(EX.filter(x=>!e.includes(x)).slice(0,3-e.length)).join('\n')}
+// Puntos de intervención (puntos.js): null con un solo punto.
+const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
 function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
  if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
  if(!M.comuna)add(0,'error','Falta la comuna.');
  if(v.via==='f8'){if(!String(v.org.nombre||'').trim())add(0,'error','Falta el nombre de la organización que postula.');if(!String(v.org.rut||'').trim())add(0,'aviso','Falta el RUT de la organización.')}
  else if(!M.institucion)add(0,'error','Falta la institución que postula.');
+ if(PTM(P))PTM(P).faltan(P).forEach(x=>add(0,'aviso',x.t));
  if(!String(P.problema.central||'').trim())add(1,'error','Falta el problema que resuelve la iniciativa.');
  if(!num(v.benefDir))add(1,'error','Faltan los beneficiarios directos.');
  if(!String(v.situacion||'').trim())add(1,'aviso','Describe la situación actual.');
@@ -326,7 +329,7 @@ function generar(P,soloVacios){
    k==='estudio'?`El estudio se ejecutará en ${num(v.cant)||'[N°]'} meses mediante una consultoría, con las etapas de diagnóstico, análisis de alternativas y propuesta final, según los términos de referencia.`:
    `El proyecto contempla ${/ión$/.test(acc)?'la':'el'} ${low(acc)} de ${oU}${exi?' '+exT:''}${mag?' en '+mag:''}${lug?' en '+lug:''}, comuna de ${com}. Incluye: ${(T.partidas||[]).map(p=>low(p[0].replace(/\s*\(.*\)$/,''))).join('; ')}.`+(k==='cons'||k==='vial'?' Las obras no modifican la capacidad, la materialidad principal ni la geometría del activo.':''));
   put(v,'justificacion',`La iniciativa resuelve el problema identificado y beneficia directamente a ${dir?fmt(dir):'[N°]'} personas${ind?' e indirectamente a '+fmt(ind):''}. `+(v.via==='fril'?'Corresponde a una obra de menor escala que no requiere recomendación del MDSF, de acuerdo con el instructivo FRIL regional.':k==='anf'?'Corresponde a la adquisición de activos no financieros que no forman parte de un proyecto de inversión, según la Circular N° 33.':k==='estudio'?'Corresponde a un estudio propio del giro de la institución, según la Circular N° 33.':'Corresponde a una conservación cuyo costo no supera el 30% del costo de reposición del activo, según la Circular N° 33.'));
-  if(k!=='anf'&&k!=='estudio')put(v,'terrenoTxt',`${v.terreno==='comodato'?'El terreno está entregado en comodato o concesión a la institución':v.terreno==='bnup'?'Las obras se emplazan en un bien nacional de uso público':'El terreno es de propiedad de la institución'}${v.direccion?', ubicado en '+v.direccion:''}.`);
+  if(k!=='anf'&&k!=='estudio')put(v,'terrenoTxt',PTM(P)?PTM(P).textoTerreno(P):`${v.terreno==='comodato'?'El terreno está entregado en comodato o concesión a la institución':v.terreno==='bnup'?'Las obras se emplazan en un bien nacional de uso público':'El terreno es de propiedad de la institución'}${v.direccion?', ubicado en '+v.direccion:''}.`);
   put(v,'mantResp',k==='estudio'?'':(M.institucion||(K.comuna?'Municipalidad de '+K.comuna:'')));
   put(v,'mantTxt',k==='estudio'?'':`${v.mantResp||M.institucion||'La institución'} se compromete a financiar la operación y mantención${num(v.mantCosto)?', estimada en $'+fmt(num(v.mantCosto))+' al año':''}, mediante certificado firmado.`);
   if(num(v.montoEst)&&T.partidas&&(!soloVacios||!(v.partidas||[]).length)){const gg=k==='estudio'?0:num(v.gg)/100,cd=k==='estudio'?num(v.montoEst):num(v.montoEst)/1.19/(1+gg);v.partidas=T.partidas.map(([n,w])=>[n,'gl',1,Math.round(cd*w/100)]);const sc=v.partidas.reduce((x,r)=>x+r[3],0),L=v.partidas[v.partidas.length-1];if(L)L[3]+=Math.round(cd)-sc}
@@ -382,8 +385,8 @@ function doc(E){
  const idRows=[['Nombre',M.nombre||'[por definir]'],['Fuente de financiamiento',V.largo],['Categoría',Tp.nombre||''],['Comuna y región',com+(reg?', Región '+reg:'')],
   v.via==='f8'?['Organización postulante',(v.org.nombre||'[completar]')+(v.org.rut?' · RUT '+v.org.rut:'')]:['Institución responsable',M.institucion||'[completar]'],
   v.via==='f8'?['Tipo de organización y antigüedad',(v.org.tipo||'')+(v.org.antig?' · '+v.org.antig+' años':'')]:['Unidad técnica',M.unidadTecnica||'[completar]'],
-  ['Localización',(v.lugar||'')+(v.direccion?' · '+v.direccion:'')||'[completar]'],[v.via==='f8'?'Monto solicitado':'Costo total',$(C.monto)+(v.via!=='f8'?' ('+fmt1(C.totUTM)+' UTM)':'')],['Plazo de ejecución',(num(v.plazo)||'[N°]')+' meses'],['Código IDI',M.idi||'No aplica o por asignar']];
- X.push(TB(['Campo','Detalle'],idRows,[2838,6000],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));
+  ['Localización',PTM(P)?[v.lugar,PTM(P).lista(P).length+' recintos, detallados en la tabla siguiente'].filter(Boolean).join('. '):(v.lugar||'')+(v.direccion?' · '+v.direccion:'')||'[completar]'],[v.via==='f8'?'Monto solicitado':'Costo total',$(C.monto)+(v.via!=='f8'?' ('+fmt1(C.totUTM)+' UTM)':'')],['Plazo de ejecución',(num(v.plazo)||'[N°]')+' meses'],['Código IDI',M.idi||'No aplica o por asignar']];
+ X.push(TB(['Campo','Detalle'],idRows,[2838,6000],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));if(PTM(P))X.push(...PTM(P).tablaWord(E,P));
  X.push(P_(V.resumen));
  if(PF&&k!=='f8')X.push(...PF.proceso(E,S));
  // 2. Antecedentes del territorio
@@ -418,7 +421,7 @@ function doc(E){
  else{X.push(H2(k==='anf'?'Descripción de la adquisición':k==='estudio'?'Descripción del estudio':'Descripción de las obras'));X.push(...txt(v.descripcion,'descripción'));
   if(num(v.cant))X.push(P_(`Magnitud: ${fmt(num(v.cant))} ${Tp.unidad||''}.`));
   if(k==='estudio'){X.push(H2('Términos de referencia'));X.push(...txt(v.tdrObjetivo,'objetivo del estudio según los términos de referencia'));X.push(...LIS(v.tdrProductos,'productos esperados'))}
-  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS())}}
+  if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));if(PTM(P))X.push(...PTM(P).tablaWord(E,P,'Localización y situación de los terrenos'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS())}}
  // 5. Evaluación
  if(k==='anf'){X.push(H1('Evaluación de alternativas de compra'));
   X.push(P_(`Se comparan las cotizaciones recibidas con el ${C.igual?'Valor Actual de Costos (VAC), porque todas tienen la misma vida útil':'Costo Anual Equivalente (CAE), porque las vidas útiles difieren'}, a la tasa social de descuento de ${pct(TSD)}, considerando el precio de compra y el costo anual de operación y mantención. Se elige la alternativa de menor ${C.igual?'VAC':'CAE'}.`));

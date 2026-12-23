@@ -88,6 +88,14 @@ function comunes(P, linea) {
   };
 }
 
+/** Proyecto con varios recintos (app/puntos.js, solo en el navegador): dirección y rol de cada uno. */
+function conRecintos(P, d) {
+  const PT = globalThis.PerfilaPuntos;
+  if (!PT || !PT.multi(P)) return d;
+  const L = PT.lista(P), une = (k) => L.filter((p) => p[k]).map((p) => `${p.cod}${k === 'dir' && p.nom ? ' ' + p.nom : ''}: ${p[k]}`).join('; ');
+  return Object.assign(d, { direccion: une('dir') || d.direccion, rol: une('rol') || d.rol, terreno: PT.tenencias(L) });
+}
+
 function desdeVia(P, linea) {
   const v = P.v, K = P.claves || {};
   const d = comunes(P, linea);
@@ -204,7 +212,7 @@ export function proyectoDesdeWeb(P) {
   if (!P || typeof P !== 'object') return { ok: false, error: 'Falta el proyecto' };
   const linea = lineaDe(P);
   if (!linea) return { ok: false, error: NO_SOPORTADO };
-  const proyecto = linea === 'fndr_menor_5000' ? desdeS31(P) : desdeVia(P, linea);
+  const proyecto = conRecintos(P, linea === 'fndr_menor_5000' ? desdeS31(P) : desdeVia(P, linea));
   Object.keys(proyecto).forEach((k) => (proyecto[k] === undefined || proyecto[k] === '') && delete proyecto[k]);
   return { ok: true, proyecto };
 }

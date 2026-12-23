@@ -94,6 +94,8 @@ function tablaOferta(E,O,u){if(!O||!O.aplica||O.modo==='man'||!O.v)return [];con
  if(auto.length)out.push(P_(`La capacidad estimada resulta de ${O.est==='m2'?'la superficie referencial de cada tipo de recinto':'multiplicar los usuarios simultáneos, las horas efectivas de uso al día y los días de uso al año de cada tipo de recinto'}, ajustada por su estado de conservación: 100% si es bueno, 60% si es regular, 25% si es malo y 0% si es muy malo. ${auto.some(x=>!x.estado)?'A los recintos cuyo estado aún no se verifica se les aplica 60%. ':''}Son supuestos del formulador, que se reemplazan por la medición en terreno.`));
  return out}
 // ---------- observaciones ----------
+// Puntos de intervención (puntos.js): null con un solo punto, para que el estudio salga igual que siempre.
+const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
 function observaciones(P,C){
  const g=P.g,M=P.meta,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
  if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
@@ -102,6 +104,7 @@ function observaciones(P,C){
  {const cf=num(g.coef),T0=tipo(g.tip)||{},ref=num(T0.coef)||1;if(!['cesfam','cecosf','posta'].includes(g.tip)&&(cf<=0||cf>Math.max(20,ref*10)))add(7,'error',`El coeficiente de demanda (${cf}) está fuera de rango: es ${T0.unidad||'unidades'} por habitante al año (sugerido ${String(ref).replace('.',',')}). Una cifra como ${cf} corresponde a otro dato (población o capacidad).`);
   const pr=num(g.pobRef),po=num(g.pobObj);if(pr&&po>pr*1.05)add(6,'error','La población objetivo supera a la población de referencia.')}
  if(!M.idi)add(0,'aviso','La iniciativa aún no tiene código IDI (BIP).');
+ if(PTM(P))PTM(P).faltan(P).forEach(x=>add(0,'aviso',x.t));
  if(!String(P.textos.politica||'').trim())add(1,'aviso','Falta la política sectorial.');
  if(!String(P.objetivos.general||'').trim())add(2,'error','Falta el objetivo general.');
  if(!String(P.problema.central||'').trim())add(4,'error','Falta el problema central.');
@@ -228,8 +231,8 @@ function doc(E){
  const reg=(M.region||'').replace(/^Región\s+(de\s+)?/i,'');
  const K=P.claves||{},tema=PF?PF.temaDe(g.tip,Tp.nombre,Tp.sector):'general';
  const alt2=C.alts.filter((a,i)=>i!==C.best&&a.invM).sort((a,b)=>(cb?b.van-a.van:a.vac-b.vac))[0];
- const S={tema,com,reg,uvInfo:(K&&K.uvInfo)||[],nombre:M.nombre||Tp.nombre,lugar:g.lugar,direccion:K.direccion,terreno:K.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:g.tip,erdCat:TR?TR.erdDe(reg||M.region):null,ofe:C.oferta||null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},etapa:g.etapa,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
-  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',s31:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s31docs:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?PerfilaS31.docs(P).map(([k,t])=>[t,({ok:'Adjunto',na:'No aplica'})[PerfilaS31.estadoDoc(P,k).st]||'Pendiente']):null,kind:'obra',X3,
+ const PM=PTM(P),S={tema,com,reg,uvInfo:(K&&K.uvInfo)||[],nombre:M.nombre||Tp.nombre,lugar:g.lugar,direccion:K.direccion,terreno:K.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:g.tip,erdCat:TR?TR.erdDe(reg||M.region):null,ofe:C.oferta||null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},etapa:g.etapa,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
+  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',s31:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s31docs:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?PerfilaS31.docs(P).map(([k,t])=>[t+(n=>n?'. '+n+'.':'')(PM?PM.notaDoc(P,t):''),({ok:'Adjunto',na:'No aplica'})[PerfilaS31.estadoDoc(P,k).st]||'Pendiente']):null,kind:'obra',X3,
   pobComuna:X3&&X3.com?X3.com.pob:0,pobAfect:num(g.pobRef),pobObj:num(g.pobObj),benefDir:num(g.pobObj),inst:M.institucion,bip:M.idi,fecha:M.fecha,
   mantResp:M.institucion,opAnual:A?A.coM:0,alt:an?an.nombre:'',difPct:(A&&alt2)?(cb?null:(A.vac-alt2.vac)/alt2.vac):null,deficit:C.def1>0?C.def1:0,
   causa:'la falta de capacidad y de estándar de la infraestructura',prcZona:(()=>{try{const q=X3&&X3.prc&&X3.prc.q;if(q&&q.zona&&typeof PerfilaPRC!=='undefined'){const z=PerfilaPRC.propZona(q.zona);return z.cod+(z.nom?' ('+z.nom+')':'')}}catch(e){}return K.prcZona||''})()};
@@ -251,7 +254,7 @@ function doc(E){
  // 1. Antecedentes generales
  X.push(H1('Antecedentes generales de la iniciativa'));
  X.push(H2('Identificación'));
- X.push(TB(['Campo','Detalle'],[['Nombre',M.nombre||'[por definir]'],['Código BIP',M.idi||'Por asignar'],['Sector / subsector',etiqueta(P).sector+' / '+etiqueta(P).sub],['Tipología',etiqueta(P).nombre],['Etapa a la que postula',etapaNom(g.etapa)],['Institución responsable',M.institucion||'[por definir]'],['Unidad técnica',M.unidadTecnica||'[por definir]'],['Fuente de financiamiento',M.fuente||'[por definir]'],['Localización','Comuna de '+com+(reg?', Región '+reg:'')]],[3000,5838],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));
+ X.push(TB(['Campo','Detalle'],[['Nombre',M.nombre||'[por definir]'],['Código BIP',M.idi||'Por asignar'],['Sector / subsector',etiqueta(P).sector+' / '+etiqueta(P).sub],['Tipología',etiqueta(P).nombre],['Etapa a la que postula',etapaNom(g.etapa)],['Institución responsable',M.institucion||'[por definir]'],['Unidad técnica',M.unidadTecnica||'[por definir]'],['Fuente de financiamiento',M.fuente||'[por definir]'],['Localización','Comuna de '+com+(reg?', Región '+reg:'')+(PM?'. '+PM.lista(P).length+' recintos, detallados en la tabla siguiente':'')]],[3000,5838],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));if(PM)X.push(...PM.tablaWord(E,P));
  X.push(H2('Marco metodológico'));
  const mets=(Tp.met||[]).map(m=>m.archivo.replace(/\.pdf$/i,'').replace(/^[\d_]+(wpdm_)?/,'').replace(/[-_]+/g,' ').trim());
  X.push(P_((typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))?`El presente estudio se formula como proyecto menor a 5.000 UTM conforme al artículo 19 bis del DL N° 1.263, el Oficio Circular N° 40/2024 de Hacienda y del Ministerio de Desarrollo Social y Familia${(PerfilaS31.reglas(P)||{}).preset!=='def'&&PerfilaS31.reglas(P).nombre?' y el instructivo regional ('+PerfilaS31.reglas(P).nombre+')':' y el instructivo del Gobierno Regional'}, aplicando ${mets.length?'las siguientes metodologías del Ministerio de Desarrollo Social y Familia: '+mets.join('; '):'la Metodología General de Preparación y Evaluación de Proyectos'}.`:`El presente estudio se formula de acuerdo con las Normas, Instrucciones y Procedimientos (NIP) del Sistema Nacional de Inversiones vigentes, los Requisitos de Información Sectorial (RIS) 2026 del subsector ${Tp.sub||''} y ${mets.length?'las siguientes metodologías del Ministerio de Desarrollo Social y Familia: '+mets.join('; '):'la Metodología General de Preparación y Evaluación de Proyectos'}.`));
@@ -334,7 +337,7 @@ function doc(E){
  else{X.push(H2('Situación base optimizada'));X.push(...txt(ofe(g.situacionBase),'situación base optimizada'))}
  X.push(H2('Alternativas analizadas'));
  X.push(TB(['Alternativa','Descripción','Inversión $'],g.alts.map((a,i)=>[a.nombre||'Alternativa '+(i+1),a.desc||'–',fmt(C.alts[i].invM)]),[1800,5038,2000],{num:false}));X.push(CAP('Alternativas de solución','elaboración propia'));
- X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS());if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
+ X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));if(PM)X.push(...PM.tablaWord(E,P,'Localización y situación de los terrenos'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS());if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
  // 9. Evaluación social
  X.push(H1('Evaluación social'));
  X.push(H2('Precios sociales'));
@@ -389,7 +392,7 @@ function doc(E){
  else X.push(PEND('presupuesto por asignación'));
  {const PA=(g.partidas||[]).filter(r=>num(r[2])>0),tp=PA.reduce((a,r)=>a+num(r[2]),0);if(PA.length&&tp){const CN={obras_civiles:'Obras civiles',equipamiento:'Equipamiento',equipos:'Equipos',asesorias:'Consultorías',gastos_administrativos:'Gastos administrativos',otros:'Otros'};
   X.push(P_('El presupuesto por partida de la alternativa seleccionada, con gastos generales, utilidades e IVA incluidos en cada monto, es el siguiente:'));
-  X.push(TB(['Partida','Categoría','Monto $','%'],PA.map(r=>[String(r[0]),CN[r[1]]||String(r[1]||''),fmt(num(r[2])),pct(num(r[2])/tp)]).concat([bold(['Total','',fmt(tp),'100,0%'])]),[3838,2000,1700,1300],{izq:[1]}));X.push(CAP('Presupuesto por partida','elaboración propia, valores con IVA'));
+  X.push(TB(['Partida','Categoría','Monto $','%'],PA.map(r=>[String(r[0]),CN[r[1]]||String(r[1]||''),fmt(num(r[2])),pct(num(r[2])/tp)]).concat([bold(['Total','',fmt(tp),'100,0%'])]),[3838,2000,1700,1300],{izq:[1]}));X.push(CAP('Presupuesto por partida','elaboración propia, valores con IVA'));if(PM)X.push(...PM.tablaInversion(E,P,C));
   if(RESUMEN){X.push(TB(['Resumen','Monto $'],RESUMEN(tp,g.gg),[5838,3000]));X.push(CAP('Resumen del presupuesto','elaboración propia'))}}}
  X.push(H2('Carta Gantt'));ganttT(A&&A.invM);
  // 11. Operación

@@ -260,7 +260,7 @@ function buildDoc0(P,D,ctx){
   X.push(P_([R('Fuente: ',{it:true}),R('elaboración propia sobre los límites comunales de la Biblioteca del Congreso Nacional (BCN).',{it:true})]));
   X.push(PEND('historia de la comuna y principales ejes de conectividad'));}
  else if(X3)X.push(PEND('límites comunales, historia y principales ejes de conectividad'));
- if(X3&&X3.prc){const PX=X3.prc,Dp=PX.D||{},fi=Dp.ficha,q=PX.q,PR=(typeof PerfilaPRC!=='undefined')?PerfilaPRC:null;
+ if(X3&&X3.prc){const PX=X3.prc,Dp=PX.D||{},fi=Dp.ficha,q=PX.q,PR=(typeof PerfilaPRC!=='undefined')?PerfilaPRC:null,PMP=typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
   X.push(H2('Instrumentos de planificación territorial'));
   const fTx=d=>PR?PR.fechaTxt(d):(d||'fecha no informada');
   if(fi&&fi.prc){X.push(P_(`La comuna de ${com} se rige por el ${fi.prc.nombre}, vigente desde ${fTx(fi.prc.fecha_vigencia)}`+(fi.mods?`, con ${fi.mods} modificaciones vigentes`:'')+'.'+(fi.intercomunal?` En el nivel intercomunal aplica el ${fi.intercomunal}, cuyas normas priman sobre las comunales en las materias de su competencia.`:'')+(fi.desarrollo?` Actualmente se encuentra en desarrollo ${fi.desarrollo_nombre||'una actualización del instrumento'}, por lo que el proyecto deberá verificar su compatibilidad con la nueva zonificación cuando entre en vigencia.`:'')));
@@ -269,7 +269,7 @@ function buildDoc0(P,D,ctx){
   else if(fi)X.push(P_(`La comuna de ${com} no cuenta con un Plan Regulador Comunal vigente según el Portal IPT de MINVU`+(fi.intercomunal?`; en su territorio aplica el ${fi.intercomunal}.`:'.')+` En las áreas sin planificación urbana rigen el artículo 55 de la Ley General de Urbanismo y Construcciones y las normas de la OGUC.`));
   const zM=String(PX.manual||'').trim();
   if(q&&q.zona&&PR){const z=PR.propZona(q.zona);
-   X.push(P_(`El terreno del proyecto${M.direccion||(P.claves&&P.claves.direccion)?' ('+(M.direccion||P.claves.direccion)+')':''} se emplaza en la zona ${z.cod}${z.nom&&z.nom!==z.cod?' ('+z.nom.replace(z.cod,'').trim()+')':''} del plan regulador${q.dist?`, que corresponde a la zona más cercana al punto indicado (${q.dist} m), por ubicarse este sobre la vialidad`:''}.`));
+   X.push(P_(`${PMP?'El recinto P1':'El terreno del proyecto'}${M.direccion||(P.claves&&P.claves.direccion)?' ('+(M.direccion||P.claves.direccion)+')':''} se emplaza en la zona ${z.cod}${z.nom&&z.nom!==z.cod?' ('+z.nom.replace(z.cod,'').trim()+')':''} del plan regulador${q.dist?`, que corresponde a la zona más cercana al punto indicado (${q.dist} m), por ubicarse este sobre la vialidad`:''}.`));
    const rz=[];if(z.uperm)rz.push(['Usos permitidos',z.uperm]);if(z.uproh)rz.push(['Usos prohibidos',z.uproh]);
    if(rz.length){X.push(T(['Norma','Zona '+z.cod],rz,[2238,6600],{num:false}));X.push(CAP('Usos de suelo de la zona '+z.cod,'MINVU, zonificación PRC en GeoIDE (2026), según ordenanza local'))}
    const kw=(()=>{const tp=P.v&&P.v.tip?String(P.v.tip):'';if(/plaza|luminar|veredas|paradero/.test(tp))return [/áreas? verdes|espacio público|esparcimiento/i,'área verde y espacio público'];if(/cancha|deport/.test(tp))return [/deport/i,'equipamiento deportivo'];if(/sede|social/.test(tp))return [/social/i,'equipamiento social'];
@@ -280,6 +280,7 @@ function buildDoc0(P,D,ctx){
   if(q&&q.lu===false)X.push(P_('El punto se ubica fuera del límite urbano, por lo que la construcción requiere el informe favorable del artículo 55 de la Ley General de Urbanismo y Construcciones (SEREMI MINVU y SAG).'));
   if(q&&q.riesgo&&q.riesgo.length&&PR){const rr=q.riesgo.map(r=>PR.propRiesgo(r));X.push(P_(`El terreno se encuentra dentro de ${rr.length>1?'las áreas':'el área'} ${rr.map(r=>(r.cod?r.cod+' ':'')+(r.nom||'')).join('; ')} definida${rr.length>1?'s':''} por el instrumento. Conforme al artículo 2.1.17 de la OGUC, la edificación requiere un estudio fundado de riesgo, elaborado por un profesional especialista y aprobado por el organismo competente, que determine las obras de mitigación; su costo se incorpora al presupuesto de la iniciativa.`))}
   else if(q&&PR)X.push(P_('El punto no se ubica en áreas de riesgo definidas por el instrumento de planificación vigente.'));
+  if(PMP&&PR&&PX.D){const o=PMP.lista(P).slice(1).filter(p=>p.ubic).map(p=>{const w=PR.consultar(PX.D,p.ubic[0],p.ubic[1]),z=w&&w.zona&&PR.propZona(w.zona);if(!z)return '';const r=(w.riesgo||[]).map(x=>PR.propRiesgo(x)).map(x=>[x.cod,x.nom].filter(Boolean).join(' '));return `El recinto ${p.cod}${p.nom?' ('+p.nom+')':''} se emplaza en la zona ${z.cod}${r.length?`, dentro de área de riesgo (${r.join('; ')}), por lo que requiere el estudio fundado del artículo 2.1.17 de la OGUC`:''}.`}).filter(Boolean);if(o.length)X.push(P_(o.join(' ')+' La compatibilidad de uso de cada recinto se acredita con su propio Certificado de Informaciones Previas.'))}
   X.push(...FIG('prc'));
   if(fi&&fi.prc&&fi.prc.url_ordenanza)X.push(P_([R('Ordenanza local disponible en: ',{it:true}),R(fi.prc.url_ordenanza,{it:true,size:17})],{al:AlignmentType.LEFT}));}
  X.push(H2('Población'));
