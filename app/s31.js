@@ -63,6 +63,7 @@ function observaciones(P){if(!es(P))return [];const C=calc(P),O=[],add=(cap,nive
  return O}
 
 // Antecedentes mínimos para la carpeta digital del BIP (Ord. N° 40 y requisitos de admisibilidad del GORE).
+const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
 function docs(P){const R=reglas(P),ej=((P.g&&P.g.etapa)||'ejecucion')==='ejecucion',L=[
  ['idi','Ficha IDI con el descriptor "Proyecto menor a 5.000 UTM" y el lineamiento de la ERD al que se vincula'],
  ['oficio','Oficio de postulación firmado por la máxima autoridad de la institución, dirigido al Gobernador Regional'],
@@ -83,6 +84,8 @@ function docs(P){const R=reglas(P),ej=((P.g&&P.g.etapa)||'ejecucion')==='ejecuci
  ['factib','Factibilidades técnicas de servicios, según corresponda'],
  ['accesib','Planos de accesibilidad universal, si aplica'],
  ['vialidad','Ingreso a Vialidad (MOP) con compromiso del alcalde de no ejecutar hasta su aprobación, y certificado de vía no concesionada, si aplica']];
+ // Con varios predios, los antecedentes de propiedad se piden por separado y por cada uno (la nota la pone PerfilaPuntos.notaDoc).
+ if(PTM(P)){const i=L.findIndex(x=>x[0]==='bnup');L.splice(i,0,['hipotecas','Certificado de hipotecas, gravámenes y prohibiciones'],['cip','Certificado de Informaciones Previas (CIP)'])}
  if(R.sbn)L.push(['sbn','Certificado de aprobación de la Guía de Diseño con Soluciones basadas en la Naturaleza (SbN), si hay áreas verdes o paisajismo']);
  return L}
 
@@ -90,6 +93,8 @@ function docs(P){const R=reglas(P),ej=((P.g&&P.g.etapa)||'ejecucion')==='ejecuci
 const VIAL=/^(vial-local|ciclovias|rutas-peatonales)$/,RX_VIAL=/calzada|vialidad|v[ií]a p[uú]blica|rotura de pavimento|ciclov[ií]a|sem[aá]foro|bandej[oó]n/i,RX_VERDE=/[aá]reas? verdes?|paisajis|arboriza|c[eé]sped|jard[ií]n|vegetaci|especies? (arb[oó]re|vegetal)|plantaci[oó]n|riego/i;
 function noAplica(P,k){const K=P.claves||{},g=P.g||{},cat=(P.s31||{}).cat||'',det=P.pptoDet||{};
  const obra=[(P.meta||{}).nombre].concat((g.partidas||[]).map(r=>r&&r[0]),(g.alts||[]).map(a=>a&&a.desc),(det.items||[]).flatMap(x=>x?[x[1],x[6]]:[])).filter(Boolean).join(' · ');
+ if(k==='bnup'&&PTM(P)){const t=PTM(P).lista(P).map(p=>p.ten);return t.includes('bnup')||!t.every(x=>/^(municipal|fiscal)$/.test(x))?'':'todos los recintos están informados como propiedad municipal o fiscal'}
+ if((k==='terreno'||k==='hipotecas')&&PTM(P)&&PTM(P).lista(P).every(p=>p.ten==='bnup'))return 'todos los recintos son bienes nacionales de uso público';
  if(k==='bnup')return /^(propio|fiscal|municipal)$/.test(K.terreno||'')&&!/bien(es)? nacional(es)? de uso p[uú]blico|\bBNUP\b/i.test(g.terreno||'')?'el terreno está informado como propiedad municipal o fiscal':'';
  if(k==='vialidad')return VIAL.test(g.tip||'')||/^(Calzadas|Aceras)$/.test(cat)||K.catVial||num(K.calzada)||RX_VIAL.test(obra)?'':'no hay obras en la vía pública indicadas en el proyecto';
  if(k==='sbn')return g.tip==='espacio-publico'||cat==='Áreas verdes'||RX_VERDE.test(obra)?'':'la tipología y las partidas no incluyen áreas verdes ni paisajismo';

@@ -172,7 +172,7 @@ function figZona(ctx,GEO,P){const D=P.demanda||{};const zn=(D.zonaPob||[]).map(r
  txt(g,'Población total: '+fmt(D.zonaPob.reduce((a,r)=>a+(+r[1]||0),0))+' hab.',1250,330,{b:1,s:20});txt(g,'Fuente: INE, Censo 2024; BCN.',1250,H-90,{s:15,c:MUTED});
  return out(c)}
 
-function figPRC(ctx){const X=ctx.prc;if(!X||!X.D||!X.pt||!X.D.zonas.length||!window.PerfilaPRC)return null;const PR=window.PerfilaPRC,D=X.D,[lat,lon]=X.pt;
+function figPRC(ctx,P){const X=ctx.prc;if(!X||!X.D||!X.pt||!X.D.zonas.length||!window.PerfilaPRC)return null;const PR=window.PerfilaPRC,D=X.D,[lat,lon]=X.pt;
  const W=1700,H=1150,[c,g]=mk(W,H);const r=0.006,kx=Math.cos(lat*Math.PI/180);const bb=[lon-r/kx*1.45,lat-r,lon+r/kx*1.45,lat+r];const f=proj(bb,20,80,1260,H-120,0);
  txt(g,'Zonificación del Plan Regulador Comunal en el entorno del proyecto',W/2,40,{a:'center',b:1,s:28});
  g.save();g.beginPath();g.rect(20,80,1260,H-120);g.clip();g.fillStyle='#F2F2F2';g.fillRect(20,80,1260,H-120);
@@ -182,7 +182,7 @@ function figPRC(ctx){const X=ctx.prc;if(!X||!X.D||!X.pt||!X.D.zonas.length||!win
  D.riesgo.filter(inter).forEach(ft=>draw(ft,'rgba(220,38,38,0.22)','#C00000',2));
  D.lu.filter(inter).forEach(ft=>draw(ft,null,'#404040',3,[14,8]));
  vis.forEach(ft=>{const z=PR.propZona(ft.properties),b=PR.bbox([ft]);const [x1,y1]=f([b[0],b[3]]),[x2,y2]=f([b[2],b[1]]);if(x2-x1>70&&y2-y1>34){const [cx,cy]=f([(b[0]+b[2])/2,(b[1]+b[3])/2]);txt(g,z.cod,cx,cy+6,{a:'center',b:1,s:20,c:'#333333'})}});
- const [px,py]=f([lon,lat]);g.beginPath();g.arc(px,py,16,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke();
+ const [px,py]=f([lon,lat]),pp=ptsDe(P);if(pp.length)marcaPts(g,f,pp);else{g.beginPath();g.arc(px,py,16,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke()}
  g.restore();g.strokeStyle='#BFBFBF';g.lineWidth=2;g.strokeRect(20,80,1260,H-120);
  // escala 200 m
  const m200=200/(111320*kx);const [s1]=f([bb[0],bb[1]]),[s2]=f([bb[0]+m200,bb[1]]);g.fillStyle='#000';g.fillRect(40,H-70,s2-s1,8);txt(g,'200 m',40+(s2-s1)/2,H-80,{a:'center',s:16});
@@ -194,7 +194,10 @@ function figPRC(ctx){const X=ctx.prc;if(!X||!X.D||!X.pt||!X.D.zonas.length||!win
  Object.entries(cods).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es',{numeric:true})).slice(0,24).forEach(([k,n])=>{g.fillStyle=PR.colorZona(k);g.fillRect(1302,y-18,28,22);g.strokeStyle='#999';g.lineWidth=1;g.strokeRect(1302,y-18,28,22);let t=(k+(n&&n!==k?' '+n.replace(k,'').trim():'')).slice(0,30);txt(g,t,1340,y-6,{s:17});y+=31});
  return out(c)}
 
-function figUV(ctx){const X=ctx.uv;if(!X||!X.D||!X.D.u||!X.D.u.length)return null;const U=X.D.u,sel=new Set((X.sel||[]).map(String));
+// Puntos de intervención numerados (P1, P2…) sobre una figura; solo cuando el proyecto tiene varios.
+const ptsDe=P=>{const T=window.PerfilaPuntos;return T&&T.multi(P)?T.lista(P).filter(p=>p.ubic):[]};
+function marcaPts(g,f,L){L.forEach(p=>{const [x,y]=f([p.ubic[1],p.ubic[0]]);g.beginPath();g.arc(x,y,22,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke();txt(g,p.cod,x,y+7,{a:'center',b:1,s:19,c:'#FFFFFF'})})}
+function figUV(ctx,P){const X=ctx.uv;if(!X||!X.D||!X.D.u||!X.D.u.length)return null;const U=X.D.u,sel=new Set((X.sel||[]).map(String));
  const W=1700,H=1150,[c,g]=mk(W,H);const all=[];U.forEach(u=>u.p.forEach(r=>all.push(r)));
  let bb=bboxOf(all);if(sel.size){const sp=[];U.filter(u=>sel.has(String(u.c))).forEach(u=>u.p.forEach(r=>sp.push(r)));const b2=bboxOf(sp),dx=(b2[2]-b2[0])*0.6,dy=(b2[3]-b2[1])*0.6;const z=[Math.max(bb[0],b2[0]-dx),Math.max(bb[1],b2[1]-dy),Math.min(bb[2],b2[2]+dx),Math.min(bb[3],b2[3]+dy)];if((z[2]-z[0])<(bb[2]-bb[0])*0.9)bb=z}
  const f=proj(bb,20,80,1200,H-120);
@@ -202,6 +205,7 @@ function figUV(ctx){const X=ctx.uv;if(!X||!X.D||!X.D.u||!X.D.u.length)return nul
  g.save();g.beginPath();g.rect(20,80,1200,H-120);g.clip();g.fillStyle='#F7F7F7';g.fillRect(20,80,1200,H-120);
  U.forEach(u=>{const on=sel.has(String(u.c));drawPolys(g,u.p,f,on?'#9DC3E6':'#EDEDED',on?'#1F4E79':'#A6A6A6',on?2.5:1.2)});
  U.forEach(u=>{const [x,y]=f(u.x);if(x>30&&x<1210&&y>90&&y<H-50){const on=sel.has(String(u.c));txt(g,String(u.c),x,y+6,{a:'center',b:on?1:0,s:on?20:15,c:on?'#1F4E79':'#595959'})}});
+ marcaPts(g,f,ptsDe(P));
  g.restore();g.strokeStyle='#BFBFBF';g.lineWidth=2;g.strokeRect(20,80,1200,H-120);north(g,70,150);scale(g,f,40,H-80,260);
  txt(g,'Simbología',1250,110,{b:1,s:24});legendBox(g,1250,150,[{col:'#9DC3E6',t:'Área de influencia directa'},{col:'#EDEDED',t:'Otras unidades vecinales'}]);
  txt(g,U.length+' unidades vecinales en la comuna',1250,300,{b:1,s:19});if(sel.size){const k=U.filter(u=>sel.has(String(u.c))).reduce((a,u)=>a+u.k,0);txt(g,'Área de influencia: '+k.toFixed(2).replace('.',',')+' km²',1250,332,{s:19})}
@@ -220,7 +224,7 @@ async function tilesCanvas(g,bb,f,area){try{const [X0,Y0,W0,H0]=area,lat0=(bb[1]
  o.getImageData(X0,Y0,1,1);g.drawImage(off,0,0);return true}catch(e){return false}}
 async function figCatastro(ctx,P){const ev=P.ev||{},rows=((window.PerfilaTerr&&PerfilaTerr.catLimpio)?PerfilaTerr.catLimpio(ev.cat):(ev.cat||[])).filter(r=>Array.isArray(r)&&Array.isArray(r[5])&&isFinite(r[5][0])&&isFinite(r[5][1]));if(!rows.length)return null;
  const K=P.claves||{},pts=rows.map(r=>[+r[5][1],+r[5][0]]);const pt=Array.isArray(K.ubic)?[+K.ubic[1],+K.ubic[0]]:[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length];
- const all=pts.concat([pt]),lat=pt[1],kx=Math.cos(lat*Math.PI/180);let b=bboxOf([all]);const half=Math.max((b[2]-b[0])*kx,(b[3]-b[1]))/2*1.25,minH=0.0045,h=Math.max(half,minH);
+ const pp=ptsDe(P),all=pts.concat([pt],pp.map(p=>[p.ubic[1],p.ubic[0]])),lat=pt[1],kx=Math.cos(lat*Math.PI/180);let b=bboxOf([all]);const half=Math.max((b[2]-b[0])*kx,(b[3]-b[1]))/2*1.25,minH=0.0045,h=Math.max(half,minH);
  const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;const bb=[cx-h/kx*1.45,cy-h,cx+h/kx*1.45,cy+h];
  const W=1700,H=1150,[c,g]=mk(W,H);const f=proj(bb,20,80,1200,H-120,0);
  txt(g,'Catastro de la oferta existente en el entorno del proyecto',W/2,40,{a:'center',b:1,s:28});
@@ -230,7 +234,7 @@ async function figCatastro(ctx,P){const ev=P.ev||{},rows=((window.PerfilaTerr&&P
  if(!fondo){g.fillStyle='#F7F7F7';g.fillRect(20,80,1200,H-120)}
  U.forEach(u=>{const q=bboxOf(u.p);if(q[2]<bb[0]||q[0]>bb[2]||q[3]<bb[1]||q[1]>bb[3])return;const on=sel.has(String(u.c));drawPolys(g,u.p,f,on?'rgba(157,195,230,0.35)':(fondo?null:'#EDEDED'),on?'#1F4E79':'#7F7F7F',on?3:1.2)});
  U.forEach(u=>{const [x,y]=f(u.x);if(x>40&&x<1200&&y>100&&y<H-60)txt(g,'UV '+u.c,x,y,{a:'center',s:15,c:sel.has(String(u.c))?'#1F4E79':'#8C8C8C',b:sel.has(String(u.c))?1:0})});
- const [px,py]=f(pt);g.beginPath();g.arc(px,py,15,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke();
+ const [px,py]=f(pt);if(pp.length)marcaPts(g,f,pp);else{g.beginPath();g.arc(px,py,15,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke()}
  pts.forEach((p,i)=>{const [x,y]=f(p);g.beginPath();g.arc(x,y,17,0,7);g.fillStyle='#1F4E79';g.fill();g.lineWidth=3;g.strokeStyle='#FFFFFF';g.stroke();txt(g,String(i+1),x,y+1,{a:'center',b:1,s:17,c:'#FFFFFF'})});
  g.restore();g.strokeStyle='#BFBFBF';g.lineWidth=2;g.strokeRect(20,80,1200,H-120);north(g,70,150);
  const m=(()=>{const span=(bb[2]-bb[0])*111.32*kx*1000,st=[100,200,250,500,1000];let u=st[0];for(const v of st)if(v<=span/4)u=v;return u})();const [s1]=f([bb[0],bb[1]]),[s2]=f([bb[0]+m/(111320*kx),bb[1]]);g.fillStyle='#000';g.fillRect(40,H-70,s2-s1,8);txt(g,m<1000?m+' m':m/1000+' km',40+(s2-s1)/2,H-84,{a:'center',s:16});
@@ -241,22 +245,23 @@ async function figCatastro(ctx,P){const ev=P.ev||{},rows=((window.PerfilaTerr&&P
  txt(g,'Fuente: © colaboradores de OpenStreetMap;',1250,H-108,{s:14,c:MUTED});txt(g,'MDSF, unidades vecinales.',1250,H-88,{s:14,c:MUTED});
  return out(c)}
 // Plano de ubicación del terreno sobre cartografía OSM (como el "Plano de Ubicación" de los preinversionales municipales).
-async function figUbic(ctx,P){const K=P.claves||{};if(!Array.isArray(K.ubic)||!isFinite(+K.ubic[0])||!isFinite(+K.ubic[1]))return null;
- const pt=[+K.ubic[1],+K.ubic[0]],lat=pt[1],kx=Math.cos(lat*Math.PI/180),h=0.0042,bb=[pt[0]-h/kx*1.45,pt[1]-h,pt[0]+h/kx*1.45,pt[1]+h];
+async function figUbic(ctx,P){const K=P.claves||{},pp=ptsDe(P);if(!pp.length&&(!Array.isArray(K.ubic)||!isFinite(+K.ubic[0])||!isFinite(+K.ubic[1])))return null;
+ const pb=pp.length?bboxOf([pp.map(p=>[p.ubic[1],p.ubic[0]])]):null,pt=pb?[(pb[0]+pb[2])/2,(pb[1]+pb[3])/2]:[+K.ubic[1],+K.ubic[0]],lat=pt[1],kx=Math.cos(lat*Math.PI/180),h=pb?Math.max(0.0042,(pb[3]-pb[1])*.65,(pb[2]-pb[0])*kx/1.45*.65):0.0042,bb=[pt[0]-h/kx*1.45,pt[1]-h,pt[0]+h/kx*1.45,pt[1]+h];
  const W=1700,H=1150,[c,g]=mk(W,H),R=[20,80,W-40,H-120],f=proj(bb,R[0],R[1],R[2],R[3],0);
  txt(g,'Plano de ubicación del proyecto',W/2,40,{a:'center',b:1,s:28});
  g.save();g.beginPath();g.rect(...R);g.clip();g.fillStyle='#F7F7F7';g.fillRect(...R);
  const fondo=await tilesCanvas(g,bb,f,R);
  const U=(ctx.uv&&ctx.uv.D&&ctx.uv.D.u)||[],sel=new Set(((ctx.uv&&ctx.uv.sel)||[]).map(String));
  U.forEach(u=>{if(!sel.has(String(u.c)))return;drawPolys(g,u.p,f,'rgba(157,195,230,0.25)','#1F4E79',3)});
+ if(pp.length)marcaPts(g,f,pp);else{
  const [px,py]=f(pt);g.beginPath();g.arc(px,py,60,0,7);g.lineWidth=5;g.strokeStyle='#C00000';g.stroke();g.beginPath();g.arc(px,py,14,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke();
  const lugar=String((P.v&&(P.v.direccion||P.v.lugar))||(P.g&&P.g.lugar)||K.lugar||'').trim();
- if(lugar){const t=lugar.length>60?lugar.slice(0,59)+'…':lugar;g.font='bold 20px Arial';const w=g.measureText(t).width+24;const bx=Math.min(Math.max(px-w/2,R[0]+10),R[0]+R[2]-w-10),by=Math.max(py-110,R[1]+10);g.fillStyle='rgba(255,255,255,0.92)';g.fillRect(bx,by,w,34);g.strokeStyle='#C00000';g.lineWidth=2;g.strokeRect(bx,by,w,34);txt(g,t,bx+w/2,by+24,{a:'center',b:1,s:20,c:'#000'})}
+ if(lugar){const t=lugar.length>60?lugar.slice(0,59)+'…':lugar;g.font='bold 20px Arial';const w=g.measureText(t).width+24;const bx=Math.min(Math.max(px-w/2,R[0]+10),R[0]+R[2]-w-10),by=Math.max(py-110,R[1]+10);g.fillStyle='rgba(255,255,255,0.92)';g.fillRect(bx,by,w,34);g.strokeStyle='#C00000';g.lineWidth=2;g.strokeRect(bx,by,w,34);txt(g,t,bx+w/2,by+24,{a:'center',b:1,s:20,c:'#000'})}}
  if(!fondo)txt(g,'(sin cartografía de fondo disponible)',W/2,R[1]+30,{a:'center',s:18,c:MUTED});
  g.restore();g.strokeStyle='#BFBFBF';g.lineWidth=2;g.strokeRect(...R);north(g,70,150);
  const m=(()=>{const span=(bb[2]-bb[0])*111.32*kx*1000,st=[50,100,200,250,500];let u=st[0];for(const v of st)if(v<=span/4)u=v;return u})();const [s1]=f([bb[0],bb[1]]),[s2]=f([bb[0]+m/(111320*kx),bb[1]]);g.fillStyle='#000';g.fillRect(40,H-70,s2-s1,8);txt(g,m+' m',40+(s2-s1)/2,H-84,{a:'center',s:16});
- txt(g,'Emplazamiento del proyecto (círculo rojo)'+(sel.size?' · área de influencia en azul':''),W-40,H-80,{a:'right',s:17});
- txt(g,'Coordenadas: '+(+K.ubic[0]).toFixed(5)+', '+(+K.ubic[1]).toFixed(5)+' · Fuente: © colaboradores de OpenStreetMap',W-40,H-56,{a:'right',s:15,c:MUTED});
+ txt(g,(pp.length?'Recintos que interviene el proyecto (P1 a P'+pp[pp.length-1].cod.slice(1)+')':'Emplazamiento del proyecto (círculo rojo)')+(sel.size?' · área de influencia en azul':''),W-40,H-80,{a:'right',s:17});
+ txt(g,(pp.length?'':'Coordenadas: '+(+K.ubic[0]).toFixed(5)+', '+(+K.ubic[1]).toFixed(5)+' · ')+'Fuente: © colaboradores de OpenStreetMap',W-40,H-56,{a:'right',s:15,c:MUTED});
  return out(c)}
 async function generar(ctx,GEO,P,loadDet){const r={};const add=async(k,fn,titulo,fuente)=>{try{const o=await fn();if(o)r[k]=Object.assign(o,{titulo,fuente})}catch(e){console.warn('fig',k,e)}};
  const n=ctx.c0.n;let GD=GEO;
@@ -264,8 +269,8 @@ async function generar(ctx,GEO,P,loadDet){const r={};const add=async(k,fn,titulo
  if(GEO){await add('loc',()=>figLoc(ctx,GD,GEO),'Localización de la comuna en contexto regional y provincial','Elaboración propia a partir de límites comunales BCN');
   await add('ss',()=>figSS(ctx,GD),'Red asistencial del Servicio de Salud '+ctx.ss,'Elaboración propia a partir de DEIS y BCN');
   await add('oferta',async()=>{let det={};if(loadDet){const b=bboxOf(GEO[ctx.cut]);const px=(b[2]-b[0])*0.1,py=(b[3]-b[1])*0.1;const ids=Object.keys(GEO).filter(j=>!INSULAR[j]&&(()=>{const q=bboxOf(GEO[j]);return !(q[2]<b[0]-px||q[0]>b[2]+px||q[3]<b[1]-py||q[1]>b[3]+py)})());const arr=await Promise.all(ids.map(j=>loadDet(j).catch(()=>null)));ids.forEach((j,i)=>{if(arr[i]&&arr[i].length)det[j]=arr[i]})}return figOferta(ctx,GEO,det)},'Oferta de establecimientos de salud y educación en la comuna de '+n,'Elaboración propia a partir de DEIS, MINEDUC y BCN')}
- await add('uv',()=>figUV(ctx),'Unidades vecinales de la comuna y área de influencia del proyecto','Elaboración propia a partir de MDSF, Registro Social de Hogares, unidades vecinales (junio 2026)');
- await add('prc',()=>figPRC(ctx),'Zonificación del Plan Regulador Comunal en el entorno del proyecto','Elaboración propia a partir de la zonificación PRC del Portal IPT y GeoIDE MINVU (2026)');
+ await add('uv',()=>figUV(ctx,P),'Unidades vecinales de la comuna y área de influencia del proyecto','Elaboración propia a partir de MDSF, Registro Social de Hogares, unidades vecinales (junio 2026)');
+ await add('prc',()=>figPRC(ctx,P),'Zonificación del Plan Regulador Comunal en el entorno del proyecto','Elaboración propia a partir de la zonificación PRC del Portal IPT y GeoIDE MINVU (2026)');
  await add('catastro',()=>figCatastro(ctx,P),'Catastro de la oferta existente en el entorno del proyecto','Elaboración propia a partir de OpenStreetMap (colaboradores de OSM), Overture Maps y MDSF, unidades vecinales (junio 2026)');
  await add('ubic',()=>figUbic(ctx,P),'Plano de ubicación del proyecto','Elaboración propia sobre cartografía © colaboradores de OpenStreetMap');
  await add('arbol',()=>figArbol(P),'Árbol de problemas','Elaboración propia según metodología MDSF');

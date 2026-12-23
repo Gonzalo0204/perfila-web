@@ -21,7 +21,7 @@ const ok = async (nombre, fn) => { await fn(); n++; console.log('  ✓', nombre)
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map, Uint8Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, setTimeout, clearTimeout, Promise, Error, TypeError, Symbol, Buffer, atob, btoa, Blob, URL, structuredClone, queueMicrotask, Intl, isFinite, isNaN, parseFloat, parseInt };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'limpieza.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js', 's31.js'])
+for (const f of ['docx.js', 'limpieza.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'puntos.js', 'prof.js', 'oferta.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js', 's31.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 const G = ctx.PreinvGen, G2 = ctx.PerfilaG2, L = ctx.PerfilaLimpio;
@@ -249,4 +249,27 @@ await ok('las mismas correcciones valen en las vías (FRIL)', async () => {
   assert.ok(!/se (requiere|necesita)n?(\s+y)?\s*\.|estimación referencial| es (los|las) /i.test(t));
 });
 await ok('estas correcciones no cambian el cálculo económico', () => assert.equal(JSON.stringify(G2.calc(PM)), calcM));
+// Varios puntos de intervención en un proyecto menor a 5.000 UTM: tablas de recintos y nota por predio; con un punto no aparece nada.
+const s31 = () => { const Q = proyecto(); Q.meta.fuente = Q.claves.fondo = ctx.PerfilaS31.FONDO; ctx.PerfilaS31.asegurar(Q); Object.assign(Q.claves, { direccion: 'Calle Uno 100', rol: '1234-5', supTerreno: 1500 }); return Q; };
+await ok('multi-punto: Tabla 1, terreno y localización listan los recintos y la carpeta BIP pide antecedentes por predio', async () => {
+  const Q = s31();
+  Object.assign(Q.claves, { p1Nom: 'Multicancha Uno', p1Uv: 'X1', puntos: [{ id: 'p2', nom: 'Plaza Dos', dir: 'Calle Dos 200', rol: '1234-6', sup: 900, ten: 'bnup', uv: 'X2', zona: 'ZH-2 (Zona mixta)' }, { id: 'p3', nom: 'Sede Tres', dir: 'Calle Tres 300', rol: '1234-7', sup: 400, ten: 'fiscal', uv: 'X2' }] });
+  Q.g.terreno = ctx.PerfilaPuntos.textoTerreno(Q);
+  Q.g.partidas = [['Cancha', 'obras_civiles', 100000000, 'si', 'p1'], ['Plaza', 'obras_civiles', 50000000, 'no', 'p2']];
+  const w = await word(Q);
+  assert.equal((w.match(/Tenencia\n/g) || []).length, 3, 'la tabla de recintos va en 3 lugares');
+  assert.equal((w.match(/Plaza Dos\n/g) || []).length, 4, 'tres tablas de recintos y la de inversión');
+  assert.ok(/El proyecto interviene 3 recintos/.test(w), 'el conteo del catastro no debe tocar el número de recintos del proyecto');
+  assert.ok(/La iniciativa interviene 3 recintos/.test(w));
+  for (const t of ['dominio vigente', 'Certificado de hipotecas', 'Informaciones Previas \\(CIP\\)']) assert.ok(new RegExp(t + '[^\\n]*Adjuntar por cada uno de los 3 predios intervenidos \\(P1, P2 y P3\\)').test(w), 'falta la nota en ' + t);
+  assert.ok(/Inversión por recinto/.test(w));
+  assert.equal(ctx.PerfilaS31.estadoDoc(Q, 'bnup').st, 'pend', 'basta un BNUP para que el certificado aplique');
+  assert.ok(!/undefined|\[object/.test(w));
+});
+await ok('multi-punto: con un solo punto el Word no cambia', async () => {
+  const Q = s31(), w = await word(Q);
+  assert.ok(!/Tenencia\n|predios intervenidos|Inversión por recinto|Certificado de hipotecas, gravámenes y prohibiciones\. /.test(w));
+  assert.equal(await word(Object.assign(s31(), { claves: Object.assign(s31().claves, { puntos: [] }) })), w);
+});
+
 console.log(`\n${n} pruebas OK`);

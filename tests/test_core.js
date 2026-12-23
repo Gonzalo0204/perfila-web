@@ -28,7 +28,7 @@ const ok = (nombre, fn) => { fn(); n++; console.log('  ✓', nombre); };
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map };
 ctx.globalThis = ctx; ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['gen2.js', 'gen3.js']) vm.runInContext(fs.readFileSync(path.join(dir, '..', 'app', f), 'utf8'), ctx, { filename: f });
+for (const f of ['puntos.js', 'gen2.js', 'gen3.js']) vm.runInContext(fs.readFileSync(path.join(dir, '..', 'app', f), 'utf8'), ctx, { filename: f });
 const V = ctx.PerfilaV, G2 = ctx.PerfilaG2;
 
 console.log('\nMotor Core');
@@ -310,6 +310,66 @@ ok('árbol: sin el preámbulo "El problema central que aborda el proyecto «…�
   const r = resumirNodo('El problema central que aborda el proyecto "Mejoramiento espacios deportivos en plazas Villa San Miguel IV, Puente Alto" es la limitada práctica deportiva y recreativa de la población residente en las plazas del sector, debido a espacios deportivos insuficientes e inadecuados.');
   assert.ok(/^La limitada práctica deportiva/.test(r));
   assert.ok(palabras(r).length <= 25);
+});
+
+// ---------- Proyectos con varios puntos de intervención (app/puntos.js) ----------
+const PT = ctx.PerfilaPuntos;
+// Unidades vecinales reales de Puente Alto (MDSF) con su población del Censo 2024.
+const UV = JSON.parse(fs.readFileSync(path.join(dir, '..', 'app', 'territorio', 'uvr', 'r13.json'), 'utf8'))['13201'];
+const uvC = (c) => UV.u.find((u) => String(u.c) === c);
+const pobDe = (c) => uvC(c).h[0];
+const en = (c, dlat = 0) => [uvC(c).x[1] + dlat, uvC(c).x[0]];
+const multiP = (ubics) => ({ claves: { comuna: 'Puente Alto', ubic: ubics[0], uv: [], puntos: ubics.slice(1).map((u, i) => ({ id: 'p' + (i + 2), ubic: u, ten: 'municipal' })) }, g: { tip: 'deporte', partidas: [] } });
+
+ok('multi-punto: dos puntos en la misma UV no duplican la población objetivo', () => {
+  const P = multiP([en('A21'), en('A21', 0.0004)]);
+  assert.deepEqual(Array.from(PT.sincronizar(P, UV)), ['A21']);
+  assert.ok(PT.lista(P).every((p) => p.uv === 'A21'), 'ambos puntos caen en A21');
+  assert.equal(PT.poblacion(UV, P.claves.uv), pobDe('A21'));
+  assert.equal(PT.poblacion(UV, ['A21', 'A21']), pobDe('A21'), 'una UV repetida se cuenta una vez');
+});
+
+ok('multi-punto: dos puntos en UV distintas suman la población de ambas', () => {
+  const P = multiP([en('A21'), en('A22')]);
+  assert.deepEqual(Array.from(PT.sincronizar(P, UV)).sort(), ['A21', 'A22']);
+  assert.equal(PT.poblacion(UV, P.claves.uv), pobDe('A21') + pobDe('A22'));
+  assert.deepEqual(Array.from(PT.guardia(UV, PT.lista(P))), [], 'A21 y A22 colindan y están cerca');
+});
+
+ok('multi-punto: mover un punto quita su UV anterior y respeta las marcadas a mano', () => {
+  const P = multiP([en('A21'), en('A22')]);
+  P.claves.uv = ['A20'];
+  PT.sincronizar(P, UV);
+  PT.poner(P, 1, 'ubic', en('A21', 0.0004));
+  assert.deepEqual(Array.from(PT.sincronizar(P, UV)).sort(), ['A20', 'A21']);
+});
+
+ok('multi-punto: la guardia avisa por distancia (1,5 km configurable) y por UV no colindante', () => {
+  const lejos = PT.guardia(UV, PT.lista(multiP([en('A21'), en('A22'), en('A01')])));
+  assert.ok(lejos.some((a) => a.cod === 'P3' && a.motivos.length === 2), 'P3 en A01 está lejos y no colinda');
+  assert.equal(lejos.length, 1, 'solo se avisa por el punto apartado');
+  assert.ok(lejos[0].aviso.startsWith('Este equipamiento podría no compartir área de influencia común.'));
+  const cerca = PT.lista(multiP([en('A21'), en('A22')]));
+  assert.equal(PT.guardia(UV, cerca, 0.1).length, 2, 'con 0,1 km ambos superan el máximo');
+  assert.equal(PT.guardia(UV, cerca, 3).length, 0);
+});
+
+ok('multi-punto: el desglose por recinto cuadra al peso con el total y no lo cambia', () => {
+  const P = multiP([en('A21'), en('A22')]);
+  P.g.partidas = [['Cancha', 'obras_civiles', 100000001, 'si', 'p1'], ['Plaza', 'obras_civiles', 50000000, 'no', 'p2'], ['ITO', 'asesorias', 7000000, 'no', '']];
+  const R = PT.inversion(P, {});
+  assert.deepEqual(Array.from(R, (r) => r.cod), ['P1', 'P2', '']);
+  assert.equal(R.reduce((a, r) => a + r.monto, 0), 157000001);
+  PT.quitar(P, 1);
+  assert.equal(P.g.partidas[1][4], '', 'al quitar P2 su partida queda común');
+  assert.equal(PT.multi(P), false);
+});
+
+ok('un solo punto: no hay tabla de recintos, nota por predio, alerta ni observaciones nuevas', () => {
+  const P = multiP([en('A21')]);
+  assert.equal(PT.multi(P), false);
+  assert.equal(PT.tablaWord({}, P).length + PT.faltan(P).length + PT.inversion(P, {}).length + PT.guardia(UV, PT.lista(P)).length, 0);
+  assert.equal(PT.notaDoc(P, 'Certificado de dominio vigente'), '');
 });
 
 console.log(`\n${n} pruebas OK\n`);

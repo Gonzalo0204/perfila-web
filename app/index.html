@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("perfila.tema")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
-<link rel="stylesheet" href="theme.css?v=20261223a">
+<link rel="stylesheet" href="theme.css?v=20261223b">
 </head>
 <body>
 <div class="shell" id="shell">
@@ -53,37 +53,39 @@
  <button class="velo" type="button" data-sh="velo" aria-label="Cerrar el panel"></button>
 </div>
 <div id="loginv" hidden></div>
-<script src="perfila-runtime.js?v=20261223a"></script>
+<script src="perfila-runtime.js?v=20261223b"></script>
 <script src="vendor/supabase.js"></script>
-<script src="perfila-auth.js?v=20261223a"></script>
-<script src="docx.js?v=20261223a"></script>
-<script src="fund.js?v=20261223a"></script>
-<script src="salud.js?v=20261223a"></script>
-<script src="aps.js?v=20261223a"></script>
-<script src="limpieza.js?v=20261223a"></script>
-<script src="gen.js?v=20261223a"></script>
-<script src="prof.js?v=20261223a"></script>
-<script src="oferta.js?v=20261223a"></script>
-<script src="gen2.js?v=20261223a"></script>
-<script src="planillas.js?v=20261223a"></script>
-<script src="informe.js?v=20261223a"></script>
-<script src="ppto.js?v=20261223a"></script>
-<script type="module">import * as C from "../core/calc_engine.js?v=20261223a";window.PerfilaCore=C;</script>
-<script type="module">import * as T from "../core/textos.js?v=20261223a";window.PerfilaTxt=T;</script>
-<script type="module">import * as PR from "../core/prompts_campos.js?v=20261223a";window.PerfilaPrompts=PR;</script>
-<script type="module">import * as E from "../core/elegibilidad.js?v=20261223a";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
-<script src="gen3.js?v=20261223a"></script>
-<script src="s31.js?v=20261223a"></script>
-<script src="appgen.js?v=20261223a"></script>
-<script src="mapa.js?v=20261223a"></script>
-<script src="appflow.js?v=20261223a"></script>
-<script src="prc.js?v=20261223a"></script>
-<script src="territorio.js?v=20261223a"></script>
-<script src="agentes.js?v=20261223a"></script>
-<script src="figs.js?v=20261223a"></script>
-<script src="observaciones.js?v=20261223a"></script>
-<script src="obsui.js?v=20261223a"></script>
-<script src="shell.js?v=20261223a"></script>
+<script src="perfila-auth.js?v=20261223b"></script>
+<script src="docx.js?v=20261223b"></script>
+<script src="fund.js?v=20261223b"></script>
+<script src="salud.js?v=20261223b"></script>
+<script src="aps.js?v=20261223b"></script>
+<script src="limpieza.js?v=20261223b"></script>
+<script src="gen.js?v=20261223b"></script>
+<script src="puntos.js?v=20261223b"></script>
+<script src="prof.js?v=20261223b"></script>
+<script src="oferta.js?v=20261223b"></script>
+<script src="gen2.js?v=20261223b"></script>
+<script src="planillas.js?v=20261223b"></script>
+<script src="informe.js?v=20261223b"></script>
+<script src="ppto.js?v=20261223b"></script>
+<script type="module">import * as C from "../core/calc_engine.js?v=20261223b";window.PerfilaCore=C;</script>
+<script type="module">import * as T from "../core/textos.js?v=20261223b";window.PerfilaTxt=T;</script>
+<script type="module">import * as PR from "../core/prompts_campos.js?v=20261223b";window.PerfilaPrompts=PR;</script>
+<script type="module">import * as E from "../core/elegibilidad.js?v=20261223b";window.PerfilaElig=E;window.dispatchEvent(new Event('perfila-elig'));</script>
+<script src="gen3.js?v=20261223b"></script>
+<script src="s31.js?v=20261223b"></script>
+<script src="appgen.js?v=20261223b"></script>
+<script src="mapa.js?v=20261223b"></script>
+<script src="appflow.js?v=20261223b"></script>
+<script src="prc.js?v=20261223b"></script>
+<script src="territorio.js?v=20261223b"></script>
+<script src="agentes.js?v=20261223b"></script>
+<script src="figs.js?v=20261223b"></script>
+<script src="observaciones.js?v=20261223b"></script>
+<script src="obsui.js?v=20261223b"></script>
+<script src="puntosui.js?v=20261223b"></script>
+<script src="shell.js?v=20261223b"></script>
 <script>
 'use strict';
 let G=window.PreinvGen;const $=id=>document.getElementById(id);const GSAR=G,G2X=Object.assign({},GSAR,{calc:PerfilaG2.calc,observaciones:PerfilaG2.observaciones,generar:PerfilaG2.generar}),G3X=Object.assign({},GSAR,{calc:PerfilaV.calc,observaciones:PerfilaV.observaciones,generar:PerfilaV.generar});let CAT=null;const catReady=fetch('catalogo_sni.json').then(r=>r.ok?r.json():null).then(c=>{if(c){CAT=c;PerfilaG2.setCat(c)}return c}).catch(()=>null);
@@ -294,7 +296,7 @@ function TB(k,cols,o={}){
  const cell=(r,c,ci,ri)=>{const v=Array.isArray(r)?r[ci]:r[c.k];const key=`${k}|${ri}|${Array.isArray(r)?ci:c.k}`;
   if(c.sel)return `<select data-tk="${key}" aria-label="${esc(c.t)}"${c.w?` style="min-width:${c.w}px"`:''}>${c.sel.map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
   return `<input data-tk="${key}" ${c.n?'data-t="n" type="text" inputmode="decimal" autocomplete="off"':'type="text"'} value="${c.n?fmtIn(v):esc(v)}" aria-label="${esc(c.t)}"${c.w?` style="min-width:${c.w}px"`:''}>`};
- return `<div class="scroll"><table><thead><tr>${cols.map(c=>`<th${c.n?' class="n"':''}>${esc(c.t)}</th>`).join('')}<th><span class="sr" style="position:absolute;left:-9999px">Quitar</span></th></tr></thead><tbody>${rows.map((r,ri)=>`<tr>${cols.map((c,ci)=>`<td>${cell(r,c,ci,ri)}</td>`).join('')}<td><button type="button" class="del" data-rm="${k}|${ri}" aria-label="Quitar fila">×</button></td></tr>`).join('')}</tbody></table></div><button type="button" class="btn ghost sm" style="margin-top:8px" data-add="${k}">+ Agregar fila</button>`;
+ return `<div class="scroll"><table><thead><tr>${cols.map(c=>`<th${c.n?' class="n"':''}>${esc(c.t)}</th>`).join('')}<th><span class="sr" style="position:absolute;left:-9999px">Quitar</span></th></tr></thead><tbody>${rows.map((r,ri)=>`<tr${o.oculta&&o.oculta(r)?' hidden':''}>${cols.map((c,ci)=>`<td>${cell(r,c,ci,ri)}</td>`).join('')}<td><button type="button" class="del" data-rm="${k}|${ri}" aria-label="Quitar fila">×</button></td></tr>`).join('')}</tbody></table></div><button type="button" class="btn ghost sm" style="margin-top:8px" data-add="${k}">+ Agregar fila</button>`;
 }
 const NEWROW={'ev.cat':()=>['','','','',''],'ev.enc':()=>['',''],'ev.conteo':()=>['','','',''],'diag.red':()=>['',0],'proyecto.pma':()=>['',0],'gantt':()=>['',1,1],'ris':()=>['','Por adjuntar'],'inv':()=>({item:'',mercado:0,social:0,clase:'obra'})};
 
@@ -499,6 +501,6 @@ route();
 initStore();
 (async()=>{try{SAMPLE=await window.claude?.use('sample');if(SAMPLE&&cur)pintaSec($('sec'))}catch(e){}})();
 </script>
-<script src="perfila-admin.js?v=20261223a"></script>
+<script src="perfila-admin.js?v=20261223b"></script>
 </body>
 </html>
