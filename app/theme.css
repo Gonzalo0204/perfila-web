@@ -57,7 +57,10 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .temando,.temando *,.temando *::before,.temando *::after{transition:none!important}
 
 /* ---------- estructura: barra superior + 3 columnas con scroll propio ---------- */
-.shell{display:grid;grid-template:56px minmax(0,1fr)/256px minmax(0,1fr);grid-template-areas:"tb tb" "side main";height:100vh;height:100dvh;overflow:hidden}
+.shell{position:relative;display:grid;grid-template:56px minmax(0,1fr)/256px minmax(0,1fr);grid-template-areas:"tb tb" "side main";height:100vh;height:100dvh;overflow:hidden;overflow:clip}
+/* Cada columna es la referencia de sus elementos absolutos (radios ocultos, textos .sr). Sin esto quedan medidos contra la
+   página, la alargan por debajo del marco y al enfocarlos el navegador desplaza la app entera y deja la pantalla en blanco. */
+.shell main,.side-in,.insp-b{position:relative}
 .shell.proy{grid-template-columns:256px minmax(0,1fr) 300px;grid-template-areas:"tb tb tb" "side main insp"}
 .shell.proy.sinsp{grid-template-columns:256px minmax(0,1fr);grid-template-areas:"tb tb" "side main"}
 .tbx{grid-area:tb;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-surface);z-index:30}
@@ -270,7 +273,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--bg-surface);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
 .chips label:has(input:checked){border-color:var(--pri);background:var(--accent-soft);color:var(--text-primary)}
 .chips input{width:auto}
-.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.segop{display:flex;flex-direction:column;gap:2px;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--bg-surface);cursor:pointer;font-weight:600;min-height:44px}.segop:hover{border-color:var(--border-strong)}.segop.on,.segop:has(input:checked){border-color:var(--pri);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--pri)}.segop input{position:absolute;opacity:0;width:1px;height:1px}.segop span{font-size:12.5px;font-weight:400;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.segop{position:relative;display:flex;flex-direction:column;gap:2px;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--bg-surface);cursor:pointer;font-weight:600;min-height:44px}.segop:hover{border-color:var(--border-strong)}.segop.on,.segop:has(input:checked){border-color:var(--pri);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--pri)}.segop input{position:absolute;opacity:0;width:1px;height:1px}.segop span{font-size:12.5px;font-weight:400;color:var(--mute)}
 .alert{border-radius:12px;padding:13px 16px;margin-bottom:16px;background:var(--warnbg);color:var(--warn);font-size:14px}
 .excl31{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}.excl31 label{display:flex!important;gap:10px;align-items:flex-start;font-size:13.5px;font-weight:400!important;margin:0!important;color:var(--ink,var(--text-primary));cursor:pointer}.excl31 label.off{color:var(--mute);cursor:default}.excl31 input{width:16px!important;height:16px!important;min-height:0!important;flex:none;margin:2px 0 0!important;padding:0!important}.excl31 small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.excl31d{margin-top:8px}.excl31d summary{cursor:pointer}
 .alert.bad{background:var(--badbg);color:var(--bad)}.alert.ok{background:var(--okbg);color:var(--ok)}
