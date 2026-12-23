@@ -150,7 +150,7 @@ function fund(P,C,ctx,U){
  // ===== Conclusiones =====
  {const A=C.alts[C.best],an=P.alts[C.best]||{};
   add('concl',{li:[
-   `El problema central es ${String(P.problema.central||'el déficit de atención de urgencia de atención primaria').replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())}, con una brecha de ${fmt(Math.max(0,C.at1-num(De.produccion)))} atenciones al año en el año base.`,
+   `El problema central ${(t=>typeof PerfilaLimpio!=='undefined'?PerfilaLimpio.esProblema(t):'es '+t.replace(/^./,c=>c.toLowerCase()))(String(P.problema.central||'el déficit de atención de urgencia de atención primaria').replace(/\.$/,''))}, con una brecha de ${fmt(Math.max(0,C.at1-num(De.produccion)))} atenciones al año en el año base.`,
    X?`La comuna de ${com} tiene ${fmt(X.com.pob)} habitantes (Censo 2024), un índice de dependencia de ${fmt1(X.com.idep)} y un índice de vejez de ${fmt1(X.com.ivej)}, factores que sostienen una demanda de urgencia creciente y de mayor complejidad.`:'',
    `La población objetivo es de ${fmt(num(De.pobObj))} personas y crecerá a una tasa de ${f2(num(De.crec))}% anual.`,
    A?`La alternativa ${an.nombre||''} presenta el menor costo equivalente por atención, ${$(A.cea)}, con una inversión total de ${$(C.invTotal)}.`:'',

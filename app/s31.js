@@ -86,6 +86,20 @@ function docs(P){const R=reglas(P),ej=((P.g&&P.g.etapa)||'ejecucion')==='ejecuci
  if(R.sbn)L.push(['sbn','Certificado de aprobación de la Guía de Diseño con Soluciones basadas en la Naturaleza (SbN), si hay áreas verdes o paisajismo']);
  return L}
 
+// Antecedentes condicionales ("si aplica"): ¿corresponden a este proyecto? Devuelve el motivo si no corresponden, '' si corresponden o no se sabe.
+const VIAL=/^(vial-local|ciclovias|rutas-peatonales)$/,RX_VIAL=/calzada|vialidad|v[ií]a p[uú]blica|rotura de pavimento|ciclov[ií]a|sem[aá]foro|bandej[oó]n/i,RX_VERDE=/[aá]reas? verdes?|paisajis|arboriza|c[eé]sped|jard[ií]n|vegetaci|especies? (arb[oó]re|vegetal)|plantaci[oó]n|riego/i;
+function noAplica(P,k){const K=P.claves||{},g=P.g||{},cat=(P.s31||{}).cat||'',det=P.pptoDet||{};
+ const obra=[(P.meta||{}).nombre].concat((g.partidas||[]).map(r=>r&&r[0]),(g.alts||[]).map(a=>a&&a.desc),(det.items||[]).flatMap(x=>x?[x[1],x[6]]:[])).filter(Boolean).join(' · ');
+ if(k==='bnup')return /^(propio|fiscal|municipal)$/.test(K.terreno||'')&&!/bien(es)? nacional(es)? de uso p[uú]blico|\bBNUP\b/i.test(g.terreno||'')?'el terreno está informado como propiedad municipal o fiscal':'';
+ if(k==='vialidad')return VIAL.test(g.tip||'')||/^(Calzadas|Aceras)$/.test(cat)||K.catVial||num(K.calzada)||RX_VIAL.test(obra)?'':'no hay obras en la vía pública indicadas en el proyecto';
+ if(k==='sbn')return g.tip==='espacio-publico'||cat==='Áreas verdes'||RX_VERDE.test(obra)?'':'la tipología y las partidas no incluyen áreas verdes ni paisajismo';
+ if(k==='cotiz'){const con=(g.alts||[]).some(a=>a&&(num(a.eqm)||num(a.eq)))||(g.partidas||[]).some(r=>r&&/^equip/.test(r[1]||'')&&num(r[2]));return con||!(g.alts||[]).some(a=>a&&num(a.obra))?'':'el presupuesto no incluye equipos ni equipamiento'}
+ return ''}
+// Estado vigente de un antecedente. Manda lo que el usuario marcó fila por fila (docsM); si no, un condicional que no corresponde queda "No aplica"
+// aunque se haya usado "Marcar todos como adjuntos".
+function estadoDoc(P,k){const s=P.s31||{},st=(s.docs||{})[k]||'pend';if((s.docsM||{})[k]||st==='na')return {st,motivo:''};const m=noAplica(P,k);return m?{st:'na',motivo:m}:{st,motivo:''}}
+function marcarDoc(P,k,a,masivo){const s=asegurar(P);s.docsM=s.docsM||{};s.docs[k]=a;if(masivo)delete s.docsM[k];else s.docsM[k]=1}
+
 // Ruta de tramitación (genérica; los nombres de las unidades cambian por región).
 const RUTA=['Ficha IDI en el BIP con el descriptor y los antecedentes en la carpeta digital','Oficio de postulación por Oficina de Partes del Gobierno Regional','Revisión de pertinencia de la División de Planificación y Desarrollo Regional','Revisión técnica de la unidad de evaluación de inversiones: admisible, o con observaciones (FI, OT)','Respuesta a observaciones mediante nuevo oficio','Admisible (RTF) y priorización','Resolución del Gobernador que aprueba el financiamiento y convenio con la División de Presupuesto e Inversión Regional'];
 
@@ -102,6 +116,6 @@ function word(E,P){const {H2,P_,T:TB,CAP}=E,out=[],C=calc(P),R=C.R,s=P.s31||{};
  out.push(TB(['Paso','Descripción'],RUTA.map((t,i)=>[String(i+1),t]),[900,7938],{num:false}));out.push(CAP('Ruta de tramitación de la iniciativa',R.preset==='rm'?R.nombre:'instructivo regional de proyectos menores a 5.000 UTM'));
  return out}
 
-const API={FONDO,CATS_RM,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,word,monto};
+const API={FONDO,CATS_RM,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,noAplica,estadoDoc,marcarDoc,word,monto};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaS31=API;
 })(typeof window!=='undefined'?window:this);

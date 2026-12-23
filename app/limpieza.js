@@ -4,11 +4,13 @@
    - Tablas Markdown: partirTablas las separa del texto (el Word las vuelve tabla nativa) y sinTablaMd las quita de celdas.
    - refsIndice: una remisión entre comillas a una sección con nombre antiguo pasa al título exacto del índice ("7.1. Oferta actual").
    - corregirConteoRecintos: el número de recintos del catastro es uno solo (total del entorno y los que caen dentro de la UV).
+   - resolverMarcas y sinCortadas: si falta un dato se quita la oración completa, nunca una parte.
+   - siglas: sin paréntesis anidados y con la sigla en mayúsculas ("(Costo Anual Equivalente, CAE)").
    Navegador (window.PerfilaLimpio) y Node (module.exports o globalThis). */
 (function(root){
 'use strict';
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();
-const ORAC=/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(«"“])/;
+const ORAC=/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(«"“\u0002])/;
 const parrafos=(t,f)=>String(t==null?'':t).split(/(\n+)/).map((p,i)=>i%2?p:f(p)).join('');
 
 /* ---------- Notas editoriales o del auditor ---------- */
@@ -95,13 +97,40 @@ function corregirConteoRecintos(t,cc){const cambios=[],s=String(t==null?'':t);if
 // ".." → "." (sin tocar los puntos suspensivos "..."), ",." → ".", y sin espacios antes de , ; : .
 const puntuacion=t=>String(t==null?'':t).replace(/(?<!\.)\.[ \t]*\.(?!\.)/g,'.').replace(/,[ \t]*\./g,'.').replace(/[ \t]+([,;:]|\.(?!\.|\d))/g,'$1');
 
+/* ---------- Datos faltantes: se quita la oración completa ---------- */
+// resolver(dato, i): texto → se inserta en lugar del marcador; null → no hay dato y se quita la oración entera; undefined → el marcador queda.
+// Nunca se borra solo el marcador: dejaba oraciones cortadas ("Para cuantificar esta causa se requiere y.").
+function resolverMarcas(t,resolver){let i=0;const s=String(t==null?'':t).replace(/[ \t]*\(?\[(?:DATO PENDIENTE|PENDIENTE|Completar)\s*:\s*([^\]]+)\]\)?/gi,(m,d)=>{const r=resolver(d.trim(),i++);return r===undefined?m:r?' '+r:' \u0002'});
+ if(s.indexOf('\u0002')<0)return s;
+ return filtraOraciones(s,o=>o.includes('\u0002'),[]).replace(/\u0002/g,'').replace(/\n{3,}/g,'\n\n').trim()}
+// Respaldo antes de exportar: oración que termina en "se requiere.", "se requiere y.", "se necesita." o "se necesita y.".
+// Se exigen 4 palabras para no vaciar una celda de tabla que solo dice "Se requiere".
+const CORTADA=/(^|\s)se\s+(requiere|necesita)n?(\s+(y|e|o))?\s*\.\s*$/i;
+const esCortada=o=>CORTADA.test(String(o||''))&&String(o).trim().split(/\s+/).length>=4;
+function sinCortadas(t){const q=[],s=String(t==null?'':t);if(!/se\s+(requiere|necesita)n?(\s+(y|e|o))?\s*\./i.test(s))return {texto:s,quitadas:q};
+ return {texto:filtraOraciones(s,esCortada,q),quitadas:q}}
+
+/* ---------- Siglas y paréntesis ---------- */
+// "(costo anual equivalente (cae))" → "(Costo Anual Equivalente, CAE)"; "(cae)" → "(CAE)"; "((x))" → "(x)".
+const SIGLA='cae|vac|van|tir|cea|caa';
+const siglas=t=>String(t==null?'':t).replace(new RegExp('\\(\\s*([^()]+?)\\s*\\(\\s*('+SIGLA+')\\s*\\)\\s*\\)','gi'),(m,a,s)=>'('+(/^costo anual equivalente$/i.test(a)?'Costo Anual Equivalente':a)+', '+s.toUpperCase()+')')
+ .replace(new RegExp('\\(\\s*('+SIGLA+')\\s*\\)','g'),(m,s)=>'('+s.toUpperCase()+')').replace(/\(\s*\(([^()]*)\)\s*\)/g,'($1)');
+
 /* ---------- Problema central dentro de una oración ("El problema … es …") ---------- */
 // Si el problema es una oración con verbo conjugado ("Los vecinos tienen…"), va como "es que los vecinos tienen…";
 // si es un sintagma nominal ("Déficit de espacios…"), va como "es déficit de espacios…". El verbo de una subordinada ("… que están …") no cuenta.
-const VERBO=/(^|\s)(tiene|tienen|presenta|presentan|carece|carecen|cuenta|cuentan|existe|existen|es|son|est[aá]|est[aá]n|enfrenta|enfrentan|sufre|sufren|dispone|disponen|accede|acceden|requiere|requieren|ha|han|hay|debe|deben|puede|pueden|utiliza|utilizan|usa|usan|practica|practican|vive|viven|registra|registran|muestra|muestran|alcanza|alcanzan|se\s+\p{L}+(?:a|e|an|en))(?=\s|[,.;]|$)/iu;
-function esOracion(t){const s=String(t||'').trim();if(!s)return false;const sinSub=s.replace(/\b(que|quienes|donde|cuando|cuyo|cuya|cuyos|cuyas|el cual|la cual|los cuales|las cuales)\b[^,;]*/gi,' ');return VERBO.test(sinSub)}
+const VERBO=/(^|\s)(tiene|tienen|presenta|presentan|carece|carecen|cuenta|cuentan|existe|existen|es|son|est[aá]|est[aá]n|enfrenta|enfrentan|sufre|sufren|dispone|disponen|accede|acceden|requiere|requieren|ha|han|hay|debe|deben|puede|pueden|utiliza|utilizan|usa|usan|practica|practican|vive|viven|registra|registran|muestra|muestran|alcanza|alcanzan|ve|ven|queda|quedan|mantiene|mantienen|necesita|necesitan|se\s+\p{L}+(?:a|e|an|en))(?=\s|[,.;]|$)/iu;
+const NO_VERBO=/^(bien|también|gran|tan|plan|pan|orden|examen|margen|origen|imagen|volumen|joven|virgen|quien|alguien|cien|tren|desorden|resumen|régimen|almacén)[,.;]?$/;
+const PERSONAS=/^(los|las)?\s*([\d.]+\s+)?(habitantes|vecin[oa]s|personas|usuari[oa]s|familias|niñ[oa]s|jóvenes|estudiantes|residentes|poblador[ea]s|deportistas|trabajador[ea]s|comunidades|hogares)\b/i;
+function esOracion(t){const s=String(t||'').trim();if(!s)return false;const sinSub=s.replace(/\b(que|quienes|donde|cuando|cuyo|cuya|cuyos|cuyas|el cual|la cual|los cuales|las cuales)\b[^,;]*/gi,' ');if(VERBO.test(sinSub))return true;
+ // Sujeto plural ("Los…", "Las…", "7.202 habitantes…"): también vale otro verbo en tercera persona plural ("limitan", "recorren").
+ if(!/^(los|las|\d)/i.test(s))return false;const plural=x=>x.split(/\s+/).slice(2).some(w=>/^\p{Ll}{2,}(an|en)[,.;]?$/u.test(w)&&!NO_VERBO.test(w));
+ // Con personas como sujeto, el verbo principal puede venir después de una subordinada sin coma ("Los vecinos que usan la cancha ven limitada…").
+ return plural(sinSub)||PERSONAS.test(s)&&(VERBO.test(s)||plural(s))}
 const minus=t=>String(t||'').replace(/^(\s*)(\p{Lu})(?!\p{Lu})/u,(m,a,c)=>a+c.toLowerCase());
 function fraseProblema(t){const s=String(t||'').trim().replace(/\.$/,'');return esOracion(s)?'que '+minus(s):minus(s)}
+// Con el verbo incluido: "es que los vecinos tienen…", "son las malas condiciones…", "es déficit de…". Nunca "es los" ni "es las".
+function esProblema(t){const f=fraseProblema(t);return (/^(los|las|unos|unas)\s/i.test(f)?'son ':'es ')+f}
 
 /* ---------- Oraciones que niegan recintos que el catastro sí tiene ---------- */
 // Oración que niega recintos que el catastro sí registra (misma regla en app/limpieza.js y core/textos.js; la prueba compara ambas).
@@ -127,7 +156,7 @@ function problemasTexto(t){const s=String(t||''),p=[];
  VIEJAS.forEach(v=>{if(new RegExp('["“«‘]'+v,'i').test(s))p.push('remisión antigua: '+v)});
  return p}
 
-const API={NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
+const API={NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,esProblema,resolverMarcas,esCortada,sinCortadas,siglas,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.PerfilaLimpio=API;
 })(typeof window!=='undefined'?window:globalThis);

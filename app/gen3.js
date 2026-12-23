@@ -167,7 +167,7 @@ function ofertaDemanda(E,P,Tp,k){const {H2,P_,T:TB,CAP,PEND,X3}=E,v=P.v,K=P.clav
  out.push(TB(['Año','Población objetivo'],yrs.map(y=>[String(y),fmt(pob0*fac(y))]),[3000,3000]));out.push(CAP('Proyección a '+H+' años de la población objetivo',pc.length?'INE, Estimaciones y proyecciones de población, y elaboración propia':'elaboración propia'));
  out.push(H2('Oferta actual y proyectada'));
  out.push(P_(frO?`${frO} Sin proyecto no hay inversiones comprometidas que la aumenten, por lo que la oferta se mantiene constante.`:
-  cat&&!nueva?`El catastro no tiene recintos con capacidad verificada en terreno en el área de influencia directa, por lo que la oferta actual se considera 0 ${u} para el balance. Sin proyecto, la oferta se mantiene constante.`:
+  cat&&!nueva?`El catastro no tiene recintos con capacidad verificada en terreno en el área de influencia directa, por lo que la oferta actual se considera 0 ${u} para el balance. ${PerfilaOferta.fraseCero(OF)} Sin proyecto, la oferta se mantiene constante.`:
   nueva?`Hoy no existe en el área de influencia ${String(Tp.objeto||'la obra')} que el proyecto construye, por lo que la oferta actual es de 0 ${u}. Sin proyecto, la oferta se mantiene en cero durante todo el horizonte.`:
   ofDato?`La oferta actual corresponde a la superficie que hoy está en condiciones de uso adecuadas: ${fmt(of)} ${u} de un total de ${fmt(dem0)} ${u} existentes (${dem0?Math.round(of/dem0*100):0}%). El resto no presta el servicio en condiciones aceptables por su estado. Sin proyecto no hay inversiones comprometidas que la aumenten, por lo que la oferta se mantiene constante.`:
   `La oferta actual corresponde a la parte de los ${fmt(dem0)} ${u} existentes que hoy está en condiciones de uso adecuadas.`));
@@ -357,7 +357,7 @@ function doc(E){
  const TR=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:(typeof require!=='undefined'?require('./territorio.js'):null));
  const SEC={'f8-cultura':'Cultura y patrimonio','f8-deporte':'Deporte','f8-seguridad':'Seguridad pública'};
  const cB=(C.cot||[])[C.best],cO=(C.cot||[]).filter((c,i)=>i!==C.best&&c.precio).sort((a,b)=>(C.igual?a.vac-b.vac:a.cae-b.cae))[0];
- const S={tema:PF?PF.temaDe(v.tip,Tp.nombre,SEC[v.tip]||''):'general',com,reg,nombre:M.nombre||Tp.nombre,lugar:v.lugar,direccion:v.direccion,terreno:v.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:v.tip,erdCat:TR?TR.erdDe(reg||M.region):null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
+ const S={tema:PF?PF.temaDe(v.tip,Tp.nombre,SEC[v.tip]||''):'general',com,reg,nombre:M.nombre||Tp.nombre,lugar:v.lugar,direccion:v.direccion,terreno:v.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:v.tip,erdCat:TR?TR.erdDe(reg||M.region):null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},ofe:typeof PerfilaOferta!=='undefined'?PerfilaOferta.calc(P):null,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
   accion:accDe(P),objeto:low(Tp.objeto||''),unidad:Tp.unidad,via:v.via,kind:k,cant:num(v.cant),X3,pobComuna:X3&&X3.com?X3.com.pob:0,uvInfo:(P.claves&&P.claves.uvInfo)||[],pobAfect:((P.claves&&P.claves.uvInfo)||[]).reduce((x,u)=>x+(+u.p||0),0)||num(v.benefDir)||num(v.benefInd),pobObj:num(v.benefDir),benefDir:num(v.benefDir),
   inst:v.via==='f8'?(v.org.nombre||M.institucion):M.institucion,bip:M.idi,sinBip:!M.idi&&v.via!=='c33',fecha:M.fecha,mantResp:v.mantResp||M.institucion,opAnual:num(v.mantCosto),fondo:V.largo,
   alt:k==='anf'&&cB?(cB.prov||'la cotización de menor costo'):'',difPct:k==='anf'&&cB&&cO?(C.igual?(cB.vac-cO.vac)/cO.vac:(cB.cae-cO.cae)/cO.cae):null,
@@ -393,18 +393,20 @@ function doc(E){
  if(PF){X.push(H1('Fundamentación de la iniciativa'));X.push(...PF.marcoConceptual(E,S));X.push(...PF.coherencia(E,S));if(TR)X.push(...TR.erdSeccion(E,S));X.push(...PF.marcoNormativo(E,S));X.push(...PF.clasificacionVial(E,S))}
  // 3. Diagnóstico
  X.push(H1('Diagnóstico'));
- X.push(H2('Situación actual'));X.push(...txt(v.situacion,'situación actual'));
+ // Los textos que hablan de la oferta siguen el modo de cálculo activo y el origen del dato (oferta.js).
+ const ofe=(t,aclara)=>S.ofe&&S.ofe.definida?PerfilaOferta.coherente(t,S.ofe,aclara):t;
+ X.push(H2('Situación actual'));X.push(...txt(ofe(v.situacion),'situación actual'));
  X.push(H2('Problema'));X.push(...txt(P.problema.central,'problema central'));
- {const DT=P.problema.det||{},Ls=x=>String(x||'').split('\n').map(z=>z.trim()).filter(Boolean),LC=campo=>Ls(P.problema[campo]).filter(l=>!(campo==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>{const z=l.replace(/^[-•*]\s*/,'').replace(/^(efectos?|causas?)\s+(directos?|indirectos?|directas?|indirectas?)\s*:\s*/i,'');return z.charAt(0).toUpperCase()+z.slice(1)}),CE=(campo,tc,lbl)=>{const ls=LC(campo),hay=ls.some(l=>(DT[tc]||[]).some(x=>x.t===l));if(!hay)return LIS(ls.join('\n'),lbl);return ls.map(l=>{const dd=(DT[tc]||[]).find(x=>x.t===l);return dd?P_([R(l.replace(/\.+$/,'')+'. ',{bold:true}),String(dd.d||'')]):P_([R(l,{bold:true})])})};
+ {const DT=P.problema.det||{},Ls=x=>String(x||'').split('\n').map(z=>z.trim()).filter(Boolean),LC=campo=>Ls(P.problema[campo]).filter(l=>!(campo==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>{const z=l.replace(/^[-•*]\s*/,'').replace(/^(efectos?|causas?)\s+(directos?|indirectos?|directas?|indirectas?)\s*:\s*/i,'');return z.charAt(0).toUpperCase()+z.slice(1)}),CE=(campo,tc,lbl)=>{const ls=LC(campo),hay=ls.some(l=>(DT[tc]||[]).some(x=>x.t===l));if(!hay)return LIS(ls.join('\n'),lbl);return ls.map(l=>{const dd=(DT[tc]||[]).find(x=>x.t===l);return dd?P_([R(l.replace(/\.+$/,'')+'. ',{bold:true}),ofe(String(dd.d||''))]):P_([R(l,{bold:true})])})};
  X.push(P_(LC('causas').some(l=>(DT.c||[]).some(x=>x.t===l))?'El problema se origina en las siguientes causas, que se describen con los antecedentes que las respaldan:':'Sus principales causas son:'));X.push(...CE('causas','c','causas del problema'));
  X.push(P_(LC('efectos').some(l=>(DT.e||[]).some(x=>x.t===l))?'A su vez, el problema produce los siguientes efectos sobre la población:':'Sus principales efectos son:'));X.push(...CE('efectos','e','efectos del problema'));if(v.via!=='f8')X.push(...FIG('arbol'));}
  if(PF){X.push(...PF.poblacion(E,S));X.push(...PF.evolucion(E,S));}if(TR){X.push(...TR.vulnSeccion(E,S));X.push(...TR.uvSeccion(E,S));X.push(...TR.evSeccion(E,S));X.push(...TR.fuentesSeccion(E,S))}
  else{X.push(H2('Beneficiarios'));
  X.push(TB(['Beneficiarios','Cantidad','Descripción'],[['Directos',fmt(num(v.benefDir)),Tp.unidad&&v.via==='f8'?Tp.unidad:'personas que usan directamente la obra o el servicio'],['Indirectos',fmt(num(v.benefInd)),'población del área de influencia']],[2400,1800,4638]));X.push(CAP('Beneficiarios de la iniciativa','elaboración propia'));}
  X.push(P_(`Los beneficiarios directos corresponden a ${(P.claves&&(P.claves.uvInfo||[]).length)?'la población del área de influencia marcada en el mapa, según el Censo 2024 (INE)':'la población que usará directamente la obra o el servicio'} y los indirectos a la población de la comuna (INE, Censo 2024).`));
- if(String(v.benefJust||'').trim())X.push(...txt(v.benefJust,'fundamento de los beneficiarios'));
+ if(String(v.benefJust||'').trim())X.push(...txt(ofe(v.benefJust),'fundamento de los beneficiarios'));
  if(['obra','cons','vial'].includes(k))X.push(...ofertaDemanda(E,P,Tp,k));
- X.push(H2('Justificación'));X.push(...txt(v.justificacion,'justificación'));
+ X.push(H2('Justificación'));X.push(...txt(ofe(v.justificacion,1),'justificación'));
  if(PF){X.push(...PF.beneficios(E,S));if(k!=='f8'&&k!=='estudio'&&k!=='emerg')X.push(...PF.optimizacion(E,S))}
  // 4. Objetivos y descripción
  X.push(H1('Objetivos y descripción'));
