@@ -178,11 +178,16 @@ function figPRC(ctx,P){const X=ctx.prc;if(!X||!X.D||!X.pt||!X.D.zonas.length||!w
  g.save();g.beginPath();g.rect(20,80,1260,H-120);g.clip();g.fillStyle='#F2F2F2';g.fillRect(20,80,1260,H-120);
  const inter=ft=>{const b=PR.bbox([ft]);return !(b[2]<bb[0]||b[0]>bb[2]||b[3]<bb[1]||b[1]>bb[3])};
  const draw=(ft,fill,stroke,lw,dash)=>{PR.polys(ft.geometry).forEach(p=>{g.beginPath();p.forEach(ring=>ring.forEach(([x,y],i)=>{const [a,b]=f([x,y]);i?g.lineTo(a,b):g.moveTo(a,b)}));if(fill){g.fillStyle=fill;g.fill('evenodd')}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.setLineDash(dash||[]);g.stroke();g.setLineDash([])}})};
- const vis=D.zonas.filter(inter),cods={};vis.forEach(ft=>{const z=PR.propZona(ft.properties);draw(ft,PR.colorZona(z.cod),'#FFFFFF',1.2);cods[z.cod]=cods[z.cod]||z.nom});
+ const vis=D.zonas.filter(inter),cods={};vis.forEach(ft=>{const z=PR.propZona(ft.properties);draw(ft,PR.colorZona(D,z.cod),'#FFFFFF',1.2);cods[z.cod]=cods[z.cod]||z.nom});
  D.riesgo.filter(inter).forEach(ft=>draw(ft,'rgba(220,38,38,0.22)','#C00000',2));
  D.lu.filter(inter).forEach(ft=>draw(ft,null,'#404040',3,[14,8]));
- vis.forEach(ft=>{const z=PR.propZona(ft.properties),b=PR.bbox([ft]);const [x1,y1]=f([b[0],b[3]]),[x2,y2]=f([b[2],b[1]]);if(x2-x1>70&&y2-y1>34){const [cx,cy]=f([(b[0]+b[2])/2,(b[1]+b[3])/2]);txt(g,z.cod,cx,cy+6,{a:'center',b:1,s:20,c:'#333333'})}});
- const [px,py]=f([lon,lat]),pp=ptsDe(P);if(pp.length)marcaPts(g,f,pp);else{g.beginPath();g.arc(px,py,16,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke()}
+ const calles=(D.vias||[]).slice().sort((a,b)=>b.c-a.c),trazo=(c,w)=>calles.forEach(v=>{g.strokeStyle=c||(v.c===1?'#C98A2B':'#7C8AA0');g.lineWidth=w[v.c];g.beginPath();v.l.forEach(l=>l.forEach((q,i)=>{const [a,b]=f(q);i?g.lineTo(a,b):g.moveTo(a,b)}));g.stroke()});
+ g.lineJoin=g.lineCap='round';trazo('#FFFFFF',[0,14,12,9,7]);trazo('',[0,7,5.5,3.5,2]);
+ const fijos=[[...f([lon,lat]),34]];
+ vis.forEach(ft=>{const z=PR.propZona(ft.properties),b=PR.bbox([ft]);const [x1,y1]=f([b[0],b[3]]),[x2,y2]=f([b[2],b[1]]);if(x2-x1>70&&y2-y1>34){const [cx,cy]=f([(b[0]+b[2])/2,(b[1]+b[3])/2]);txt(g,z.cod,cx,cy+6,{a:'center',b:1,s:20,c:'#333333'});fijos.push([cx,cy+6,26])}});
+ const pp=ptsDe(P);pp.forEach(p=>fijos.push([...f([p.ubic[1],p.ubic[0]]),30]));const alto=c=>c<3?23:20;
+ PR.etiquetas(calles,{pr:(x,y)=>f([x,y]),cuadro:[20,80,1280,H-40],clase:4,alto,ancho:(t,c)=>{font(g,alto(c),c<3);return g.measureText(t).width+10},sep:520,max:34,fijos}).forEach(e=>{g.save();g.translate(e.x,e.y);g.rotate(e.g*Math.PI/180);font(g,alto(e.c),e.c<3);g.textAlign='center';g.lineWidth=6;g.strokeStyle='#FFFFFF';g.strokeText(e.t,0,1);g.fillStyle='#1F2937';g.fillText(e.t,0,1);g.restore()});
+ const [px,py]=f([lon,lat]);if(pp.length)marcaPts(g,f,pp);else{g.beginPath();g.arc(px,py,16,0,7);g.fillStyle='#C00000';g.fill();g.lineWidth=4;g.strokeStyle='#FFFFFF';g.stroke()}
  g.restore();g.strokeStyle='#BFBFBF';g.lineWidth=2;g.strokeRect(20,80,1260,H-120);
  // escala 200 m
  const m200=200/(111320*kx);const [s1]=f([bb[0],bb[1]]),[s2]=f([bb[0]+m200,bb[1]]);g.fillStyle='#000';g.fillRect(40,H-70,s2-s1,8);txt(g,'200 m',40+(s2-s1)/2,H-80,{a:'center',s:16});
@@ -190,8 +195,9 @@ function figPRC(ctx,P){const X=ctx.prc;if(!X||!X.D||!X.pt||!X.D.zonas.length||!w
  let y=110;txt(g,'Simbología',1300,y,{b:1,s:22});y+=36;
  g.fillStyle='#C00000';g.beginPath();g.arc(1316,y-6,10,0,7);g.fill();txt(g,'Emplazamiento del proyecto',1340,y,{s:17});y+=34;
  g.strokeStyle='#404040';g.lineWidth=3;g.setLineDash([10,6]);g.beginPath();g.moveTo(1302,y-6);g.lineTo(1330,y-6);g.stroke();g.setLineDash([]);txt(g,'Límite urbano',1340,y,{s:17});y+=34;
+ if(calles.length){g.strokeStyle='#7C8AA0';g.lineWidth=5;g.beginPath();g.moveTo(1302,y-6);g.lineTo(1330,y-6);g.stroke();txt(g,'Calles principales (referencia)',1340,y,{s:17});y+=34}
  if(D.riesgo.some(inter)){g.fillStyle='rgba(220,38,38,0.35)';g.fillRect(1302,y-18,28,20);txt(g,'Área de riesgo',1340,y,{s:17});y+=34}
- Object.entries(cods).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es',{numeric:true})).slice(0,24).forEach(([k,n])=>{g.fillStyle=PR.colorZona(k);g.fillRect(1302,y-18,28,22);g.strokeStyle='#999';g.lineWidth=1;g.strokeRect(1302,y-18,28,22);let t=(k+(n&&n!==k?' '+n.replace(k,'').trim():'')).slice(0,30);txt(g,t,1340,y-6,{s:17});y+=31});
+ Object.entries(cods).sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es',{numeric:true})).slice(0,24).forEach(([k,n])=>{g.fillStyle=PR.colorZona(D,k);g.fillRect(1302,y-18,28,22);g.strokeStyle='#999';g.lineWidth=1;g.strokeRect(1302,y-18,28,22);let t=(k+(n&&n!==k?' '+n.replace(k,'').trim():'')).slice(0,30);txt(g,t,1340,y-6,{s:17});y+=31});
  return out(c)}
 
 // Puntos de intervención numerados (P1, P2…) sobre una figura; solo cuando el proyecto tiene varios.
@@ -270,7 +276,7 @@ async function generar(ctx,GEO,P,loadDet){const r={};const add=async(k,fn,titulo
   await add('ss',()=>figSS(ctx,GD),'Red asistencial del Servicio de Salud '+ctx.ss,'Elaboración propia a partir de DEIS y BCN');
   await add('oferta',async()=>{let det={};if(loadDet){const b=bboxOf(GEO[ctx.cut]);const px=(b[2]-b[0])*0.1,py=(b[3]-b[1])*0.1;const ids=Object.keys(GEO).filter(j=>!INSULAR[j]&&(()=>{const q=bboxOf(GEO[j]);return !(q[2]<b[0]-px||q[0]>b[2]+px||q[3]<b[1]-py||q[1]>b[3]+py)})());const arr=await Promise.all(ids.map(j=>loadDet(j).catch(()=>null)));ids.forEach((j,i)=>{if(arr[i]&&arr[i].length)det[j]=arr[i]})}return figOferta(ctx,GEO,det)},'Oferta de establecimientos de salud y educación en la comuna de '+n,'Elaboración propia a partir de DEIS, MINEDUC y BCN')}
  await add('uv',()=>figUV(ctx,P),'Unidades vecinales de la comuna y área de influencia del proyecto','Elaboración propia a partir de MDSF, Registro Social de Hogares, unidades vecinales (junio 2026)');
- await add('prc',()=>figPRC(ctx,P),'Zonificación del Plan Regulador Comunal en el entorno del proyecto','Elaboración propia a partir de la zonificación PRC del Portal IPT y GeoIDE MINVU (2026)');
+ await add('prc',()=>figPRC(ctx,P),'Zonificación del Plan Regulador Comunal en el entorno del proyecto','Elaboración propia a partir de la zonificación PRC del Portal IPT y GeoIDE MINVU (2026)'+(ctx.prc&&ctx.prc.D&&(ctx.prc.D.vias||[]).length?'; calles © colaboradores de OpenStreetMap':''));
  await add('catastro',()=>figCatastro(ctx,P),'Catastro de la oferta existente en el entorno del proyecto','Elaboración propia a partir de OpenStreetMap (colaboradores de OSM), Overture Maps y MDSF, unidades vecinales (junio 2026)');
  await add('ubic',()=>figUbic(ctx,P),'Plano de ubicación del proyecto','Elaboración propia sobre cartografía © colaboradores de OpenStreetMap');
  await add('arbol',()=>figArbol(P),'Árbol de problemas','Elaboración propia según metodología MDSF');
