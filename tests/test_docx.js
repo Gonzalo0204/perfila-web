@@ -21,7 +21,7 @@ const ok = async (nombre, fn) => { await fn(); n++; console.log('  ✓', nombre)
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map, Uint8Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, setTimeout, clearTimeout, Promise, Error, TypeError, Symbol, Buffer, atob, btoa, Blob, URL, structuredClone, queueMicrotask, Intl, isFinite, isNaN, parseFloat, parseInt };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'limpieza.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js'])
+for (const f of ['docx.js', 'limpieza.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js', 's31.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 const G = ctx.PreinvGen, G2 = ctx.PerfilaG2, L = ctx.PerfilaLimpio;
@@ -154,4 +154,99 @@ await ok('limpieza.js: detector y conversiones básicas', () => {
   assert.equal(L.sinTablaMd('A. | a | b | |---|---| | 1 | 2 | B.'), 'A.\nB.');
   assert.equal(L.sinMeta('Uno. Se depuran del árbol los efectos sin respaldo. Dos.').texto, 'Uno. Dos.');
 });
+// ---------- Caso menor a 5.000 UTM: oraciones cortadas, oferta según el modo, Conclusiones, CAE y carpeta BIP ----------
+ctx.PerfilaTxt = await import('../core/textos.js');
+const S31 = ctx.PerfilaS31, OF = ctx.PerfilaOferta, AG = ctx.PerfilaAg;
+const CORTAS = ['Para la multicancha se requiere.', 'Para respaldar esta causa se requiere y.', 'Para cuantificar la brecha se necesita y.', 'Para precisar este efecto se necesita.'];
+function menor() {
+  const P = proyecto();
+  P.claves.fondo = S31.FONDO; P.meta.fuente = S31.FONDO; P.claves.terreno = 'propio';
+  P.meta.nombre = 'Mejoramiento multicancha de prueba';
+  P.problema.central = 'Los 5.000 habitantes de la unidad vecinal X1 (INE, Censo 2024), ven limitada su práctica deportiva y recreativa.';
+  P.problema.det = { c: [{ t: 'Deterioro de las superficies de juego.', d: 'El deterioro reduce las horas utilizables. ' + CORTAS[0] + ' En el entorno hay recintos en mal estado. ' + CORTAS[1] }], e: [{ t: 'Baja práctica deportiva', d: 'Disminuye el uso de los recintos. ' + CORTAS[2] + ' ' + CORTAS[3] }] };
+  const est = ['Regular', 'Bueno', 'Malo', 'Regular', 'Regular', 'Bueno'];
+  P.ev.cat.forEach((r, i) => { r[0] = 'Cancha de prueba ' + (i + 1); r[1] = 'Cancha'; r[2] = est[i]; const e = OF.estimar(r, 'hora'); r[6] = { v: e.v, o: 'est', p: e.p }; });
+  P.ev.catFecha = 'Noviembre 2026'; P.ev.ofModo = 'cons';
+  P.textos.politica = 'El catastro registra 6 recintos: la Cancha de prueba 1 (a 150 m, estado regular) y la Cancha de prueba 2 (a 300 m, estado bueno). Estos recintos no cuentan con capacidad efectiva cuantificada en usuarios-hora anuales, ya que su capacidad corresponde a una estimación referencial. Por esa razón, la oferta efectiva cuantificada se considera 0 hasta su verificación.';
+  P.g.ofertaDesc = 'Se identifican 6 recintos: la Cancha de prueba 1, en estado regular, a 150 m, y la Cancha de prueba 2, en buen estado, a 300 m.';
+  P.g.altJust = 'Por unidad de demanda, el indicador (costo anual equivalente (cae)) es de $510 frente a $599.';
+  return P;
+}
+const word = async (P) => { const r = G.buildDoc(P, ctx.docx, {}); return textoDe(docXml(Buffer.from(await ctx.docx.Packer.toBuffer(r.doc)))); };
+const seccion = (t, a) => { const T = t + '\n', m = [...T.matchAll(new RegExp('\\n' + (a === 'Conclusiones' ? '' : '\\d+\\.\\d+\\.\\s+') + a + '\\n', 'g'))].pop(); assert.ok(m, 'falta la sección ' + a); const r = T.slice(m.index + m[0].length), j = r.search(/\n\d+\.(\d+\.)?\s+\S/); return j < 0 ? r : r.slice(0, j); };
+const estadoBip = (t, doc) => { const L = t.split('\n'), i = L.findIndex((x) => x.startsWith(doc)); assert.ok(i >= 0, 'falta en la tabla: ' + doc); return L[i + 1]; };
+const PM = menor(), calcM = JSON.stringify(G2.calc(PM)), tm = await word(PM);
+const BNUP = 'Certificado de bien nacional de uso público, si aplica', VIALIDAD = 'Ingreso a Vialidad (MOP)';
+
+await ok('capítulo 5: sin oraciones cortadas ("se requiere.", "se requiere y.") y sin perder las vecinas', () => {
+  assert.ok(!/se (requiere|necesita)n?(\s+y)?\s*\./i.test(tm), (tm.match(/[^\n]{0,60}se (requiere|necesita)n?(\s+y)?\s*\./i) || [''])[0]);
+  assert.ok(tm.includes('El deterioro reduce las horas utilizables. En el entorno hay recintos en mal estado.'));
+});
+await ok('limpieza.js: sin el dato se quita la oración completa; con el dato se completa', () => {
+  const t = 'El recinto tiene uso diario. [DATO PENDIENTE: aforo]. Para cuantificar esta causa se requiere [DATO PENDIENTE: catastro] y [DATO PENDIENTE: informe DOM]. La superficie es de [DATO PENDIENTE: m²] m².';
+  assert.equal(L.resolverMarcas(t, () => null), 'El recinto tiene uso diario.');
+  assert.equal(L.resolverMarcas(t, (d) => (d === 'm²' ? '890' : null)), 'El recinto tiene uso diario. La superficie es de 890 m².');
+  assert.equal(L.resolverMarcas(t, () => undefined), t);
+  assert.equal(L.sinCortadas('La obra se requiere y se justifica. Tiene 7.202 vecinos.').quitadas.length, 0);
+});
+await ok('el agente no deja oraciones cortadas al retirar marcadores del árbol', () => {
+  const Q = menor(); Q.problema.det.c[0].d = 'El uso es intenso. Para cuantificar esta causa se requiere [DATO PENDIENTE: catastro] y [DATO PENDIENTE: informe DOM].';
+  AG.arreglosRapidos(Q, G2);
+  assert.equal(Q.problema.det.c[0].d, 'El uso es intenso.');
+  assert.ok(Q.revNotas['problema.det'].some((x) => /informe DOM/.test(x)), 'el dato faltante debe quedar en la hoja de revisión');
+});
+await ok('modo conservador: 2.2, 6.6 y 7.1 explican que el estado del catastro es preliminar de escritorio', () => {
+  const f = OF.fraseCero(OF.calc(PM));
+  assert.match(f, /\(Bueno \/ Regular \/ Malo\).*preliminar de escritorio, sin verificación en terreno ni medición de capacidad efectiva en usuarios-hora/);
+  for (const a of ['Política sectorial', 'Catastro del entorno del proyecto', 'Oferta actual']) {
+    const s = seccion(tm, a); assert.equal(s.split(f).length - 1, 1, a + ': la aclaración debe ir una vez');
+    assert.ok(!/estimación referencial|catastro realizado en terreno|Levantamiento en terreno/i.test(s), a + ': contradice el origen del dato');
+  }
+});
+await ok('modo sensible: 2.2, 6.6, 7.1 y 7.3 usan la cifra estimada y nunca "oferta 0"', async () => {
+  const Q = menor(); Q.ev.ofModo = 'ref'; const C = G2.calc(Q), t = await word(Q), f = OF.frase(C.oferta), cifra = OF.fmt(C.of);
+  assert.ok(C.of > 0);
+  for (const a of ['Política sectorial', 'Catastro del entorno del proyecto', 'Oferta actual']) assert.ok(seccion(t, a).includes(f), a + ' sin la cifra vigente');
+  assert.ok(t.includes(`frente a una oferta de ${cifra}`));
+  assert.ok(!/oferta[^.\n]{0,60}(se considera|es de|de) 0\b/.test(t), (t.match(/oferta[^.\n]{0,60}(se considera|es de|de) 0\b.{0,30}/) || [''])[0]);
+  assert.ok(!t.includes('no se descuenta del déficit'));
+});
+await ok('total escrito por el formulador: 2.2 lo refleja', async () => {
+  const Q = menor(); Q.ev.ofModo = 'man'; Q.g.ofertaActual = 3000; const t = await word(Q);
+  assert.match(seccion(t, 'Política sectorial'), /3\.000 usuarios-hora anuales, según la capacidad informada por el formulador/);
+  assert.ok(!/considera 0/.test(t));
+});
+await ok('Conclusiones: "es que los …" también con "ven", y nunca "es los" ni "es las"', () => {
+  const c = seccion(tm, 'Conclusiones');
+  assert.match(c, /en la comuna de Comuna Prueba es que los 5\.000 habitantes/);
+  assert.ok(!/ es (los|las) /.test(c));
+  assert.equal(L.esProblema('Las malas condiciones de los recintos'), 'son las malas condiciones de los recintos');
+  assert.equal(L.esProblema('Los vecinos que usan la cancha ven limitada su práctica.'), 'es que los vecinos que usan la cancha ven limitada su práctica');
+  assert.equal(L.esProblema('Déficit de espacios deportivos'), 'es déficit de espacios deportivos');
+});
+await ok('9.5: sin paréntesis anidados y con la sigla CAE en mayúsculas', () => {
+  assert.ok(!/\(costo anual equivalente \(cae\)\)/i.test(tm)); assert.ok(tm.includes('(Costo Anual Equivalente, CAE)'));
+  const Q = menor(); Q.g.altJust = ''; assert.ok(!/\([^()]*\([^()]*\)\)/.test(AG.altJustGen(Q).split('\n')[0]) && !/\(cae\)/.test(AG.altJustGen(Q)));
+});
+await ok('carpeta BIP: los condicionales que no corresponden quedan "No aplica" aunque se marquen todos', async () => {
+  const Q = menor(); S31.docs(Q).forEach(([k]) => S31.marcarDoc(Q, k, 'ok', 1)); let t = await word(Q);
+  for (const d of [BNUP, VIALIDAD]) assert.equal(estadoBip(t, d), 'No aplica', d);
+  assert.equal(estadoBip(t, 'Presupuesto detallado'), 'Adjunto');
+  assert.equal(S31.estadoDoc(Q, 'sbn').st, 'na');
+  S31.marcarDoc(Q, 'bnup', 'ok'); assert.equal(S31.estadoDoc(Q, 'bnup').st, 'ok', 'lo marcado fila por fila manda');
+  assert.equal(estadoBip(tm, 'Presupuesto detallado'), 'Pendiente');
+});
+await ok('carpeta BIP: si corresponden al proyecto, los condicionales no se descartan', () => {
+  const Q = menor(); Q.claves.terreno = 'bnup'; Q.g.partidas = [['Reposición de calzada', 'obras_civiles', 1000], ['Áreas verdes y riego', 'obras_civiles', 1000]];
+  for (const k of ['bnup', 'vialidad', 'sbn']) assert.equal(S31.estadoDoc(Q, k).st, 'pend', k);
+  const Z = menor(); Z.claves.terreno = ''; assert.equal(S31.estadoDoc(Z, 'bnup').st, 'pend', 'sin dato del terreno queda pendiente');
+});
+await ok('las mismas correcciones valen en las vías (FRIL)', async () => {
+  const Q = menor(), V = ctx.PerfilaV; Q.claves.fondo = Q.meta.fuente = 'FRIL'; Q.g = null; Q.v = Object.assign(V.nuevoV('fril', 'fril-cancha'), { via: 'fril', tip: 'fril-cancha', cant: 800, benefDir: 5000, terreno: 'propio' });
+  Q.ev.cat.forEach((r) => { r[6] = { v: 500, o: 'est' }; }); Q.v.justificacion = Q.textos.politica;
+  const t = await word(Q), f = OF.fraseCero(OF.calc(Q));
+  assert.ok(f && seccion(t, 'Justificación').includes(f)); assert.ok(seccion(t, 'Catastro del entorno del proyecto').includes(f)); assert.ok(seccion(t, 'Oferta actual y proyectada').includes(f));
+  assert.ok(!/se (requiere|necesita)n?(\s+y)?\s*\.|estimación referencial| es (los|las) /i.test(t));
+});
+await ok('estas correcciones no cambian el cálculo económico', () => assert.equal(JSON.stringify(G2.calc(PM)), calcM));
 console.log(`\n${n} pruebas OK`);

@@ -66,6 +66,12 @@ function frase(O){if(!O||!O.aplica||O.modo==='man'||!O.v)return '';const z=O.sin
   de=[O.nVer?n1(O.nVer,'verificado','verificados')+' en terreno':'',aut?n1(aut,'estimado','estimados')+' según su tipo y estado':'',man?n1(man,'informado','informados')+' por el formulador sin ficha':''].filter(Boolean);
   return `La oferta efectiva se cuantifica en forma referencial en ${fmt(O.v)} ${unid(O.u)}, como suma de la capacidad de ${n1(k,'recinto','recintos')} ${z} (${de.length>1?de.slice(0,-1).join(', ')+' y '+de[de.length-1]:de[0]}), y debe confirmarse con fichas de terreno.`}
  return `La oferta efectiva se cuantifica en ${fmt(O.v)} ${unid(O.u)}, según la capacidad verificada en terreno de ${n1(k,'recinto','recintos')} ${z}; los recintos sin ficha no se suman.`}
+const RX_EST=/estimaci[oó]n\s+referencial|(?:capacidad|oferta)\s+(?:\p{L}+\s+){0,2}estimad/iu;
+// Modo conservador con oferta 0: qué significa el estado Bueno, Regular o Malo del catastro y por qué no descuenta déficit. '' si no corresponde.
+function fraseCero(O){if(!O||!O.aplica||O.modo==='man'||O.v||!O.total)return '';const D=O.filas.filter(f=>f.dir&&!f.dup),ver=O.filas.some(f=>f.org==='ver');
+ if(D.length&&D.every(f=>f.org==='ver'))return '';const u=String(O.u||'').replace(/\s+(anuales?|al año)$/i,''),est=['Bueno','Regular','Malo','Muy malo'].filter(e=>O.filas.some(f=>f.org!=='ver'&&f.estado===e)),de=ver?'los recintos sin ficha':'los recintos del catastro';
+ return `${est.length?`La clasificación de estado (${est.join(' / ')}) de ${de}`:`La identificación de ${de}`} es preliminar de escritorio, sin verificación en terreno ni medición de capacidad efectiva en ${u}, por lo que su capacidad no se descuenta del déficit hasta su levantamiento formal.`}
+const fraseManual=O=>`La oferta efectiva se cuantifica en ${fmt(O.v)} ${unid(O.u)}, según la capacidad informada por el formulador.`;
 // Datos que core/textos.js necesita para redactar o corregir (sin dependencias de la app).
 const info=O=>({valor:O?O.v:0,modo:O?O.modo:'cons',estimada:!!(O&&O.estimada),frase:frase(O)});
 
@@ -76,17 +82,29 @@ const CERO=/oferta\s+(?:efectiva|actual|disponible|cuantificada|existente)[^.;\n
 const SINCAP=/(?:no\s+cuentan?|sin|carecen?\s+de)\s+(?:con\s+)?capacidad\s+(?:efectiva\s+)?cuantificada/i;
 const orac=p=>p.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/);
 // Deja una sola afirmación sobre la oferta: la vigente. Solo toca la parte de la oración que dice "oferta 0" o una oración oficial anterior.
-function alinear(texto,O){let t=String(texto||'');if(!t.trim()||!O||!O.aplica||O.modo==='man')return t;const f=frase(O);
+function alinear(texto,O){let t=String(texto||'');if(!t.trim()||!O||!O.aplica||O.modo==='man'&&!O.fraseFija)return t;const f=O.fraseFija||frase(O);
  if(t.match(RX_OF)){let k=0;t=t.replace(RX_OF,()=>k++?'':(f||FR_CERO)).replace(/[ \t]{2,}/g,' ').replace(/ +(\n|$)/g,'$1')}
  if(!f)return t;let ya=t.includes(f);
  return t.split(/(\n\s*\n|\n)/).map(p=>/^\s*$/.test(p)?p:orac(p).map(o=>{const a=o.search(CERO),b=o.search(SINCAP);if(a<0&&b<0||o.includes(f))return o;
    const i=Math.min(a<0?1e9:a,b<0?1e9:b);let pre=o.slice(0,i).replace(/[,;:]?\s*(?:(?:estos?|los)\s+recintos?|que|los\s+cuales|pero|aunque|y|por\s+lo\s+que|por\s+eso|para\s+efectos\s+del\s+balance|la|una|frente\s+a|con|,|\s)*$/i,'').trim();
    if(pre.split(/\s+/).length<8)pre='';const add=ya?'':f;ya=true;return [pre?pre.replace(/[.,;]$/,'')+'.':'',add].filter(Boolean).join(' ')}).filter(Boolean).join(' ')).join('').replace(/\n{3,}/g,'\n\n').trim()}
+/* Deja un texto coherente con el modo activo y el origen del dato (secciones 2.2, 7.1 y las que hablan de la oferta).
+   - Con cifra (estimada, verificada o escrita por el formulador): esa cifra, nunca "oferta 0".
+   - En 0 por falta de fichas: no se habla de capacidad "estimada" y, con aclara, se explica que el estado del catastro es preliminar. */
+function coherente(texto,O,aclara){let t=String(texto||'');if(!t.trim()||!O||!O.aplica)return t;
+ if(O.modo==='man')return O.v?alinear(t,Object.assign({},O,{fraseFija:fraseManual(O)})):t;
+ t=alinear(t,O);const f=fraseCero(O);if(!f)return t;let ya=t.includes(f);
+ t=t.split(/(\n+)/).map((p,i)=>i%2?p:orac(p).map(o=>{if(!RX_EST.test(o)||!/recint|catastr|oferta|capacidad/i.test(o)||/demanda\s+estimad/i.test(o))return o;if(ya)return '';ya=true;return f}).filter(Boolean).join(' ')).join('').replace(/\n{3,}/g,'\n\n');
+ if(ya||!aclara||!(CERO.test(t)||SINCAP.test(t)||/catastr|\brecintos?\b[^.]*\bestado\b/i.test(t)))return t;
+ // Va después de la última oración que informa el estado de un recinto; si no hay, después de la que declara la oferta en 0.
+ const P=t.split(/(\n+)/).map((p,i)=>i%2?p:orac(p)),pos=[];P.forEach((L,i)=>{if(Array.isArray(L))L.forEach((o,j)=>pos.push([i,j,o]))});
+ const est=pos.filter(x=>/\bestado\s+(?:de\s+conservaci[oó]n\s+)?(?:bueno|regular|malo|muy malo)\b|\ben\s+(?:buen|mal|muy mal)\s+estado\b/i.test(x[2])&&/\ba\s+[\d.]+\s*m\b|catastr/i.test(x[2])).pop()||pos.find(x=>CERO.test(x[2])||SINCAP.test(x[2]));
+ if(!est)return t;P[est[0]].splice(est[1]+1,0,f);return P.map(x=>Array.isArray(x)?x.join(' '):x).join('')}
 // Cifras de oferta y déficit escritas con el valor anterior: se cambian por el vigente. a y b: {oferta, deficit:[…]} en el mismo orden.
 function reCifras(texto,a,b){let t=String(texto||'');if(!t.trim()||!a||!b)return t;const M=[];
  (a.deficit||[]).forEach((x,i)=>{const y=b.deficit[i];if(y!=null&&Math.round(x)!==Math.round(y))M.push(['d',fmt(x),fmt(y)])});
  if(Math.round(a.oferta)!==Math.round(b.oferta))M.push(['o',fmt(a.oferta),fmt(b.oferta)]);if(!M.length)return t;
  return t.split(/(\n)/).map(p=>orac(p).map(o=>o.replace(/(d[ée]ficit|oferta)((?:(?!d[ée]ficit|oferta|demanda)[^\d;]|\(?\b20\d\d\b\)?)*)(\d{1,3}(?:\.\d{3})+|\d+)(?![\d.,]*\d|\s*%)/gi,(m,k,mid,n)=>{const h=M.find(x=>x[0]===(/^d/i.test(k)?'d':'o')&&x[1]===n);return h?k+mid+h[2]:m})).join(' ')).join('')}
-const API={FACTOR,F_SIN,ESTADOS,TIPOS,base,tipoDe,factor,estimar,cap,valor,calc,frase,info,alinear,reCifras,uvDe,unid,fmt};
+const API={FACTOR,F_SIN,ESTADOS,TIPOS,base,tipoDe,factor,estimar,cap,valor,calc,frase,fraseCero,coherente,info,alinear,reCifras,uvDe,unid,fmt};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaOferta=API;
 })(typeof window!=='undefined'?window:globalThis);
