@@ -64,7 +64,7 @@ function contexto(P,C,X){const s31=!!(root.PerfilaS31&&P.g&&root.PerfilaS31.es&&
   rev:via==='sar'||via==='gen'?'el analista del Ministerio de Desarrollo Social y Familia':'el analista del Gobierno Regional'},H)}
 
 /** Tabla con datos por completar: qué falta, quién lo entrega y qué cambia. */
-function pendiente(c,M){const m=root.PerfilaAnalisisTablas.FALTA.find(x=>x[0].test(M.cap)),u=M.r.find(r=>/^(valor usado|total informado)/i.test(S(r[0]))),inf=u&&/informado/i.test(S(u[0])),h=M.falta().map(lo),q=u?S(u.find((x,i)=>i&&S(x))||''):'',m2=/recinto por recinto/.test(M.cap);
+function pendiente(c,M){const m=root.PerfilaAnalisisTablas.FALTA.find(x=>x[0].test(M.cap)),u=M.r.find(r=>/^(valor usado|total informado)/i.test(S(r[0]))),inf=u&&/informado/i.test(S(u[0])),h=M.falta().map(lo).map(x=>/^hasta/.test(x)?'conteo '+x:x),q=u?S(u.find((x,i)=>i&&S(x))||''):'',m2=/recinto por recinto/.test(M.cap);
  return [`Falta completar ${yl(h.slice(0,6))} en ${M.f.length===1?'la fila':`las ${M.f.length} filas`} que considera esta tabla. ${m?m[1](c,M):'El dato lo entrega la institución responsable y se respalda con el documento de origen.'}`,
   `${m?m[2](c,M):'Hasta contar con ese dato, los resultados que dependen de él se consideran preliminares.'}${q?` ${inf?'El total que hoy se conoce, sin su desglose,':'El valor que hoy usa la evaluación'} es ${m2?q.replace(/\s*m²$/,'')+' m²':'$'+q.replace(/^\$/,'')}. ${inf?'La suma de las filas debe explicarlo.':'Es una referencia y se reemplaza por la suma de esta tabla en cuanto esté completa.'}`:''}`]}
 

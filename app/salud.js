@@ -210,7 +210,7 @@ function equidad(E,X3,com){const d=equidadDatos(X3);if(!d||!d.t.dv||d.L.length<2
  // En un Servicio con muchas comunas se muestran la del proyecto y las de mayor población.
  const L=d.L.length<=16?d.L:[d.yo].concat(d.L.filter(x=>x!==d.yo).sort((a,b)=>b.p-a.p).slice(0,14)).sort((a,b)=>a.n.localeCompare(b.n,'es'));
  return [H2('Equidad territorial de la red de urgencia'),P_(`La tabla compara la cobertura de urgencia de atención primaria de ${com} con la de ${L.length<d.L.length?'las comunas más pobladas de':'las demás comunas de'} su Servicio de Salud.`),
-  T(['Comuna','Habitantes','Dispositivos','Habitantes por dispositivo','Atenciones 2025','Atenciones por dispositivo','Atenciones por habitante'],L.map(f).concat([f(d.t)]),[2038,1150,1150,1200,1100,1150,1050]),
+  T(['Comuna','Habitantes','Dispositivos','Habitantes por dispositivo','Atenciones 2025','Atenciones por dispositivo','Atenciones por habitante'],L.map(f).concat([f(d.t)]),[1488,1100,1300,1250,1250,1250,1200]),
   CAP('Cobertura de urgencia de atención primaria por comuna del Servicio de Salud','DEIS, establecimientos vigentes y atenciones de urgencia 2025; INE, Censo 2024')]}
 /** Conectividad y focos de demanda. Las distancias en línea recta las calcula el código; la ruta y los minutos se miden en terreno. */
 function conectividad(E,P,X3,com){const R=typeof PerfilaResp!=='undefined'?PerfilaResp:null,K=(P||{}).claves||{},{H2,P_}=E,o=[];if(!R)return o;
