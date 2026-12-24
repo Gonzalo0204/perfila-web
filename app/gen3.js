@@ -260,7 +260,7 @@ const CX=['Recursos propios de la institución insuficientes para financiar la i
 function completarArbol(P){const ed=P.edit||{};const L=x=>String(x||'').split('\n').filter(Boolean);const c=L(P.problema.causas),e=L(P.problema.efectos);if(!ed['problema.causas']&&c.length&&c.length<3)P.problema.causas=c.concat(CX.filter(x=>!c.includes(x)).slice(0,3-c.length)).join('\n');if(!ed['problema.efectos']&&e.length&&e.length<3)P.problema.efectos=e.concat(EX.filter(x=>!e.includes(x)).slice(0,3-e.length)).join('\n')}
 // Puntos de intervención (puntos.js): null con un solo punto.
 const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
-function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});
+function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(cap,nivel,t,decide)=>O.push(decide?{cap,nivel,t,decide:1}:{cap,nivel,t});
  if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
  if(!M.comuna)add(0,'error','Falta la comuna.');
  if(v.via==='f8'){if(!String(v.org.nombre||'').trim())add(0,'error','Falta el nombre de la organización que postula.');if(!String(v.org.rut||'').trim())add(0,'aviso','Falta el RUT de la organización.')}
@@ -286,7 +286,7 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
  if(['obra','cons','vial'].includes(k)&&typeof PerfilaOferta!=='undefined'){const O2=PerfilaOferta.calc(P);if(O2.aplica&&O2.modo!=='man'&&O2.v){
   if(num(v.cant)&&O2.v>=num(v.cant)&&!(CALV()&&CALV().activa(P)))add(1,'aviso',`Con los datos de hoy, lo que ya existe en el sector (${fmt(O2.v)} ${T.unidad||''}) es igual o mayor que lo que propone el proyecto (${fmt(num(v.cant))}). No es un error del formulario, pero el analista preguntará por qué se necesita más. Corrige en el catastro los recintos cerrados, en mal estado o que no son de uso público. Si aun así alcanza y lo que existe está en mal estado, elige "Lo que existe está malo o no cumple" en la pregunta "¿Qué problema resuelve el proyecto?".`);
   if(O2.estimada)add(1,'aviso',PerfilaOferta.avisoEst(O2))}}
- if(CALV())CALV().avisos(P).forEach(x=>add(1,x.nivel,x.t));
+ if(CALV())CALV().avisos(P).forEach(x=>add(1,x.nivel,x.t,x.decide));
  if(!(P.gantt||[]).length)add(4,'error','Falta el cronograma.');
  if(k!=='f8'&&k!=='estudio'&&!String(v.mantResp||'').trim())add(4,'aviso','Indica quién se hace cargo de la operación y mantención.');
  if(conAlts(k)&&C.total){const EA=evalAlts(P,C);if(EA){if(EA.best===1)add(3,'aviso',`La alternativa 2 (${EA.alts[1].nombre}) tiene menor CAE que la del presupuesto. Ajusta el presupuesto a esa solución o justifica por qué se elige la alternativa 1.`);if(EA.mantEst)add(4,'aviso','La mantención anual de las alternativas se estimó en 1,5% de la inversión: ingresa el costo real en el paso de operación.')}}
@@ -363,15 +363,16 @@ function doc(E){
  const reg=(M.region||'').replace(/^Región\s+(de\s+)?/i,'');
  const PF=(typeof PerfilaProf!=='undefined'?PerfilaProf:(typeof require!=='undefined'?require('./prof.js'):null)),K=P.claves||{};
  const TR=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:(typeof require!=='undefined'?require('./territorio.js'):null));
+ const BIP=typeof PerfilaCoh!=='undefined'?PerfilaCoh.bip(M.idi):M.idi;
  const SEC={'f8-cultura':'Cultura y patrimonio','f8-deporte':'Deporte','f8-seguridad':'Seguridad pública'};
  const cB=(C.cot||[])[C.best],cO=(C.cot||[]).filter((c,i)=>i!==C.best&&c.precio).sort((a,b)=>(C.igual?a.vac-b.vac:a.cae-b.cae))[0];
  const S={tema:PF?PF.temaDe(v.tip,Tp.nombre,SEC[v.tip]||''):'general',com,reg,nombre:M.nombre||Tp.nombre,lugar:v.lugar,direccion:v.direccion,terreno:v.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:v.tip,erdCat:TR?TR.erdDe(reg||M.region):null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},ofe:typeof PerfilaOferta!=='undefined'?PerfilaOferta.calc(P):null,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
   accion:accDe(P),objeto:low(Tp.objeto||''),unidad:Tp.unidad,via:v.via,kind:k,cant:num(v.cant),X3,pobComuna:X3&&X3.com?X3.com.pob:0,uvInfo:(P.claves&&P.claves.uvInfo)||[],pobAfect:((P.claves&&P.claves.uvInfo)||[]).reduce((x,u)=>x+(+u.p||0),0)||num(v.benefDir)||num(v.benefInd),pobObj:num(v.benefDir),benefDir:num(v.benefDir),
-  inst:v.via==='f8'?(v.org.nombre||M.institucion):M.institucion,bip:M.idi,sinBip:!M.idi&&v.via!=='c33',fecha:M.fecha,mantResp:v.mantResp||M.institucion,opAnual:num(v.mantCosto),fondo:V.largo,
+  inst:v.via==='f8'?(v.org.nombre||M.institucion):M.institucion,bip:BIP,sinBip:!BIP&&v.via!=='c33',fecha:M.fecha,mantResp:v.mantResp||M.institucion,opAnual:num(v.mantCosto),fondo:V.largo,
   alt:k==='anf'&&cB?(cB.prov||'la cotización de menor costo'):'',difPct:k==='anf'&&cB&&cO?(C.igual?(cB.vac-cO.vac)/cO.vac:(cB.cae-cO.cae)/cO.cae):null,
   ea:(()=>{try{return conAlts(k)?evalAlts(P,C):null}catch(e){return null}})(),monto:C.total||C.monto,utmTot:C.totUTM,tope:num(v.umbralUTM),problema:P.problema&&P.problema.central,
   causa:k==='anf'?'la falta o el mal estado de los activos necesarios para prestar el servicio':existeDe(P)?'el deterioro y el estándar insuficiente de la infraestructura existente':'la falta de infraestructura adecuada en el sector'};
- S.sinLuz=typeof PerfilaCoh!=='undefined'&&PerfilaCoh.iluminacion(P)===false;
+ S.sinLuz=typeof PerfilaCoh!=='undefined'&&!PerfilaCoh.conLuz(P);
  // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
  if(/^(general|comunitario)$/.test(S.tema)&&/\b(cesfam|cecosf|posta|postas|sapu|sar|cosam|consultorio|hospital|centro de salud)\b/i.test(String(M.nombre||'')))S.tema='salud';// conservación o equipamiento de un recinto de salud (C33/FRIL)
  if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;
@@ -391,7 +392,7 @@ function doc(E){
  const idRows=[['Nombre',M.nombre||'[por definir]'],['Fuente de financiamiento',V.largo],['Categoría',Tp.nombre||''],['Comuna y región',com+(reg?', Región '+reg:'')],
   v.via==='f8'?['Organización postulante',(v.org.nombre||'[completar]')+(v.org.rut?' · RUT '+v.org.rut:'')]:['Institución responsable',M.institucion||'[completar]'],
   v.via==='f8'?['Tipo de organización y antigüedad',(v.org.tipo||'')+(v.org.antig?' · '+v.org.antig+' años':'')]:['Unidad técnica',M.unidadTecnica||'[completar]'],
-  ['Localización',PTM(P)?[v.lugar,PTM(P).lista(P).length+' recintos, detallados en la tabla siguiente'].filter(Boolean).join('. '):(v.lugar||'')+(v.direccion?' · '+v.direccion:'')||'[completar]'],[v.via==='f8'?'Monto solicitado':'Costo total',$(C.monto)+(v.via!=='f8'?' ('+fmt1(C.totUTM)+' UTM)':'')],['Plazo de ejecución',(num(v.plazo)||'[N°]')+' meses'],['Código IDI',M.idi||'No aplica o por asignar']];
+  ['Localización',PTM(P)?[v.lugar,PTM(P).lista(P).length+' recintos, detallados en la tabla siguiente'].filter(Boolean).join('. '):(v.lugar||'')+(v.direccion?' · '+v.direccion:'')||'[completar]'],[v.via==='f8'?'Monto solicitado':'Costo total',$(C.monto)+(v.via!=='f8'?' ('+fmt1(C.totUTM)+' UTM)':'')],['Plazo de ejecución',(num(v.plazo)||'[N°]')+' meses'],['Código IDI',BIP||'No aplica o por asignar']];
  X.push(TB(['Campo','Detalle'],idRows,[2838,6000],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));if(PTM(P))X.push(...PTM(P).tablaWord(E,P));
  X.push(P_(V.resumen));
  if(PF&&k!=='f8')X.push(...PF.proceso(E,S));

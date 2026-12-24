@@ -28,6 +28,7 @@
   // sample(prompt, {modelTier, tarea, onText}) -> {text}; tarea le dice al servidor qué modelo usar; errores con .code como en el artifact
   async function sample(prompt, opts) {
     opts = opts || {};
+    if (window.PerfilaVer && await window.PerfilaVer.frena()) { const e = new Error(window.PerfilaVer.TXT); e.code = 'version'; throw e; }
     const headers = { 'Content-Type': 'application/json' };
     const t = token(); if (t) headers.Authorization = 'Bearer ' + t;
     const body = JSON.stringify({ prompt, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '', ...(opts.pdf ? { pdf: opts.pdf } : {}) });
