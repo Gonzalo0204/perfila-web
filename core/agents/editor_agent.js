@@ -1,5 +1,6 @@
 // core/agents/editor_agent.js
 // Revisión de coherencia sin IA: marcadores pendientes, monto validado y montos que no salen del motor.
+import { modalidadDe } from '../modalidades/index.js';
 
 // Todos los números de la matriz (y de los datos del proyecto) que el texto puede citar.
 function cifrasPermitidas(projectData, matriz) {
@@ -31,7 +32,6 @@ function montosDelTexto(texto) {
 }
 
 // Líneas que no pasan por el MDSF: la admisibilidad y la revisión técnica las hace el Gobierno Regional.
-const SIN_RS = /^(fril|circular_33_.*|fndr_menor_5000)$/;
 const MENCION_RS = /\bRS\b|\bRATE\b|SEREMI|recomendaci[oó]n satisfactoria|informe favorable del (MDSF|Ministerio de Desarrollo Social)/;
 const EXENCION = /no requiere|exent|sin (RS|RATE)|no (necesita|aplica|corresponde)|no pasa por|en lugar de/i;
 /** Frases que piden o dan por hecho una RS/RATE/SEREMI (las que explican la exención no cuentan). */
@@ -66,8 +66,8 @@ export function ejecutarEditorCoherencia(projectData, capitulosRedactados, matri
     }
   }
 
-  // 4. Líneas sin RS del MDSF (FRIL, Circular 33, menor a 5.000 UTM): no pedir RS, RATE ni SEREMI.
-  if (SIN_RS.test(String(projectData?.linea_financiamiento || ''))) {
+  // 4. Modalidades sin RS del MDSF (reglas.sin_rs en core/modalidades/): no pedir RS, RATE ni SEREMI.
+  if (modalidadDe(projectData).reglas(projectData).sin_rs) {
     const malas = frasesConRS(textoTotal);
     if (malas.length) hallazgos.push(`Menciona RS, RATE o SEREMI en una línea que no los requiere: ${malas.slice(0, 3).map((f) => `"${f.slice(0, 120)}"`).join('; ')}.`);
   }

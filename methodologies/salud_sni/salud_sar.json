@@ -1,0 +1,58 @@
+{
+  "sector": "salud",
+  "tipologia": "sar",
+  "requiere_mdsf": true,
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_senior_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "alta_argumentacion_tecnica"
+  },
+  "capitulos": [
+    {
+      "id": "SAR-01",
+      "titulo": "1. Diagnóstico de la Red de Urgencia",
+      "subtemas_obligatorios": [
+        "Servicio de Salud, comuna y establecimiento del que depende el SAR",
+        "Red de urgencia y producción actual",
+        "Área de influencia, accesibilidad y tiempos de traslado"
+      ]
+    },
+    {
+      "id": "SAR-02",
+      "titulo": "2. Problema y Atenciones Esperadas",
+      "subtemas_obligatorios": [
+        "Problema central, causas y efectos",
+        "Población proyectada al año 10",
+        "Atenciones esperadas y capacidad máxima del dispositivo"
+      ]
+    },
+    {
+      "id": "SAR-03",
+      "titulo": "3. Alternativas y Localización",
+      "subtemas_obligatorios": [
+        "Alternativas de localización y terreno",
+        "Relación con el CESFAM y el hospital de referencia"
+      ]
+    },
+    {
+      "id": "SAR-04",
+      "titulo": "4. Costos y Evaluación",
+      "subtemas_obligatorios": [
+        "Inversión: terreno, obras, equipamiento y equipos",
+        "Operación (personal, bienes y servicios) y mantención",
+        "Costo equivalente por atención de cada alternativa"
+      ]
+    },
+    {
+      "id": "SAR-05",
+      "titulo": "5. Proyecto Definitivo",
+      "subtemas_obligatorios": [
+        "Programa médico arquitectónico según el prototipo SAR",
+        "Presupuesto por asignación, cronograma y flujo de caja",
+        "Compromiso de operación y visación del Ministerio de Salud"
+      ]
+    }
+  ]
+}

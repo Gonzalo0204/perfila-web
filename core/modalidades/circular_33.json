@@ -1,0 +1,39 @@
+{
+  "vigencia": "2026",
+  "nota": "Oficio Circular N° 33 (13-07-2009, Ministerio de Hacienda). Cada valor lleva su fuente. El texto original está escaneado y no se pudo leer: los límites vienen de las NIP 2026 y de guías de otros Gobiernos Regionales, y deben confirmarse en el instructivo de la región que financia.",
+  "comun": {
+    "marco": "Oficio Circular N° 33 (13-07-2009, Ministerio de Hacienda): la revisión la hace el Gobierno Regional, sin RATE del MDSF (NIP 2026, 2.4.1, para conservación).",
+    "umbral_core_utm": { "valor": 7000, "fuente": "Gobierno de Santiago, Viaje Usuario Circular 33: sobre 7.000 UTM decide el Gobernador junto con el Consejo Regional; bajo ese monto, por resolución" },
+    "revision_dias_habiles": { "valor": 10, "fuente": "Gobierno de Santiago, Viaje Usuario Circular 33" }
+  },
+  "circular_33_conservacion": {
+    "nombre": "Conservación de infraestructura pública", "subtitulo": "31",
+    "max_costo_reposicion": { "valor": 0.3, "fuente": "GORE Antofagasta, Res. Ex. N° 1361/2024, 4.3; GORE Biobío, Manual de Conservación 2022, p. 8" },
+    "max_equipamiento": { "valor": 0.2, "fuente": "GORE Antofagasta, 4.3 (sobre el monto total); GORE Biobío, p. 9 (sobre las obras civiles)" },
+    "prohibiciones": [
+      "Aumentar la superficie o cambiar el destino del bien",
+      "Partidas que solo respondan a falta de mantención (pintura, limpieza, demarcación) si no acompañan una reparación mayor (GORE Biobío, p. 10)",
+      "Postular a diseño: la conservación va solo a ejecución (GORE Biobío, p. 10)"
+    ],
+    "checklist": ["Oficio conductor", "Ficha IDI", "Formulario de conservación del Gobierno Regional", "Certificado de que el costo no supera el 30 % del costo de reposición", "Presupuesto detallado", "Especificaciones técnicas", "Planos, si procede", "Fotografías y archivo KMZ"]
+  },
+  "circular_33_activos": {
+    "nombre": "Adquisición de activos no financieros", "subtitulo": "29",
+    "cotizaciones_min": { "valor": 3, "fuente": "GORE Antofagasta, Res. Ex. N° 1361/2024, 5.3.3.1 N° 12" },
+    "vigencia_cotizacion_meses": { "valor": 6, "fuente": "GORE Antofagasta, 5.3.3.1 N° 12" },
+    "prohibiciones": ["Obras civiles", "Activos que formen parte de un proyecto de inversión (GORE Antofagasta, 4.2)"],
+    "checklist": ["Oficio conductor", "Ficha IDI", "Formulario de activos no financieros del Gobierno Regional", "Tres cotizaciones, o acreditación de proveedor único", "Especificaciones técnicas del bien", "Planilla de evaluación VAC-CAE", "Compromiso de operación y mantención", "Reposición: certificado técnico del estado del bien y compromiso de baja"]
+  },
+  "circular_33_estudios": {
+    "nombre": "Estudios propios del giro", "subtitulo": "22",
+    "imputacion": { "valor": "Subtítulo 22, ítem 11", "fuente": "GORE Antofagasta, Res. Ex. N° 1361/2024, 4.1" },
+    "prohibiciones": ["Obras civiles", "Compra de vehículos o maquinaria"],
+    "checklist": ["Oficio conductor", "Ficha IDI", "Formulario de estudios del Gobierno Regional", "Términos de referencia", "Presupuesto detallado", "Tres cotizaciones de actividades, arriendos o difusión, si los hay (GORE Antofagasta, 5.3.3.3 N° 8)"]
+  },
+  "circular_33_emergencia": {
+    "nombre": "Conservación de emergencia", "subtitulo": "31",
+    "max_costo_reposicion": { "valor": 0.3, "estricto": true, "fuente": "NIP 2026, 2.4.2.5: una reparación menor al 30 % del costo de reposición va como Conservación de emergencia; desde ahí es proyecto de Reparación o Reposición y pasa por el SNI" },
+    "prohibiciones": ["Restituir la totalidad de la infraestructura: eso es Reposición y va por el SNI (NIP 2026, 2.4.2.5)", "Gastos de respuesta y rehabilitación inmediata: se gestionan con DIPRES (NIP 2026, 2.4.2.1)"],
+    "checklist": ["Oficio conductor", "Ficha IDI con el descriptor de la catástrofe, o \"Emergencia\"", "Decreto de zona afectada por catástrofe, o resolución de SENAPRED o del servicio competente (NIP 2026, 2.4.2.4)", "Ficha técnica de Daños y Oferta de Servicios (NIP 2026, Anexo N° 2)", "Cronograma", "Presupuesto por asignación", "Fotografías de los daños y archivo KMZ"]
+  }
+}

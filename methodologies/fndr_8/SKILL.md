@@ -1,0 +1,16 @@
+# FNDR 8 % (fondo concursable para organizaciones)
+
+**Línea:** `fndr_8` · **Reglas:** `core/modalidades/fndr_8.js` · **Parámetros:** `core/modalidades/fndr_8.json` · **Esqueleto:** `fondo_8.json` · **App:** `app/gen3.js` (8 %)
+**Fuente:** Res. Ex. N° 138 (23-01-2026), Región Metropolitana. **Otras regiones no están cargadas:** ahí solo se avisa (QA-F8-00) y no se citan montos ni topes.
+
+## Reglas propias (RM 2026)
+1. Postula una institución sin fines de lucro, con 2 años o más (QA-F8-01 y 04).
+2. Monto: comunal $1.000.000 a $10.000.000 (seguridad, hasta $15.000.000); regional $10.000.001 a $75.000.000 (QA-F8-02).
+3. Máximo 12 meses (QA-F8-03).
+4. Difusión, inversión y administración con tope propio (QA-F8-08 a 10). Cada partida lleva `item_8`: difusion, inversion, honorarios, operacion o administracion.
+
+## No mezclar
+- Es un concurso: sin VAC, CAE, tasa social, alternativas, operación municipal, RS ni RATE.
+
+## Prueba
+`node tests/test_modalidades.js` (sección FNDR 8 %)

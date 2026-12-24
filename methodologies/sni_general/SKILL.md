@@ -1,0 +1,20 @@
+# SNI general (FNDR tradicional, sobre 5.000 UTM)
+
+**Línea:** `fndr_sni` · **Reglas:** `core/modalidades/sni.js` · **Parámetros:** `core/modalidades/sni.json` → `general` · **Esqueleto:** `sni_general.json` · **App:** `app/gen2.js` y `app/appgen.js`
+**Fuente:** NIP 2026, Metodología General y RIS del sector.
+
+## Cuándo se usa
+Tipologías del SNI sin esqueleto propio. Si existe `methodologies/<sector>_sni/<sector>_<tipologia>.json`, se usa ese y no este.
+
+## Reglas propias
+1. Es la única vía con RATE y RS del MDSF.
+2. Bajo 5.000 UTM avisa que el proyecto está exento y que conviene la vía menor (QA-SNI-01).
+3. Un diseño de más de 3 años necesita validar su vigencia (QA-SNI-02).
+4. Los antecedentes cambian entre diseño y ejecución (NIP 2026, Tabla N° 12).
+
+## No mezclar
+- Sin las 7 exclusiones ni el plazo de 120 días de la vía menor a 5.000 UTM.
+- El límite de CAE, la población y el horizonte de cada tipología viven en su propia carpeta.
+
+## Prueba
+`node tests/test_modalidades.js` (sección SNI)

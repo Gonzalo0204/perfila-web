@@ -126,10 +126,10 @@ export function calcularValorResidual(inversionInicial, horizonteAnios, vidaUtil
 export function utmDe(projectData, masterParams) {
   const linea = String(projectData.linea_financiamiento || '').toLowerCase();
   const anio = String(projectData.anio_base || new Date().getFullYear());
-  const cfg = linea === 'fril' ? masterParams?.fril_2026 : linea === 'fndr_menor_5000' ? masterParams?.fndr_menor_5000_2026 : null;
+  const cfg = masterParams?.[PARAMS_DE_LINEA[linea]] || null;
   const ref = masterParams?.utm_referencia?.[anio];
   const valor = num(cfg?.utm_base_valor_clp) || num(ref?.valor_clp) || 69751;
-  return { valor, fecha: cfg?.utm_base_fecha || ref?.fecha || `${anio}-01-01`, fuente: ref?.fuente || 'UTM al 1 de enero del año presupuestario' };
+  return { valor, fecha: cfg?.utm_base_fecha || ref?.fecha || `${anio}-01-01`, fuente: 'UTM al 1 de enero del año presupuestario' + (cfg?.resolucion ? `, ${cfg.resolucion}` : '') };
 }
 
 // ---------- Presupuesto ----------
@@ -364,7 +364,11 @@ export function sexoObjetivo(total, hombresRef, mujeresRef) {
   return { hombres_objetivo: H, mujeres_objetivo: T - H, pct_hombres: H / T, pct_mujeres: (T - H) / T };
 }
 
-export function calcularMatriz(projectData, masterParams) {
+// Líneas con tope propio: clave de sni_master_params.json donde está. Las demás líneas no tienen tope.
+const PARAMS_DE_LINEA = { fril: 'fril_2026', fndr_menor_5000: 'fndr_menor_5000_2026' };
+
+/** reglas (opcional): las de la modalidad (core/modalidades/): requiere_om, evaluacion, plazo_max_meses, plazo_en. */
+export function calcularMatriz(projectData, masterParams, reglas = {}) {
   const U = utmDe(projectData, masterParams);
   const tsd = num(projectData.tasa_descuento) || masterParams?.tasa_social_descuento?.[String(projectData.anio_base)] || 0.055;
   const H = num(projectData.horizonte_evaluacion_anios) || 10;
@@ -373,19 +377,20 @@ export function calcularMatriz(projectData, masterParams) {
   const om = calcularOM(projectData.om);
   const montoDeclaradoUtm = num(projectData.monto_utm);
   if (!pres.filas.length) pendientes.push('presupuesto por partida (partida, categoría y monto en pesos)');
-  if (!om.filas.length && !num(projectData.costo_operacion_anual)) pendientes.push('costos anuales de operación y mantención por componente');
+  if (reglas.requiere_om !== false && !om.filas.length && !num(projectData.costo_operacion_anual)) pendientes.push('costos anuales de operación y mantención por componente');
   const total = pres.total_clp || Math.round(montoDeclaradoUtm * U.valor);
   const omAnual = om.total_anual_clp || num(projectData.costo_operacion_anual);
   const presEval = pres.filas.length ? pres : calcularPresupuesto(total ? [{ partida: 'Inversión total (sin desglose)', categoria: 'obras_civiles', monto_clp: total }] : [], U.valor);
   const linea = String(projectData.linea_financiamiento || '').toLowerCase();
-  const topeUtm = linea === 'fril' ? num(masterParams?.fril_2026?.tope_utm) : linea === 'fndr_menor_5000' ? num(masterParams?.fndr_menor_5000_2026?.tope_utm_exclusivo) : 0;
+  const cfgLinea = masterParams?.[PARAMS_DE_LINEA[linea]];
+  const topeUtm = num(cfgLinea?.tope_utm ?? cfgLinea?.tope_utm_exclusivo);
   const tope = topeUtm ? { utm: topeUtm, clp: Math.round(topeUtm * U.valor), holgura_clp: Math.round(topeUtm * U.valor) - total, holgura_utm: r2(topeUtm - total / U.valor) } : null;
-  const plazoMax = linea === 'fril' ? num(masterParams?.fril_2026?.plazo_ejecucion_meses) : 0;
+  const plazoMax = num(cfgLinea?.plazo_ejecucion_meses) || num(reglas.plazo_max_meses);
   const crono = calcularCronograma(projectData.cronograma, total, plazoMax);
   if (!crono.inicio) pendientes.push('mes de inicio del cronograma (licitación)');
-  if (!crono.plazo_dias) pendientes.push('plazo de ejecución de las obras en días corridos');
+  if (!crono.plazo_dias) pendientes.push(`plazo de ejecución ${reglas.plazo_de || 'de las obras'} en días corridos`);
   if (!crono.actividades.length) pendientes.push('carta Gantt (actividades con mes de inicio y término)');
-  const ev = total ? evaluarCostoEficiencia({ presupuesto: presEval, omAnual, horizonte: H, tsd, masterParams, ueAnuales: projectData.ue_anuales_evaluacion }) : null;
+  const ev = total && reglas.evaluacion !== false ? evaluarCostoEficiencia({ presupuesto: presEval, omAnual, horizonte: H, tsd, masterParams, ueAnuales: projectData.ue_anuales_evaluacion }) : null;
   return {
     utm: U,
     tsd,

@@ -1,0 +1,64 @@
+{
+  "linea_financiamiento": "fndr_sni",
+  "subtitulo": "31",
+  "requiere_mdsf": true,
+  "uso": "Tipologías SNI sin esqueleto propio",
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_senior_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "alta_argumentacion_tecnica"
+  },
+  "capitulos": [
+    {
+      "id": "SNI-01",
+      "titulo": "1. Diagnóstico de la Situación Actual",
+      "subtemas_obligatorios": [
+        "Área de estudio y área de influencia",
+        "Población de referencia y población objetivo, con una sola base censal",
+        "Demanda actual y proyectada",
+        "Oferta actual y optimización de la situación base",
+        "Déficit actual y proyectado"
+      ]
+    },
+    {
+      "id": "SNI-02",
+      "titulo": "2. Identificación del Problema",
+      "subtemas_obligatorios": [
+        "Problema central",
+        "Causas y efectos (árbol de problemas)",
+        "Medios y fines (árbol de objetivos)"
+      ]
+    },
+    {
+      "id": "SNI-03",
+      "titulo": "3. Alternativas de Solución",
+      "subtemas_obligatorios": [
+        "Descripción de cada alternativa",
+        "Localización, tamaño y tecnología",
+        "Alternativas descartadas y su motivo"
+      ]
+    },
+    {
+      "id": "SNI-04",
+      "titulo": "4. Evaluación Social",
+      "subtemas_obligatorios": [
+        "Enfoque de evaluación según la metodología del sector",
+        "Inversión, operación y mantención a precios sociales",
+        "Indicadores de cada alternativa y selección"
+      ]
+    },
+    {
+      "id": "SNI-05",
+      "titulo": "5. Proyecto Seleccionado",
+      "subtemas_obligatorios": [
+        "Descripción técnica y programa",
+        "Presupuesto por asignación",
+        "Cronograma y programación financiera",
+        "Modelo de gestión y financiamiento de la operación",
+        "Antecedentes de la etapa y conclusiones"
+      ]
+    }
+  ]
+}

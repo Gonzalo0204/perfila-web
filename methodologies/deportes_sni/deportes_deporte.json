@@ -1,0 +1,59 @@
+{
+  "sector": "deportes",
+  "tipologia": "deporte",
+  "requiere_mdsf": true,
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_senior_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "alta_argumentacion_tecnica"
+  },
+  "capitulos": [
+    {
+      "id": "DEP-01",
+      "titulo": "1. Diagnóstico de la Oferta y Demanda Deportiva",
+      "subtemas_obligatorios": [
+        "Área de influencia y población objetivo",
+        "Demanda por disciplina y su fuente",
+        "Catastro de recintos, estado y horas de uso",
+        "Déficit en usuarios-hora"
+      ]
+    },
+    {
+      "id": "DEP-02",
+      "titulo": "2. Problema y Objetivos",
+      "subtemas_obligatorios": [
+        "Problema central, causas y efectos",
+        "Objetivo general, medios y fines"
+      ]
+    },
+    {
+      "id": "DEP-03",
+      "titulo": "3. Alternativas y Escala del Recinto",
+      "subtemas_obligatorios": [
+        "Modalidad deportiva y escala según el RIS",
+        "Áreas de deportistas, de espectadores y mixtas",
+        "Alternativas comparadas"
+      ]
+    },
+    {
+      "id": "DEP-04",
+      "titulo": "4. Evaluación Social",
+      "subtemas_obligatorios": [
+        "Inversión, operación y mantención a precios sociales",
+        "CAE y CAE por usuario frente al máximo referencial",
+        "Evaluación separada de espectadores, si la escala lo exige"
+      ]
+    },
+    {
+      "id": "DEP-05",
+      "titulo": "5. Proyecto Seleccionado y Plan de Gestión",
+      "subtemas_obligatorios": [
+        "Programa de recintos y descripción técnica",
+        "Presupuesto y cronograma",
+        "Plan de gestión: horarios, administración e ingresos"
+      ]
+    }
+  ]
+}

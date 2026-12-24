@@ -1,0 +1,22 @@
+{
+  "vigencia": "2026",
+  "metropolitana": {
+    "resolucion": "Resolución Exenta N° 138 (23-01-2026) - Gobierno Regional Metropolitano de Santiago, Fondo Vinculación con la Comunidad (8 % FNDR)",
+    "nota": "Las bases se leyeron por un lector web; el tramo de rendiciones no se revisó completo.",
+    "plazo_max_meses": 12,
+    "antiguedad_min_anios": 2,
+    "postulaciones_por_organizacion": 1,
+    "montos_clp": {
+      "comunal": { "min": 1000000, "max": 10000000 },
+      "comunal_seguridad": { "min": 1000000, "max": 15000000 },
+      "regional": { "min": 10000001, "max": 75000000 }
+    },
+    "difusion_pct": { "comunal": { "min": 5, "max": 8 }, "regional": { "min": 10, "max": 20 }, "sin_maximo_hasta_clp": 2000000 },
+    "inversion_max_pct": { "cultura": 50, "deporte": 50, "social": 50, "seguridad_situacional": 95, "seguridad_psicosocial": 50, "medio_ambiente": 90 },
+    "administracion_max_clp": { "comunal": 100000, "regional": 200000 },
+    "lineas_municipio": ["cultura", "deporte", "medio_ambiente"],
+    "prohibiciones": ["Cobrar entradas o aportes por las actividades", "Combinar con otros fondos concursables o municipales", "Estudios o investigación", "Vehículos motorizados", "Actividades fuera de la Región Metropolitana", "Mejoramiento de sedes sociales", "Celulares, tablets y servicios básicos", "Pagos a personas relacionadas con la directiva"],
+    "checklist": ["Certificado de personalidad jurídica, con no más de 60 días (esencial)", "Certificado de vigencia del directorio (esencial)", "Autorización del dueño o administrador del lugar (esencial)", "Bien nacional de uso público: certificado y autorización municipal (esencial, si corresponde)", "Estatutos actualizados, completos y timbrados (esencial)", "RUT de la institución", "Inscripción en el registro de colaboradores del Estado", "Declaraciones juradas de las bases", "Cuenta bancaria vigente", "Dos cotizaciones por bien o servicio", "Currículum de las personas contratadas a honorarios"],
+    "criterios": ["Problema y beneficiarios: 25 %", "Coherencia entre objetivos, actividades y gastos: 25 %", "Vínculo con la Estrategia Regional de Desarrollo: 15 %", "Adjudicaciones previas: 15 %", "Documentación: 10 %", "Mujeres en el directorio: 10 %", "Mínimo para ser elegible: 50 de 100 puntos"]
+  }
+}

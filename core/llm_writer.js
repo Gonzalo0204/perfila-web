@@ -8,101 +8,9 @@ import { fileURLToPath } from 'url';
 import { prepararPlanRedaccion, cargarMasterParams } from './chapter_runner.js';
 import { ejecutarEditorCoherencia } from './agents/editor_agent.js';
 import { runQATextos } from './qa_validator.js';
+import { modalidadDe } from './modalidades/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-function construirContextoFril(projectData, masterParams, matriz) {
-  const fril = masterParams?.fril_2026;
-  if (!fril) return '';
-
-  const montoUtm = Number(matriz.monto_utm || 0);
-  const utmClp = Number(fril.utm_base_valor_clp || 69751);
-  const montoClp = Number(matriz.monto_clp || 0);
-
-  const prohibiciones = (fril.prohibiciones || []).map((p) => `  - ${p}`).join('\n');
-  const checklist = (fril.checklist_bip || []).map((c) => `  - [ ] ${c}`).join('\n');
-
-  return `
-=== PARÁMETROS OFICIALES FRIL 2026 (USO OBLIGATORIO) ===
-- Resolución base: ${fril.resolucion}
-- Normativa de rendición vigente: ${fril.normativa_rendicion}
-- Lineamiento 2026: ${fril.lineamiento_2026}
-- Valor UTM oficial (${fril.utm_base_fecha}): $${utmClp.toLocaleString('es-CL')} (NO uses valores referenciales ni de otros meses)
-- Tope máximo FRIL: ${fril.tope_utm.toLocaleString('es-CL')} UTM ($${Number(fril.tope_clp).toLocaleString('es-CL')})
-- Monto del proyecto: ${montoUtm.toLocaleString('es-CL')} UTM = $${montoClp.toLocaleString('es-CL')} (calculado por el motor con la UTM de enero 2026)
-- Plazos clave: Postulación hasta ${fril.plazo_postulacion} | Admisibilidad máxima ${fril.plazo_admisibilidad} | Ejecución hasta ${fril.plazo_ejecucion_meses} meses
-- Prohibiciones del instructivo:
-${prohibiciones}
-- Checklist obligatorio Portal BIP:
-${checklist}
-=======================================================
-`;
-}
-
-function construirContextoMenor5000(projectData, masterParams, matriz) {
-  const m5k = masterParams?.fndr_menor_5000_2026;
-  if (!m5k) return '';
-
-  const montoUtm = Number(matriz.monto_utm || 0);
-  const utmClp = Number(m5k.utm_base_valor_clp || 69751);
-  const montoClp = Number(matriz.monto_clp || 0);
-  const tipologia = String(projectData.tipologia || '').toLowerCase();
-
-  // Reglas y porcentajes obligatorios por tipología (Págs. 12-13 y 16 del Instructivo Res. Ex. N° 453/2026)
-  const reglasPorTipologia = {
-    deporte: `
-  - TIPOLOGÍA "DEPORTE" (Canchas, Multicanchas, Luminarias, Polideportivos, Espacios deportivos en plazas):
-    * REGLA DE PORCENTAJE: Si es un espacio deportivo en plaza, AL MENOS EL 50% del presupuesto total (>= ${(montoUtm * 0.5).toLocaleString('es-CL', { maximumFractionDigits: 2 })} UTM / $${Math.ceil(montoClp * 0.5).toLocaleString('es-CL')}) DEBE tener enfoque estrictamente deportivo (carpeta/superficie deportiva, arcos, cierres perimetrales deportivos, iluminación de cancha, graderías, máquinas de ejercicio, etc.).
-    * NO requiere aprobación del IND (Nota pág. 16).
-    * Si incorpora áreas verdes o paisajismo, exigir Certificado de Aprobación Guía SbN.`,
-    areas_verdes: `
-  - TIPOLOGÍA "ÁREAS VERDES" (Plazas, Platabandas, Bandejones, Espacios públicos):
-    * REGLA OBLIGATORIA: Debe considerar forestación o reforestación urbana cumpliendo la Guía de Diseño con Soluciones Basadas en la Naturaleza (SbN).
-    * DOCUMENTO OBLIGATORIO: Certificado de Aprobación Guía SbN en el expediente BIP.
-    * El foco presupuestario principal debe estar en paisajismo sustentable, riego tecnificado, sombreaderos, pavimentos/accesibilidad universal y mobiliario.`,
-    calzadas: `
-  - TIPOLOGÍA "CALZADAS" (Ciclovías, Demarcación vial, Luminarias viales, Señaléticas, Elementos de seguridad vial, Semaforización, Bandejones):
-    * REGLA DOCUMENTAL: Si es vía de tuición SERVIU, exige Informe Favorable o Pre-Informe Técnico SERVIU. Si es vía tuición MOP, exige Oficio de ingreso a Oficina Provincial de Vialidad + compromiso de alcalde de no ejecución hasta aprobación + certificado de vía no concesionada.
-    * Si interviene semaforización o señalización de tránsito, considerar aprobación UOCT.
-    * Prohibido si requiere SEIM (Ley N° 20.958).`,
-    veredas: `
-  - TIPOLOGÍA "VEREDAS" (Aceras, Platabandas, Luminarias peatonales, Paraderos):
-    * REGLA DOCUMENTAL: Planos de accesibilidad universal obligatorios (continuidad, rebajes, podotáctil según OGUC).
-    * Si interviene vías de tuición SERVIU o MOP, exige Pre-Informe Técnico SERVIU o Ingreso Vialidad MOP + compromiso de no ejecución.`
-  };
-
-  const reglaTipologiaActiva =
-    reglasPorTipologia[tipologia] ||
-    `  - TIPOLOGÍA NO ESPECIFICADA ("${projectData.tipologia || 'vacía'}"): Verificar si corresponde a Calzadas, Veredas, Deporte (>=50% si es en plaza) o Áreas Verdes (Guía SbN obligatoria).`;
-
-  const prohibiciones = (m5k.prohibiciones || []).map((p) => `  - ${p}`).join('\n');
-  const checklist = (m5k.checklist_bip || []).map((c) => `  - [ ] ${c}`).join('\n');
-
-  return `
-=== PARÁMETROS OFICIALES GORE SUBT. 31 MENOR A 5.000 UTM 2026 (USO OBLIGATORIO) ===
-- Proyecto: ${projectData.nombre}
-- Comuna / Sector: ${projectData.comuna || '[sin definir]'} / ${projectData.sector || '[sin definir]'}
-- Tipología declarada: ${projectData.tipologia || '[sin definir]'}
-- Resolución base: ${m5k.resolucion}
-- Marco normativo: ${m5k.marco_normativo}
-- Descriptor obligatorio Ficha IDI: "${m5k.descriptor_ficha_idi}"
-- Indicador de evaluación exigido: ${m5k.indicador_evaluacion}
-- Valor UTM oficial (${m5k.utm_base_fecha}): $${utmClp.toLocaleString('es-CL')} (NO uses valores referenciales ni de otros meses)
-- Tope estricto: < ${m5k.tope_utm_exclusivo.toLocaleString('es-CL')} UTM (< $${Number(m5k.tope_clp_exclusivo).toLocaleString('es-CL')})
-- Monto del proyecto: ${montoUtm.toLocaleString('es-CL')} UTM = $${montoClp.toLocaleString('es-CL')} (calculado por el motor con la UTM de enero 2026)
-- Plazo máximo respuesta observaciones UEI: ${m5k.plazo_respuesta_observaciones_dias_corridos} días corridos
-- Procesos válidos: ${(m5k.procesos_validos || []).join(', ')}
-
-- REGLAS ESPECÍFICAS DE LA TIPOLOGÍA (CUMPLIMIENTO ESTRICTO EN PRESUPUESTO Y REDACCIÓN):
-${reglaTipologiaActiva}
-
-- Prohibiciones del instructivo:
-${prohibiciones}
-- Checklist obligatorio Portal BIP:
-${checklist}
-===================================================================================
-`;
-}
 
 async function llamarClaude(promptUsuario, apiKey) {
   const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -128,10 +36,7 @@ async function llamarClaude(promptUsuario, apiKey) {
 }
 
 export function construirContextoNormativo(projectData, masterParams, matriz) {
-  const linea = String(projectData.linea_financiamiento || '').toLowerCase();
-  if (linea === 'fril') return construirContextoFril(projectData, masterParams, matriz);
-  if (linea === 'fndr_menor_5000') return construirContextoMenor5000(projectData, masterParams, matriz);
-  return '';
+  return modalidadDe(projectData).contexto({ projectData, masterParams, matriz });
 }
 
 /**
