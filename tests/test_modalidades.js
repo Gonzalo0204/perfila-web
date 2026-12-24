@@ -1,5 +1,5 @@
 // tests/test_modalidades.js — reglas propias de cada modalidad y prueba de que no se mezclan (node tests/test_modalidades.js)
-// Sin IA y sin red. Todos los casos son ficticios: el repositorio es público.
+// Sin IA y sin red. Funciona también en una copia sin app/ (carpeta local). Todos los casos son ficticios: el repositorio es público.
 import assert from 'assert/strict';
 import fs from 'fs';
 import path from 'path';
@@ -86,7 +86,7 @@ ok('cada carpeta de metodología tiene su guía SKILL.md, con la línea y la pru
     const s = fs.readFileSync(path.join(RAIZ, 'methodologies', d, 'SKILL.md'), 'utf8');
     assert.match(s, /No mezclar/, d);
     assert.match(s, /node tests\/test_\w+\.js/, d);
-    if (d !== '_template') (s.match(/`[\w/]+\.(?:js|json)`/g) || []).map((x) => x.slice(1, -1)).forEach((f) => assert.ok(fs.existsSync(path.join(RAIZ, f)) || fs.existsSync(path.join(RAIZ, 'methodologies', d, f)), `${d}/SKILL.md nombra ${f}, que no existe`));
+    if (d !== '_template') (s.match(/`[\w/]+\.(?:js|json)`/g) || []).map((x) => x.slice(1, -1)).forEach((f) => assert.ok(fs.existsSync(path.join(RAIZ, f)) || (/^(app|tests)\//.test(f) && !fs.existsSync(path.join(RAIZ, 'app'))) || fs.existsSync(path.join(RAIZ, 'methodologies', d, f)), `${d}/SKILL.md nombra ${f}, que no existe`));
   }
 });
 
@@ -135,7 +135,7 @@ ok('emergencia: acto administrativo y menos del 30 % (desde ahí va al SNI)', ()
 });
 ok('sobre 7.000 UTM avisa del Consejo Regional, igual que la app', () => {
   avisa('circular_33_activos', { presupuesto: obra(490000000, 'Equipos') }, 'QA-C33-01');
-  assert.match(fs.readFileSync(path.join(RAIZ, 'app/gen3.js'), 'utf8'), new RegExp(`totUTM>${C33.comun.umbral_core_utm.valor}\\b`));
+  if (fs.existsSync(path.join(RAIZ, 'app'))) assert.match(fs.readFileSync(path.join(RAIZ, 'app/gen3.js'), 'utf8'), new RegExp(`totUTM>${C33.comun.umbral_core_utm.valor}\\b`));
 });
 ok('la app envía la emergencia a su propia línea, no a conservación', () => {
   const r = proyectoDesdeWeb({ claves: {}, meta: {}, v: { via: 'c33', tip: 'c33-emerg', partidas: [['Reparación', 'gl', 1, 1000000]], costoRepo: 9000000, docs: { decreto: 'ok' } } });
