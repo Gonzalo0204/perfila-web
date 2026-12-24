@@ -171,9 +171,11 @@ function permisos(perm,hog,sirve){const L=(perm||[]).filter(r=>r&&isFinite(+r[0]
  return `equivale${sirve.uno?'':'n'} al ${hog?pc1(q*100):'–'} de los hogares censados en 2024`+(q>.05&&baja?`, pero la autorización de viviendas bajó: de un promedio de ${milesTxt(m(a))} al año entre ${a[0][0]} y ${a[a.length-1][0]} a ${milesTxt(m(b))} entre ${b[0][0]} y ${b[b.length-1][0]}. Por eso el crecimiento de la población se proyecta con la tasa oficial y no con los permisos`:`, lo que da cuenta de ${q>.05?'un crecimiento habitacional relevante que '+sirve.t:'un crecimiento habitacional moderado'}`)}
 
 /* ---------- Remisiones ---------- */
-function refsTema(t,idx){const s=String(t==null?'':t);if(!idx||!idx.length||!/["“«]/.test(s))return s;const b=n=>idx.find(x=>x.n===n),OD=b('oferta demanda y deficit')||b('oferta demanda y deficit proyectado')||b('oferta actual'),ER=b('coherencia con la estrategia regional de desarrollo'),LO=b('localizacion');
+function refsTema(t,idx){const s=String(t==null?'':t);if(!idx||!idx.length||!/["“«]/.test(s))return s;const b=n=>idx.find(x=>x.n===n),OD=b('oferta demanda y deficit')||b('oferta demanda y deficit proyectado')||b('oferta actual'),ER=b('coherencia con la estrategia regional de desarrollo'),LO=b('localizacion'),AL=b('analisis y evaluacion de alternativas'),PT=idx.find(x=>/^presupuesto/.test(x.n));
  return s.split(/(?<=[.!?])(?<!["“«]\d+(?:\.\d+)*\.)(\s+)(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>!/detall|desarroll|describ|present|fundament/i.test(o)?o:o.replace(/(["“«])([^"”»\n]{3,70})(["”»])/g,(m,a,x,c)=>{const n=norm(x.replace(/^\s*\d+(\.\d+)*\.?\s*/,''));
   if(/^(marco de politicas?|politica sectorial)$/.test(n)){if(OD&&/\b(demanda|oferta|d[eé]ficit|brecha|balance|recintos)\b/i.test(o))return a+OD.full+c;if(LO&&/\b(densa|densidad)\b/i.test(o))return a+LO.full+c}
+  if(AL&&n==='justificacion de la alternativa seleccionada'&&/\b(comparaci[oó]n|costos de mantenci[oó]n entre)\b/i.test(o))return a+AL.full+c;
+  if(PT&&/^descripcion de (las obras|la obra|los bienes)$/.test(n)&&!/componente/i.test(o)&&o.indexOf(PT.full)<0&&/(presupuesto|monto de (la )?inversi[oó]n|costo total)[^"“«]{0,90}$/i.test(o.slice(0,o.indexOf(m))))return a+PT.full+c;
   if(ER&&n==='situacion base optimizada'&&/\b(coherencia|se vincula|aporta)\b/i.test(o)&&/Estrategia Regional|\bERD\b|PLADECO/i.test(o))return a+ER.full+c;return m})).join('')}
 
 /* ---------- Metodologías con su nombre formal ---------- */

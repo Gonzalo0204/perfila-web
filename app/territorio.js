@@ -27,6 +27,8 @@ function ficha(ctx,extra){const L=[];if(!ctx||!ctx.com)return L;const c=ctx.com,
  if(c.viv)add('Viviendas',f0(c.viv),F.censo||'INE, Censo 2024','2024');
  if(c.esc)add('Escolaridad promedio (años)',String(c.esc).replace('.',','),F.censo||'INE, Censo 2024','2024');
  const pz=ctx.pobz||{};if(pz.ing)add('Pobreza por ingresos',String(pz.ing[1]).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.ing[0]));if(pz.mul)add('Pobreza multidimensional',String(pz.mul[1]).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.mul[0]));
+ // Referente regional con el mismo método que la cifra comunal: sin él, los textos comparaban la SAE comunal con la Casen regional, que usa otra línea de pobreza.
+ const nr=(ctx.nivel||{}).reg||{};if(pz.ing&&nr.pobIng!=null)add('Pobreza por ingresos regional, mismo método que la comunal (SAE)',(Math.round(nr.pobIng*10)/10).toFixed(1).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.ing[0]));if(pz.mul&&nr.pobMul!=null)add('Pobreza multidimensional regional, mismo método que la comunal (SAE)',(Math.round(nr.pobMul*10)/10).toFixed(1).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.mul[0]));
  if(ctx.km2)add('Superficie comunal',f0(ctx.km2)+' km²',F.geo||'BCN','2023');
  if(ctx.dens)add('Densidad',f0(ctx.dens)+' hab/km²','Elaboración propia (Censo 2024 y BCN)','2024');
  if(ctx.proyC&&ctx.proyC.length>=34)add('Población proyectada 2035',f0(ctx.proyC[33]),F.proy||'INE, proyecciones de población','2035');
@@ -178,7 +180,7 @@ const pc=v=>v==null?'–':String((+v).toFixed(1)).replace('.',',')+'%';
 function ids(reg,com){if(!IDS)return null;const kr=keyDe(IDS.reg,reg),kc=keyDe(IDS.com,com),ki=keyDe(IDS.igvs,reg),kg=keyDe(IDS.igvsCom,com);
  return {region:kr,R:kr?IDS.reg[kr]:null,P:IDS.reg['Total país']||null,C:kc?IDS.com[kc][1]:null,W:ki?IDS.igvs[ki]:null,G:kg&&(!kr||IDS.igvsCom[kg].reg===kr)?IDS.igvsCom[kg]:null}}
 function idsFicha(reg,com){const d=ids(reg,com),L=[];if(!d)return L;
- if(d.R&&d.R.total){L.push({dato:'Pobreza por ingresos regional',valor:pc(d.R.total[1]),fuente:IDSF,anio:'2024'});L.push({dato:'Pobreza extrema regional',valor:pc(d.R.total[0]),fuente:IDSF,anio:'2024'});
+ if(d.R&&d.R.total){L.push({dato:'Pobreza por ingresos regional (Encuesta Casen, no comparable con la estimación comunal SAE)',valor:pc(d.R.total[1]),fuente:IDSF,anio:'2024'});L.push({dato:'Pobreza extrema regional',valor:pc(d.R.total[0]),fuente:IDSF,anio:'2024'});
   if(d.R.nna)L.push({dato:'Pobreza regional en niños, niñas y adolescentes',valor:pc(d.R.nna[1]),fuente:IDSF,anio:'2024'});if(d.R.mayores)L.push({dato:'Pobreza regional en personas mayores',valor:pc(d.R.mayores[1]),fuente:IDSF,anio:'2024'})}
  if(d.G)L.push({dato:'Población comunal en unidades vecinales de alta vulnerabilidad socioterritorial',valor:pc(d.G.d[0]+d.G.d[1]),fuente:SIVF,anio:'2026'});
  return L}

@@ -11,6 +11,7 @@ Tipologías del SNI sin esqueleto propio. Si existe `methodologies/<sector>_sni/
 2. Bajo 5.000 UTM avisa que el proyecto está exento y que conviene la vía menor (QA-SNI-01).
 3. Un diseño de más de 3 años necesita validar su vigencia (QA-SNI-02).
 4. Los antecedentes cambian entre diseño y ejecución (NIP 2026, Tabla N° 12).
+5. Demanda desde una lista de espera: quienes esperan no tienen cupo, así que se suma a la matrícula; si solo se resta la oferta, la app lo marca (`app/demfte.js`).
 
 ## No mezclar
 - Las observaciones se responden en 60 días hábiles (NIP 2026, pág. 42).

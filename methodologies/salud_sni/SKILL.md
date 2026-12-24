@@ -9,6 +9,7 @@ Fuente: Guía SAR (2015) y RIS Atención Primaria 2026.
 3. Bajo 30.000 habitantes, el Servicio de Salud funda acceso o vulnerabilidad (QA-SAR-02).
 4. Visación del Ministerio de Salud (QA-SAR-04).
 5. La guía trae factores al 6 %: se usan los de la tasa vigente.
+6. El redactor compara con el costo equivalente por atención (CEA), nunca con CAE por beneficiario. Las remisiones usan los títulos del Word SAR (`ALIAS_WORD` en `app/limpieza.js`).
 
 ## CESFAM (`salud_cesfam.json`)
 Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.

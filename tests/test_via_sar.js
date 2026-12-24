@@ -23,4 +23,9 @@ await ok('Word sin frases rotas, sin textos de otras vías y con el estado de lo
   limpio(t, 'SAR'); sin(t, [/\bFRIL\b/, /Circular N° 33/, /FNDR 8/, /5\.000 UTM/], 'SAR');
   for (const e of ['Adjunto', 'Pendiente', 'No aplica']) assert.ok(L.includes(e), e);
 });
+await ok('las remisiones usan los títulos del Word SAR', () => {
+  const L = ctx.PerfilaLimpio, toc = ['1.2. Alcance Dispositivos SAR', '4.1. Localización', '11. Proyecto Definitivo', '11.2. Ubicación del proyecto', '15.4. Fundamento de la elección entre alternativas'];
+  const r = (x) => L.refsIndice('Se detalla en la sección "' + x + '".', toc);
+  assert.match(r('Localización'), /11\.2/); assert.match(r('Situación base optimizada'), /11\. Proyecto/); assert.match(r('Justificación de la alternativa seleccionada'), /15\.4/); assert.match(r('Alcance'), /1\.2/);
+});
 fin('SAR');

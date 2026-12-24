@@ -124,6 +124,8 @@ node tests/test_via_sni.js           # app: solo SNI sobre 5.000 UTM
 
 Las pruebas de la app de una sola vía se llaman `tests/test_via_<vía>.js` y comparten el apoyo `tests/via_comun.js`. Cada una revisa límites, textos sin frases rotas ni términos de otra vía, estado de los antecedentes y cifras iguales en Word y planilla. Tras una falla, repite solo las que fallaron.
 
+`tests/casos_ia/` trae un caso ficticio casi real por vía, para probar la redacción con IA real desde la aplicación (`pagina.js` corre el caso sin guardarlo en la cuenta). Gasta saldo: se usa solo con autorización de Gonzalo.
+
 ## 6. Alcance en el ciclo del proyecto
 
 1. Idea y alineamiento con PLADECO, Plan Regulador y Estrategia Regional.

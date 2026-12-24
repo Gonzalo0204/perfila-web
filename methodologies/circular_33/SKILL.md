@@ -16,6 +16,9 @@ Oficio Circular N° 33 (13-07-2009), leído completo; NIP 2026 para emergencia; 
 ## Compra de activos
 El VAC y el CAE se calculan a precios sociales y por todas las unidades (`calc` en `app/gen3.js`), con las mismas cifras en pantalla, Word y las dos planillas.
 
+## Conservación
+Recupera lo existente: el Word no promete rebajes, pavimentos táctiles ni obras nuevas de accesibilidad (`app/prof.js`).
+
 ## No mezclar
 - El 30 % no se aplica a compras ni a estudios. Las cotizaciones no se exigen a una conservación.
 - Ninguna de las cuatro lleva RS ni RATE.

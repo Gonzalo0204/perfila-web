@@ -52,6 +52,9 @@ const CAUSA={
  anegamiento:{existe:'Drenaje deficiente, que acumula agua y barro en los días de lluvia'},
  inseguridad:{existe:'Iluminación insuficiente y diseño que no favorece la seguridad del espacio'}};
 const causa=(id,ctx,def)=>(CAUSA[id]&&CAUSA[id][ctx])||def;
+// Efecto propio de la tipología: en una vereda, el barro no daña viviendas, impide usarla.
+const EFECTO={anegamiento:{'fril-veredas':'Veredas con agua y barro que no se pueden usar los días de lluvia'}};
+const efecto=(id,tip,def)=>(EFECTO[id]&&EFECTO[id][tip])||def;
 // Complemento cuando hay menos de tres causas o efectos (antes se usaban frases de obras en cualquier vía).
 const RELLENO={
  f8:{c:['Recursos propios insuficientes para financiar las actividades','Falta de equipos e insumos para realizar actividades de forma regular'],e:['Menos oportunidades de encuentro y aprendizaje para los participantes','Organización con menor capacidad de convocar y atender a sus vecinos']},
@@ -62,6 +65,16 @@ const RELLENO={
 /* Plazo del 8%: las bases 2026 de la Región Metropolitana (Res. Ex. N° 138, de 23-01-2026, punto I.8) admiten hasta 12 meses. En las demás
    regiones no se supone un número: lo fijan sus bases. */
 const plazo8=reg=>esRM(reg)?{max:12,fuente:'bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026, punto I.8)'}:{max:0,fuente:'las bases del concurso de tu región'};
+/* Montos y topes del 8%: bases 2026 de la Región Metropolitana (Res. Ex. N° 138, de 23-01-2026), los mismos de core/modalidades/fndr_8.json.
+   El ámbito (una comuna o varias) se deduce del monto. En las demás regiones no se supone nada: devuelve null. */
+const LINEA8={'f8-cultura':50,'f8-deporte':50,'f8-social':50,'f8-ambiente':90,'f8-seguridad':95};
+function base8(reg,tip,monto){if(!esRM(reg))return null;const mx=tip==='f8-seguridad'?15e6:10e6,regional=monto>mx;
+ return {min:regional?10000001:1e6,max:regional?75e6:mx,ambito:regional?'regional':'comunal',dif:regional?[10,20]:[5,8],difLibre:2e6,equip:LINEA8[tip]||0,fuente:'bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026)'}}
+// Reparto inicial de los ítems: la difusión parte dentro del rango de las bases y lo que sobra pasa a materiales y gestión.
+function items8(items,B){const L=items.map(x=>x.slice());if(!B)return L;const d=L.find(x=>x[1]==='difusion'),g=L.find(x=>x[1]==='gestion');if(d&&g&&d[2]>B.dif[1]){g[2]+=d[2]-B.dif[1];d[2]=B.dif[1]}return L}
+// Tipo de organización según su nombre, para no dejar "Junta de vecinos" en un club o una fundación.
+const ORG8=[[/junta de vecin/i,'Junta de vecinos'],[/club deportivo|deportiv/i,'Club deportivo'],[/fundaci[oó]n|corporaci[oó]n|\bong\b/i,'Corporación o fundación'],[/comunidad (ind[ií]gena|mapuche|aymara|diaguita)|asociaci[oó]n ind[ií]gena/i,'Comunidad indígena'],[/cultural|ballet|folcl|teatro|orquesta|conjunto|taller/i,'Agrupación cultural'],[/municipalidad/i,'Municipalidad'],[/adulto mayor|personas mayores|centro de (madres|padres)|comit[eé]|club|agrupaci[oó]n/i,'Organización comunitaria funcional']];
+const orgTipo=n=>(ORG8.find(([r])=>r.test(String(n||'')))||[])[1]||'';
 // Tope del FRIL: la valorización al 1 de enero la fija el instructivo 2026 de la Región Metropolitana (Res. Ex. N° 694/2026).
 function topeFril(reg,utm,pesos,fmt){return esRM(reg)?`El máximo FRIL es de ${fmt(utm)} UTM valorizadas al 1 de enero del año presupuestario ($${fmt(pesos)}).`:`El máximo FRIL considerado para la región es de ${fmt(utm)} UTM ($${fmt(pesos)}).`}
 
@@ -81,6 +94,6 @@ const BNUP=/^(fril-luminarias|fril-veredas|fril-paradero|c33-vial)$/;
 // Obras cuya magnitud es física (metros o puntos que ya están definidos) y no crece con la población.
 const MAG_FIJA=/^(fril-luminarias|fril-veredas|fril-paradero|fril-conserva|c33-cons|c33-vial|c33-emerg)$/;
 
-const API={cotizMin,TEMAS,F8,causa,RELLENO,plazo8,topeFril,docNA,BNUP,MAG_FIJA,esRM};
+const API={efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaVia=API;
 })(typeof window!=='undefined'?window:globalThis);

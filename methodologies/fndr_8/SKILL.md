@@ -8,6 +8,7 @@
 2. Monto: comunal $1.000.000 a $10.000.000 (seguridad, hasta $15.000.000); regional $10.000.001 a $75.000.000 (QA-F8-02).
 3. Máximo 12 meses (QA-F8-03).
 4. Difusión, inversión y administración con tope propio (QA-F8-08 a 10). Cada partida lleva `item_8`: difusion, inversion, honorarios, operacion o administracion.
+5. La app usa los mismos montos y topes (`base8` e `items8` en `app/viascfg.js`): difusión de 5 % a 8 % en comunales y de 10 % a 20 % en regionales. En otra región no propone tope.
 
 ## No mezclar
 - Es un concurso: sin VAC, CAE, tasa social, alternativas, operación municipal, RS ni RATE.

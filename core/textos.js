@@ -177,7 +177,7 @@ const hayOferta = (o) => !!(o && Number(o.valor) > 0 && o.frase);
 export function reglaOfertaCatastro(recintos, unidad, conteo, oferta) {
   const r = (recintos || []).filter((x) => x && x.nombre);
   const u = unidad || 'la unidad de demanda';
-  if (!r.length) return 'El catastro no registra recintos en el entorno del proyecto: puedes escribir "no se identifican recintos catastrados en el entorno del proyecto".';
+  if (!r.length) return 'No se ha levantado un catastro de recintos. Eso no significa que no existan: PROHIBIDO escribir "no se identifican recintos catastrados", que no hay infraestructura cercana o que no hay recintos reutilizables, y no lo uses como causa del problema. Describe la oferta solo con la cifra de oferta actual y su fuente.';
   const lista = r.map(conDistancia).join(', ');
   // Un solo conteo: el total del entorno (sin excluir ninguno por distancia) y, si se conoce, cuántos están dentro de la unidad vecinal.
   const c = conteo || {};

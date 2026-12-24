@@ -1,0 +1,455 @@
+{
+ "tipologia": "v:c33-cons",
+ "claves": {
+  "fondo": "FNDR, Circular 33",
+  "tipo": "v:c33-cons",
+  "comuna": "La Serena",
+  "region": "Coquimbo",
+  "institucion": "Municipalidad de La Serena",
+  "servicioSalud": "Coquimbo",
+  "establecimiento": "",
+  "reemplazaSapu": true,
+  "produccion": 0,
+  "supActual": 0,
+  "hospitales": "Hospital San Juan de Dios",
+  "pobObj": 0,
+  "sectores": "",
+  "alcance": "inscrita",
+  "zona": [],
+  "pctPublico": 100,
+  "pobArea": 0,
+  "terreno": "propio",
+  "direccion": "",
+  "rol": "",
+  "supTerreno": 0,
+  "valorTerreno": 0,
+  "problemas": [
+   "diag",
+   "infra",
+   "demanda",
+   "hospital"
+  ],
+  "costosRef": true,
+  "erd": "",
+  "pladeco": "",
+  "pladecoAnio": "2025",
+  "catVial": "",
+  "anchoLO": "",
+  "calzada": "",
+  "acera": "",
+  "generado": true,
+  "_com": "La Serena",
+  "uvN": 50,
+  "lugarCom": "La Serena",
+  "lugarAviso": "",
+  "uv": [
+   "4"
+  ],
+  "uvInfo": [
+   {
+    "c": "4",
+    "n": "ALFALFARES",
+    "k": 2.808,
+    "p": 4464,
+    "h": [
+     2207,
+     2257,
+     261,
+     475,
+     236,
+     464,
+     1336,
+     791,
+     901
+    ]
+   }
+  ],
+  "plaAuto": "4101"
+ },
+ "costosReferencia": false,
+ "meta": {
+  "nombre": "Conservación infraestructura Centro Comunitario Los Algarrobos, La Serena",
+  "idi": "",
+  "etapa": "Ejecución",
+  "comuna": "La Serena",
+  "region": "Coquimbo",
+  "institucion": "Municipalidad de La Serena",
+  "servicio": "Coquimbo",
+  "unidadTecnica": "SECPLA, Municipalidad de La Serena",
+  "fuente": "FNDR, Circular 33",
+  "fecha": "Diciembre 2026"
+ },
+ "textos": {
+  "politica": "",
+  "alcance": "",
+  "oferta": "",
+  "localizacion": "",
+  "alternativaBase": "",
+  "altJust": ""
+ },
+ "objetivos": {
+  "general": "Disponer de infraestructura en buen estado, con un estándar seguro y accesible, en Centro Comunitario Los Algarrobos, comuna de La Serena.",
+  "especificos": "Conservar 620 m² de infraestructura cumpliendo la normativa vigente.\nRecuperar las condiciones de seguridad y accesibilidad de la infraestructura.\nAsegurar la operación y mantención con compromiso de la institución.",
+  "generalCorto": "Disponer de infraestructura en buen estado, con un estándar seguro y accesible, en Centro Comunitario Los Algarrobos, comuna de La Serena."
+ },
+ "diag": {
+  "pob65": 33067,
+  "pob014": 45405,
+  "fuentePobreza": "Estimación comunal MDSF (SAE 2024)",
+  "fuenteHacin": "Censo 2024",
+  "superficie": 0,
+  "distritos": 0,
+  "viviendas": 109766,
+  "pobComuna": 250141,
+  "pobRegion": 832864,
+  "pobreza": 5.9,
+  "pobrezaPers": 14758,
+  "extrema": 0,
+  "extremaPers": 0,
+  "hacin": 3.9,
+  "hacinViv": 3285,
+  "red": [
+   [
+    "SAR Raúl Silva Henríquez",
+    29776
+   ],
+   [
+    "SAR Emilio Schaffhauser",
+    27379
+   ],
+   [
+    "SAPU Pedro Aguirre Cerda",
+    22028
+   ],
+   [
+    "SAPU Cardenal Caro",
+    19755
+   ],
+   [
+    "SAPU Juan Pablo II",
+    19134
+   ]
+  ],
+  "supActual": 0,
+  "influencia": "",
+  "autoComuna": "La Serena",
+  "redDeis": 2025
+ },
+ "problema": {
+  "central": "Deterioro de la infraestructura existente en Centro Comunitario Los Algarrobos, comuna de La Serena, que limita su uso seguro y afecta a 1.850 personas.",
+  "causas": "Deterioro de la infraestructura existente por uso y antigüedad, sin conservación oportuna\nInstalaciones que no cumplen la normativa sanitaria, eléctrica o de seguridad vigente\nRecursos propios de la institución insuficientes para financiar la inversión requerida.",
+  "efectos": "Riesgo para la seguridad de los usuarios y mayor costo de reparación futura\nRiesgo de accidentes, sanciones o cierre de la instalación\nMenor calidad de vida y percepción de abandono del sector por parte de los vecinos.",
+  "centralCorto": "Deterioro de la infraestructura existente en Centro Comunitario Los Algarrobos, comuna de La Serena, que limita su uso seguro y afecta a 1.850 personas."
+ },
+ "demanda": {
+  "pobObj": 0,
+  "respaldo": "",
+  "sectores": "",
+  "pobSectores": 0,
+  "coef": 1.3,
+  "crec": 1.53,
+  "base": 2024,
+  "produccion": 0,
+  "alcance": "inscrita",
+  "zona": [],
+  "pctPublico": 100,
+  "pobArea": 0,
+  "fuenteCrec": "tasa anual implícita de la Región Coquimbo entre los censos 2017 y 2024 (INE)"
+ },
+ "alts": [
+  {
+   "nombre": "A1",
+   "desc": "",
+   "terreno": "",
+   "valorTerreno": 0,
+   "cambiaLocalizacion": false
+  },
+  {
+   "nombre": "A2",
+   "desc": "",
+   "terreno": "",
+   "valorTerreno": 0,
+   "cambiaLocalizacion": true
+  }
+ ],
+ "proyecto": {
+  "pma": [],
+  "rrhh": "",
+  "rrhhCosto": ""
+ },
+ "inv": [
+  {
+   "item": "Obras civiles",
+   "mercado": 0,
+   "social": 0,
+   "clase": "obra"
+  },
+  {
+   "item": "Diseño y especialidades",
+   "mercado": 0,
+   "social": 0,
+   "clase": "obra"
+  },
+  {
+   "item": "ITO",
+   "mercado": 0,
+   "social": 0,
+   "clase": "obra"
+  },
+  {
+   "item": "Equipos",
+   "mercado": 0,
+   "social": 0,
+   "clase": "eq"
+  },
+  {
+   "item": "Equipamiento",
+   "mercado": 0,
+   "social": 0,
+   "clase": "eqm"
+  },
+  {
+   "item": "Vehículos",
+   "mercado": 0,
+   "social": 0,
+   "clase": "eq"
+  }
+ ],
+ "invOtros": 0,
+ "gantt": [
+  [
+   "Licitación y adjudicación",
+   1,
+   2
+  ],
+  [
+   "Entrega de terreno e instalación de faena",
+   3,
+   3
+  ],
+  [
+   "Ejecución de obras",
+   3,
+   8
+  ],
+  [
+   "Recepción provisoria",
+   8,
+   8
+  ]
+ ],
+ "ganttConfirmado": false,
+ "op": {
+  "pers": 0,
+  "bys": 0,
+  "fPers": 0.97,
+  "ivaBys": true
+ },
+ "mant": {
+  "obra": 0.5,
+  "eq": 5,
+  "eqm": 1
+ },
+ "fin": {
+  "minsalPers": 0,
+  "minsalMant": 0,
+  "minsalBys": 0,
+  "respaldoMinsal": ""
+ },
+ "ris": [
+  [
+   "Oficio de visación MINSAL (pertinencia)",
+   "Por adjuntar"
+  ],
+  [
+   "Estudio preinversional según Guía SAR",
+   "Este documento"
+  ],
+  [
+   "Terreno: requisitos genéricos y ficha de validación",
+   "Por adjuntar"
+  ],
+  [
+   "Antecedentes técnicos de edificación",
+   "Por adjuntar"
+  ],
+  [
+   "Diagnóstico estructural (si hay readecuación)",
+   "No aplica"
+  ],
+  [
+   "PMA según prototipo SAR",
+   "Capítulo 7"
+  ],
+  [
+   "Términos de referencia",
+   "Por adjuntar"
+  ],
+  [
+   "Listado final de equipos (listado MINSAL)",
+   "Por adjuntar"
+  ],
+  [
+   "Presupuesto oficial por asignación y plan de contingencia financiado",
+   "Por adjuntar"
+  ],
+  [
+   "Cronograma y flujo de caja",
+   "Capítulo 9"
+  ],
+  [
+   "Croquis de emplazamiento",
+   "Por adjuntar"
+  ],
+  [
+   "Carta de operación y mantención (O&M)",
+   "Por adjuntar"
+  ],
+  [
+   "Certificados de pertinencia y marco presupuestario de Redes Asistenciales",
+   "Por adjuntar"
+  ],
+  [
+   "Vinculación con políticas públicas",
+   "Capítulo 1"
+  ],
+  [
+   "Ficha IDI",
+   "Ficha resumen"
+  ]
+ ],
+ "auto": {
+  "*": 1
+ },
+ "upd": 1798108299694,
+ "paso": 6,
+ "ult": "6",
+ "recordatorios": [],
+ "v": {
+  "via": "c33",
+  "tip": "c33-cons",
+  "lugar": "Centro Comunitario Los Algarrobos",
+  "sector": "",
+  "problemas": [
+   "deterioro",
+   "normativa"
+  ],
+  "cant": 620,
+  "benefDir": 1850,
+  "benefInd": 250141,
+  "montoEst": 186000000,
+  "gg": 20,
+  "utm": 69751,
+  "umbralUTM": 7000,
+  "plazo": 6,
+  "partidas": [
+   [
+    "Obras preliminares e instalación de faena",
+    "gl",
+    1,
+    6512605
+   ],
+   [
+    "Reparación de estructura y cubierta",
+    "gl",
+    1,
+    39075630
+   ],
+   [
+    "Terminaciones interiores y exteriores",
+    "gl",
+    1,
+    39075630
+   ],
+   [
+    "Instalaciones sanitarias, eléctricas y de gas",
+    "gl",
+    1,
+    32563025
+   ],
+   [
+    "Equipamiento",
+    "gl",
+    1,
+    6512605
+   ],
+   [
+    "Aseo y entrega",
+    "gl",
+    1,
+    6512606
+   ]
+  ],
+  "cotiz": [],
+  "provUnico": false,
+  "costoRepo": 930000000,
+  "activoAnio": "",
+  "activoEstado": "",
+  "vida": 0,
+  "situacion": "En Centro Comunitario Los Algarrobos de la comuna de La Serena existe infraestructura que hoy presta servicio a la comunidad, pero que presenta deterioros por uso y antigüedad que requieren obras de conservación para recuperar su estándar original. Deterioro de la infraestructura existente por uso y antigüedad, sin conservación oportuna. Instalaciones que no cumplen la normativa sanitaria, eléctrica o de seguridad vigente.",
+  "justificacion": "La iniciativa resuelve el problema identificado y beneficia directamente a 1.850 personas e indirectamente a 250.141. Corresponde a una conservación de infraestructura pública, cuyo costo no puede superar el 30% del costo de reposición del activo según la Circular N° 33.",
+  "descripcion": "El proyecto contempla la conservación de la infraestructura existente en una superficie de 620 m², en Centro Comunitario Los Algarrobos, comuna de La Serena. Incluye: obras preliminares e instalación de faena; reparación de estructura y cubierta; terminaciones interiores y exteriores; instalaciones sanitarias, eléctricas y de gas; equipamiento; aseo y entrega. Las obras no modifican la capacidad, la materialidad principal ni la geometría del activo.",
+  "terrenoTxt": "El terreno es de propiedad de la institución, ubicado en calle Los Algarrobos 1245, Las Compañías.",
+  "terreno": "propio",
+  "direccion": "calle Los Algarrobos 1245, Las Compañías",
+  "mantResp": "Municipalidad de La Serena",
+  "mantCosto": 5200000,
+  "mantTxt": "La Municipalidad de La Serena se compromete a financiar la operación y mantención, estimada en $5.200.000 al año, mediante certificado firmado.",
+  "org": {
+   "nombre": "",
+   "rut": "",
+   "tipo": "Junta de vecinos",
+   "antig": "",
+   "repLegal": ""
+  },
+  "actividades": [],
+  "items": [],
+  "aporte": 0,
+  "montoMax": 0,
+  "topeHonor": 0,
+  "topeEquip": 0,
+  "difusionTxt": "",
+  "tdrObjetivo": "",
+  "tdrProductos": "",
+  "docs": {},
+  "generado": true,
+  "utmMes": "2026-01",
+  "utmFecha": "2026-12-24",
+  "utmFuente": "SII, UTM al 1 de enero del año presupuestario",
+  "utmErr": "",
+  "benefJust": "",
+  "altJust": "",
+  "alt1": {},
+  "alt2": {}
+ },
+ "_com": "La Serena",
+ "ev": {
+  "cat": [],
+  "enc": [],
+  "conteo": []
+ },
+ "crono": {},
+ "edit": {
+  "v.lugar": 1,
+  "cal": 1,
+  "cal.filas": 1,
+  "v.benefDir": 1,
+  "v.cant": 1,
+  "v.direccion": 1,
+  "v.costoRepo": 1,
+  "v.montoEst": 1,
+  "v.mantCosto": 1,
+  "v.plazo": 1
+ },
+ "cal": {
+  "modo": "cal",
+  "filas": [
+   [
+    "Estado de conservación",
+    "Corrosión y filtraciones en el 40% de la cubierta de zinc, cielos con humedad y tablero eléctrico sin certificación",
+    "Infraestructura en buen estado y segura para el uso",
+    "Informe de la Dirección de Obras Municipales, mayo de 2026"
+   ]
+  ]
+ }
+}
