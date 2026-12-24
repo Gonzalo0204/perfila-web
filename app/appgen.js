@@ -46,21 +46,37 @@ function capUI(P){const g=P.g,T=PerfilaG2.tipo(g.tip)||{},u=T.unidad||'usuarios'
  `<div class="f wide" style="margin-top:-6px"><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm sec" data-capcero="1">Usar 0 (sin servicio o sin medición en terreno)</button><button type="button" class="btn sm ghost" data-capcalc="1" aria-expanded="${c.open?'true':'false'}">${c.open?'Ocultar':'Calcular desde recintos existentes'}</button></div>
  <p class="st" style="margin:4px 0 0">0 es lo recomendado si es obra nueva o si los recintos existentes no tienen capacidad cuantificada${nCat?` (el catastro tiene ${nCat} recinto${nCat>1?'s':''} sin capacidad medida)`:''}.</p>
  ${c.open?`<div class="grid" style="margin-top:8px">${F('g.capCalc.n','N° de recintos',{n:'',h:nCat?'El catastro tiene '+nCat:''})}${hora?F('g.capCalc.h','Horas disponibles al día',{n:'h'})+F('g.capCalc.d','Días de uso al año',{n:'días'})+F('g.capCalc.u','Usuarios promedio por hora',{n:'pers.'}):F('g.capCalc.cap','Capacidad anual por recinto',{n:uAnio(u)})}<div class="f"><label>Resultado</label><div class="row" style="gap:8px;align-items:center"><b id="capres">${fmt(res)}</b><button type="button" class="btn sm" data-capusar="1"${res?'':' disabled'}>Usar este valor</button></div><p class="st" style="margin:4px 0 0">${hora?'Recintos × horas al día × días al año × usuarios por hora':'Recintos × capacidad anual por recinto'}</p></div></div>`:''}</div>`}
-// Arreglo sin IA de las cifras del texto (demanda = tablas; oferta con los recintos del catastro).
-function fixCifras(P){const TX=window.PerfilaTxt,g=P.g;if(!TX||!g)return 0;const CF=PerfilaG2.cifrasDemanda(P,PerfilaG2.calc(P)),RC=PerfilaG2.recintosCat(P);let n=0;
+// Cifras que tuvo el estudio antes: sirven para reconocer en los textos un número que ya no rige.
+const CF_K=['anio_base','poblacion_objetivo_base','oferta_actual','demanda_anio_base','demanda_anio_1','demanda_ultimo_anio','demanda_promedio','deficit_anio_base','deficit_anio_1','deficit_ultimo_anio'];
+function cfAnota(P,CF){try{CF=CF||(P.g&&PerfilaG2.esGen(P)?PerfilaG2.cifrasDemanda(P,PerfilaG2.calc(P)):null);if(!CF)return;const H=P.cfHist=P.cfHist||[],c=Object.fromEntries(CF_K.map(k=>[k,CF[k]])),igual=x=>x.demanda_anio_base===c.demanda_anio_base&&x.oferta_actual===c.oferta_actual&&x.demanda_ultimo_anio===c.demanda_ultimo_anio;
+ if(H.length&&igual(H[H.length-1]))return;P.cfHist=H.filter(x=>!igual(x)).concat([c]).slice(-6)}catch(e){console.warn('cfAnota',e)}}
+function cfPrevias(P,CF){const g=P.g,L=(P.cfHist||[]).concat([(g.dep||{}).ref,(g.dfu||{}).ref]);
+ // El coeficiente de la tipología, si el estudio partió con él.
+ const T=PerfilaG2.tipo(g.tip)||{};if(num(T.coef)&&num(T.coef)!==num(CF.coeficiente_demanda))try{const Q=Object.assign({},P,{g:Object.assign({},g,{coef:num(T.coef),dep:undefined,dfu:undefined})});L.push(PerfilaG2.cifrasDemanda(Q,PerfilaG2.calc(Q)))}catch(e){}
+ return L.filter(a=>a&&(a.demanda_anio_base!==CF.demanda_anio_base||a.oferta_actual!==CF.oferta_actual||a.demanda_ultimo_anio!==CF.demanda_ultimo_anio))}
+// Arreglo sin IA de las cifras del texto (demanda = tablas; oferta con los recintos del catastro), en todas las secciones y en el árbol desarrollado.
+function fixCifras(P){const TX=window.PerfilaTxt,g=P.g;if(!TX||!g||!PerfilaG2.esGen(P))return 0;const C=PerfilaG2.calc(P),CF=PerfilaG2.cifrasDemanda(P,C),RC=PerfilaG2.recintosCat(P);let n=0;
  if(g.ofertaDesc){const r=TX.corregirOfertaCatastro(g.ofertaDesc,RC,CF&&CF.unidad,CF&&CF.oferta);if(r.cambio){g.ofertaDesc=r.texto;n++}const d=TX.limpiarDistanciaDoble(g.ofertaDesc);if(d!==g.ofertaDesc){g.ofertaDesc=d;n++}}
- // Todas las secciones redactadas, no solo la de demanda.
- const ks=(window.PerfilaAg?PerfilaAg.campos(P).map(x=>x[0]):['g.demandaDesc','g.ofertaDesc','g.situacionBase']).filter(k=>k!=='meta.nombre');
+ const ks=(window.PerfilaAg?PerfilaAg.campos(P).map(x=>x[0]):['g.demandaDesc','g.ofertaDesc','g.situacionBase']).concat(['objetivos.especificos']).filter(k=>k!=='meta.nombre');
  const OC=PerfilaOferta.calc(P);if(OC.aplica)ks.forEach(k=>{const v=get(P,k);if(typeof v!=='string')return;const d=PerfilaOferta.alinear(v,OC);if(d!==v){set(P,k,d);n++}});
- if(CF)ks.forEach(k=>{const v=get(P,k);if(typeof v!=='string'||!v.trim())return;const r=TX.corregirCifrasDemanda(v,CF,CF.unidad);if(r.cambios.length){set(P,k,r.texto);n+=r.cambios.length}});
- if(CF&&g.demandaDesc&&TX.revisarCifrasDemanda(g.demandaDesc,CF,CF.unidad).length){delete (P.edit||{})['g.demandaDesc'];g.demandaDesc='';PerfilaG2.generar(P,true);n++}
- return n}
+ if(!CF)return n;
+ const prev=cfPrevias(P,CF),of=x=>({oferta:x.oferta_actual,deficit:[x.deficit_anio_base,x.deficit_anio_1,x.deficit_ultimo_anio]}),mismo=x=>!(x.deficit_anio_base<0)===!(CF.deficit_anio_base<0),coef=String(Math.round(num(CF.coeficiente_demanda)*100)/100).replace('.',',');
+ const arregla=(v,k)=>{const r=TX.corregirCifrasDemanda(v,CF,CF.unidad,{previas:prev,quitar:!(window.PerfilaAg&&PerfilaAg.escrito(P,k))});let t=r.texto;
+  if(r.cambios.length){P.revNotas=P.revNotas||{};P.revNotas[k]=(P.revNotas[k]||[]).concat(r.cambios.map(c=>'Cifra corregida: '+c)).slice(-12)}
+  prev.forEach(a=>{t=PerfilaDep.reCifras(t,a,CF);if(mismo(a)&&a.oferta_actual)t=PerfilaOferta.reCifras(t,of(a),of(CF))});
+  if(!(window.PerfilaFte&&PerfilaFte.activa(P)))t=t.replace(/(coeficiente[^.\d]{0,60}?)(\d+(?:,\d+)?)(?=\s+[^.\d]{0,40}?por\s+(?:habitante|persona))/gi,(m,a)=>a+coef);
+  return t};
+ ks.forEach(k=>{const v=get(P,k);if(typeof v!=='string'||!v.trim())return;const t=arregla(v,k);if(t!==v){set(P,k,t);n++}});
+ const DT=P.problema&&P.problema.det;if(DT)['c','e'].forEach(z=>(DT[z]||[]).forEach(x=>{if(x&&typeof x.d==='string'&&x.d.trim()){const t=arregla(x.d,'problema.det');if(t!==x.d){x.d=t;n++}}}));
+ // Si una sección se quedó sin texto, vuelve el texto calculado.
+ if(!String(g.demandaDesc||'').trim()||!String(g.situacionBase||'').trim())PerfilaG2.generar(P,true);
+ cfAnota(P,CF);return n}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-sugpob],[data-capcero],[data-capcalc],[data-capusar],[data-fixcifras]');if(!t||!cur||!projs[cur])return;const P=projs[cur],g=P.g;
  if(t.dataset.sugpob){const [k,v]=t.dataset.sugpob.split('|');set(P,k,+v);if(k==='claves.pobObj'&&g)g.pobObj=+v;markEdit(P,k)}
  else if(t.dataset.capcero){const k=t.dataset.capcero==='1'?'g.ofertaActual':t.dataset.capcero;set(P,k,'0');markEdit(P,k)}
  else if(t.dataset.capcalc){g.capCalc=g.capCalc||{};g.capCalc.open=!g.capCalc.open;if(g.capCalc.open&&!num(g.capCalc.n)){const n=PerfilaG2.recintosCat(P).length;if(n)g.capCalc.n=n}}
  else if(t.dataset.capusar){const c=g.capCalc||{},u=(PerfilaG2.tipo(g.tip)||{}).unidad||'';g.ofertaActual=Math.round(/hora/i.test(u)?num(c.n)*num(c.h)*num(c.d)*num(c.u):num(c.n)*num(c.cap));markEdit(P,'g.ofertaActual')}
- else if(t.dataset.fixcifras){const n=fixCifras(P);const b=$('bloq');if(b)b.innerHTML=n?'':b.innerHTML}
+ else if(t.dataset.fixcifras){corrigeTodo(P);const b=$('bloq');if(b)b.innerHTML='';return}
  touch();setTimeout(rerenderSec,0)});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!k.startsWith('g.capCalc.')||!cur)return;setTimeout(()=>{const g=projs[cur].g,c=g.capCalc||{},u=(PerfilaG2.tipo(g.tip)||{}).unidad||'',r=Math.round(/hora/i.test(u)?num(c.n)*num(c.h)*num(c.d)*num(c.u):num(c.n)*num(c.cap)),el=$('capres');if(el)el.textContent=fmt(r);const b=document.querySelector('[data-capusar]');if(b)b.disabled=!r},0)});
 function pobUIGen(P){const K=P.claves||{},sg=(K.alcance||'inscrita')==='inscrita'?sugPob(P,'claves.pobObj'):'';return (pobUI(P,'claves')+sg).replace('Inscrita del establecimiento','Definida por ti').replace('La ingresas tú (FONASA validada)','La ingresas tú, con respaldo').replace('Población inscrita validada FONASA del área de influencia','Habitantes que atenderá el proyecto. La demanda se calcula con el coeficiente de la tipología').replace('% beneficiario del sistema público','% de la población que usará el servicio').replace('Parte de la población que se atiende en FONASA. Deja 100 si el SAR atiende a todos','Deja 100 si el servicio atiende a toda la población del área')}

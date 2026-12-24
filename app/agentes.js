@@ -39,7 +39,10 @@ function cifrasOK(P,V){const ok=[V.benef,V.pobRef];const K=P.claves||{},v=P.v||{
  // La demanda (población × coeficiente) y el déficit también son cifras válidas: "14.404 usuarios-hora" no es un error de beneficiarios.
  try{const G2=typeof PerfilaG2!=='undefined'?PerfilaG2:null;if(G2&&G2.esGen&&G2.esGen(P)&&G2.cifrasDemanda){const CF=G2.cifrasDemanda(P,G2.calc(P));if(CF)CF.validas.forEach(x=>ok.push(x))}}catch(e){}
  return ok.filter(x=>x>0)}
-function benefMalos(P,V,F){const ok=cifrasOK(P,V),malos=[];(F||campos(P)).forEach(([k,l])=>{numerosEn(txt(get(P,k)),'beneficiari|usuari').forEach(x=>{const q=x.n/V.benef;if(q>0.4&&q<2.5&&!ok.some(o=>cerca(x.n,o)))malos.push({k,l,raw:x.raw,n:x.n})})});return malos}
+function benefMalos(P,V,F){const ok=cifrasOK(P,V),malos=[];(F||campos(P)).forEach(([k,l])=>{numerosEn(txt(get(P,k)),'beneficiari|usuari(?!os?(?:-hora|\\s+anuales))').forEach(x=>{const q=x.n/V.benef;if(q>0.4&&q<2.5&&!ok.some(o=>cerca(x.n,o)))malos.push({k,l,raw:x.raw,n:x.n})})});return malos}
+// "14.404 usuarios-hora" es demanda, no personas: nunca se cambia por el número de beneficiarios.
+// escrito: texto que redactó el usuario (edit guarda la fecha cuando lo escribió la IA).
+const escrito=(P,k)=>{const e=(P.edit||{})[k];return !!e&&!(e>1e12)&&!(P.redactado||{})[k]};
 const usr=(P,k)=>!!(P.edit||{})[k]&&!(P.redactado||{})[k];
 const fmtN=x=>Math.round(x).toLocaleString('es-CL');
 /* Arreglos sin IA que se aplican apenas se abre la revisión: cifras de beneficiarios distintas a la demanda y exceso de marcadores. */
@@ -62,6 +65,12 @@ function numerosEn(s,re){const out=[];const R=new RegExp('([\\d]{1,3}(?:\\.\\d{3
 function montosEn(s){const out=[];const R=/\$\s?([\d]{1,3}(?:\.\d{3})+)/g;let m;while((m=R.exec(s)))out.push({n:num(m[1]),raw:m[0]});return out}
 const cerca=(a,b,tol)=>b>0&&Math.abs(a-b)/b<=(tol||0.01);
 
+/* Montos citados que parecen el total de la inversión y no lo son. */
+function montosMalos(P,V,C){const F=campos(P);const malos=[],OK=[V.monto],add=x=>{if(typeof x==='number'&&isFinite(x)&&x>=1e5)OK.push(x)},rec=(o,d)=>{if(!o||d>3)return;if(Array.isArray(o))o.forEach(x=>typeof x==='object'?rec(x,d+1):add(x));else if(typeof o==='object')Object.keys(o).forEach(k=>{const x=o[k];if(typeof x==='object')rec(x,d+1);else add(x)})};
+  // Montos legítimos que no son el total: neto, costo directo, IVA, partidas, inversión, VAC, CAE y valor residual de cada alternativa, montos de las alternativas SNI.
+  rec(C,0);try{const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(V3&&V3.esVia(P)&&V3.evalAlts)rec(V3.evalAlts(P),0)}catch(e){}
+  F.forEach(([k,l])=>montosEn(txt(get(P,k))).forEach(x=>{const q=x.n/V.monto;if(x.n>=1e6&&q>0.5&&q<2&&!OK.some(y=>cerca(x.n,y,0.005)))malos.push({k,l,raw:x.raw})}));
+ return malos}
 /* Checklist determinístico del analista. Cada ítem: {id,grupo,t,ok,nivel,det,campo,quien}. ok=null: no aplica. */
 /* Qué debe hacer el usuario (o el redactor) cuando un criterio no se cumple: frase de acción, no el nombre del criterio. */
 const ACC={
@@ -70,9 +79,9 @@ const ACC={
  idi:()=>'Registra el código BIP (IDI) de la iniciativa en el paso 1, si ya lo tienes.',
  benef:()=>'Indica los beneficiarios directos (o marca la zona en el mapa para que se calculen solos).',
  benefRef:()=>'Revisa los beneficiarios: superan a la población de referencia o afectada.',
- benefTxt:x=>'Los textos citan una cifra de beneficiarios distinta a la del estudio. Pulsa "Auditar y corregir" para que el redactor la iguale. '+(x.det||''),
+ benefTxt:x=>'Los textos citan una cifra de beneficiarios distinta a la del estudio. '+(x.det||''),
  monto:()=>'Completa el presupuesto por partida (o las cotizaciones) en el paso de presupuesto.',
- montoTxt:x=>'Un texto cita un monto que no calza con el presupuesto. Pulsa "Auditar y corregir" para que el redactor lo iguale. '+(x.det||''),
+ montoTxt:x=>'Un texto cita un monto que no calza con el presupuesto. '+(x.det||''),
  topeFril:x=>'El costo supera el tope FRIL de la región: ajusta el presupuesto o cambia la vía de financiamiento. '+(x.det||''),
  erd:()=>'Elige el lineamiento de la Estrategia Regional de Desarrollo en el paso 2 (tiene sugerencias).',
  pladeco:()=>'Elige el lineamiento del PLADECO en el paso 2 (tiene sugerencias).',
@@ -103,7 +112,7 @@ function auditar(P,eng,anio){const C=eng&&eng.calc?eng.calc(P):{};const O=eng&&e
  // 0. Cifras de demanda y catastro en los textos (el redactor corrige solo estas secciones si fallan).
  try{const G2=typeof PerfilaG2!=='undefined'?PerfilaG2:null,TX=typeof PerfilaTxt!=='undefined'?PerfilaTxt:null;if(G2&&TX&&G2.esGen(P)&&P.g){const CF=G2.cifrasDemanda(P,C),g=P.g;
   // Todas las secciones redactadas (no solo la de demanda): un aviso por sección, con su nombre, sin repetir la misma cifra.
-  if(CF)F.forEach(([campo,lab])=>{const tx=txt(get(P,campo));if(!tx.trim()||campo==='meta.nombre')return;const e=TX.revisarCifrasDemanda(tx,CF,CF.unidad);if(!e.length)return;it('demnum_'+campo,'Demanda',`Cifra de demanda distinta de las tablas en «${lab}»: dice ${e.map(x=>fmt(x.valor)).join(', ')} ${CF.unidad}; debe usar ${fmt(CF.demanda_anio_base)} (año base) o ${fmt(CF.demanda_anio_1)} (año 1). Usa "Corregir cifras del texto".`,false,'error',e.map(x=>'El texto '+x.motivo+'.').join(' ')+` Usa literalmente: demanda año base ${fmt(CF.demanda_anio_base)}, año 1 ${fmt(CF.demanda_anio_1)}; déficit año base ${fmt(CF.deficit_anio_base)}, año 1 ${fmt(CF.deficit_anio_1)} ${CF.unidad}.`,campo)});
+  if(CF)F.forEach(([campo,lab])=>{const tx=txt(get(P,campo));if(!tx.trim()||campo==='meta.nombre')return;const e=TX.revisarCifrasDemanda(tx,CF,CF.unidad);if(!e.length)return;it('demnum_'+campo,'Demanda',`Cifra de demanda distinta de las tablas en «${lab}»: dice ${e.map(x=>fmt(x.valor)).join(', ')} ${CF.unidad}; debe usar ${fmt(CF.demanda_anio_base)} (año base) o ${fmt(CF.demanda_anio_1)} (año 1).`,false,'error',e.map(x=>'El texto '+x.motivo+'.').join(' ')+` Usa literalmente: demanda año base ${fmt(CF.demanda_anio_base)}, año 1 ${fmt(CF.demanda_anio_1)}; déficit año base ${fmt(CF.deficit_anio_base)}, año 1 ${fmt(CF.deficit_anio_1)} ${CF.unidad}.`,campo)});
   const RC=G2.recintosCat(P);if(String(g.ofertaDesc||'').trim())it('ofecat','Oferta','La oferta actual es coherente con el catastro',!TX.contradiceCatastro(g.ofertaDesc,RC.length)&&!(CF&&CF.oferta&&PerfilaOferta.alinear(g.ofertaDesc,C.oferta||G2.calc(P).oferta)!==g.ofertaDesc),'error',TX.reglaOfertaCatastro(RC,CF&&CF.unidad,null,CF&&CF.oferta),'g.ofertaDesc')}}catch(e){}
  // 1. Identificación
  it('descriptor','Identificación','El nombre sigue el descriptor SNI: proceso + objeto + localización',!!V.nombre&&PROCESOS.test(V.nombre.trim())&&(!V.comuna||new RegExp(V.comuna.split(' ')[0],'i').test(V.nombre)||(V.lugar&&V.nombre.toLowerCase().includes(String(V.lugar).toLowerCase().split(/[ ,]/)[0]))),'aviso',V.nombre?`Nombre actual: "${V.nombre}". Debe partir con el proceso (Construcción, Mejoramiento, Reposición, Conservación, Adquisición…) y terminar con la localización (comuna o sector).`:'Falta el nombre.','meta.nombre');
@@ -116,10 +125,7 @@ function auditar(P,eng,anio){const C=eng&&eng.calc?eng.calc(P):{};const O=eng&&e
   it('benefTxt','Beneficiarios','Los beneficiarios citados en los textos coinciden con la demanda',!malos.length,'error',malos.length?malos.slice(0,4).map(m=>`${m.l}: "${m.raw}" (la demanda dice ${fmt(V.benef)})`).join('; '):'',malos[0]&&malos[0].k,malos.some(m=>usr(P,m.k))?'usuario':'redactor')}
  // 3. Montos
  it('monto','Costos','El monto total de la inversión está calculado',V.monto>0,'error','Completa el presupuesto o las cotizaciones.');
- if(V.monto>0){const malos=[],OK=[V.monto],add=x=>{if(typeof x==='number'&&isFinite(x)&&x>=1e5)OK.push(x)},rec=(o,d)=>{if(!o||d>3)return;if(Array.isArray(o))o.forEach(x=>typeof x==='object'?rec(x,d+1):add(x));else if(typeof o==='object')Object.keys(o).forEach(k=>{const x=o[k];if(typeof x==='object')rec(x,d+1);else add(x)})};
-  // Montos legítimos que no son el total: neto, costo directo, IVA, partidas, inversión, VAC, CAE y valor residual de cada alternativa, montos de las alternativas SNI.
-  rec(C,0);try{const V3=(typeof PerfilaV!=='undefined'?PerfilaV:null);if(V3&&V3.esVia(P)&&V3.evalAlts)rec(V3.evalAlts(P),0)}catch(e){}
-  F.forEach(([k,l])=>montosEn(txt(get(P,k))).forEach(x=>{const q=x.n/V.monto;if(x.n>=1e6&&q>0.5&&q<2&&!OK.some(y=>cerca(x.n,y,0.005)))malos.push({k,l,raw:x.raw})}));
+ if(V.monto>0){const malos=montosMalos(P,V,C);
   it('montoTxt','Costos','Los montos citados en los textos cuadran con el presupuesto',!malos.length,'error',malos.length?malos.slice(0,4).map(m=>`${m.l}: ${m.raw} (el presupuesto suma $${fmt(V.monto)})`).join('; '):'',malos[0]&&malos[0].k)}
  if(V.t==='fril'&&V.totUTM)it('topeFril','Costos','El monto está bajo el tope FRIL de la región',V.totUTM<=num((P.v||{}).topeUTM||5000),'error',`${fmt(V.totUTM)} UTM.`);
  if(V.t==='sni'&&V.totUTM&&V.totUTM<5000)it('n0','Costos','Proporcionalidad: bajo 5.000 UTM la iniciativa puede ir exenta (N0) con descriptor en el BIP',true,'aviso');
@@ -162,7 +168,9 @@ function auditar(P,eng,anio){const C=eng&&eng.calc?eng.calc(P):{};const O=eng&&e
  // 7. Plazos (8%)
  if(V.t==='f8')it('plazo8','Plazos','Ejecución dentro de 8 meses',V.plazo?V.plazo<=8:null,'error',V.plazo?`${V.plazo} meses.`:'');
  // 8. Observaciones del motor (errores de datos)
- O.filter(o=>o.nivel==='error'||o.decide).forEach((o,i)=>it('obs'+i,'Datos del formulario',o.t,false,'error','','','usuario'));
+ // Las cifras de los textos ya se revisaron sección por sección en el punto 0: no se cuentan dos veces.
+ const yaCif=I.some(x=>x.ok===false&&/^(demnum|ofecat)/.test(x.id));
+ O.filter(o=>(o.nivel==='error'||o.decide)&&!(yaCif&&o.fix==='cifras')).forEach((o,i)=>it('obs'+i,'Datos del formulario',o.t,false,'error','','','usuario'));
  // 9. Salud APS (CESFAM, CECOSF, postas): coherencia de inscritos, años, terrenos, costo usuario y mantención
  {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:null;if(AP&&AP.es&&AP.es(P)&&AP.revisar){let X3=null;try{X3=typeof apsX3==='function'?apsX3(P):null}catch(e){}AP.revisar(P,C,X3).forEach(r=>it(r.id,'Salud APS',r.t,r.ok,r.nivel,r.ok?'':r.det,'','usuario'))}}
  const ap=I.filter(x=>x.ok!==null),okn=ap.filter(x=>x.ok).length;
@@ -301,7 +309,7 @@ function corregirSegunObs(P,eng,o){let C={};try{C=eng.calc(P)}catch(e){}const V=
  const malos=[...new Set(vals.filter(x=>!ok.some(y=>cerca(x.n,y))).map(x=>x.n))];if(!malos.length)return [];
  const L=Object.fromEntries(campos(P).concat(altCampos(P))),log=[];
  Object.keys(L).forEach(k=>{const v0=get(P,k);if(v0==null)return;const t0=txt(v0);let t=t0;
-  malos.forEach(n=>{const R=new RegExp('(^|[^\\d.])('+fmtN(n).replace(/\./g,'\\.')+'|'+n+')(?=\\s*(?:\\S+\\s+){0,3}?(?:beneficiari|habitante|persona|usuari|poblaci|vecin))','gi');t=t.replace(R,(m,a)=>a+fmtN(bueno.n))});
+  malos.forEach(n=>{const R=new RegExp('(^|[^\\d.])('+fmtN(n).replace(/\./g,'\\.')+'|'+n+')(?=\\s*(?:\\S+\\s+){0,3}?(?:beneficiari|habitante|persona|usuari'+(cerca(bueno.n,V.benef)?'(?!os?(?:-hora|\\s+anuales))':'')+'|poblaci|vecin))','gi');t=t.replace(R,(m,a)=>a+fmtN(bueno.n))});
   if(t!==t0){setp(P,k,Array.isArray(v0)?t.split('\n'):t);log.push({tipo:'sin IA',campo:k,titulo:L[k]||k,obs:['Cifra '+malos.map(fmtN).join(', ')+' → '+fmtN(bueno.n)+' según la observación del analista'],antes:t0})}});
  return log}
 /* Corrige sin IA y deja cada cambio con su texto anterior para poder deshacerlo. */
@@ -317,6 +325,26 @@ function corregirSinIA(P,eng,onEdit){const L=Object.fromEntries(campos(P).concat
   ks.forEach(k=>{const v=get(P,k);if(typeof v!=='string'||!v.trim())return;let d=v;if(/causas|efectos/.test(k))d=d.split('\n').filter(l=>!Lm.esMeta(l)).join('\n');else d=Lm.sinMeta(d).texto;if(esCampoCelda(k))d=Lm.sinTablaMd(d);if(cc&&cc.total)d=Lm.corregirConteoRecintos(d,cc).texto;if(d!==v)setp(P,k,d)})});
  const md=motorDesfasado(P,eng);if(md)paso('CAE, VAC, O&M y vida útil sincronizados con el motor de cálculo'+(md.malos.length?' (cifras sin respaldo: '+md.malos.slice(0,4).join(', ')+')':''),()=>setp(P,md.k,md.nuevo));
  const log=[];ks.forEach(k=>{if(mot[k]){log.push({tipo:'sin IA',campo:k,titulo:L[k]||k,obs:mot[k],antes:orig[k]});onEdit&&onEdit(k)}});return log}
+
+/* Observaciones críticas del checklist, sin repetir la misma acción. */
+function criticas(P,eng){const vis=new Set();return auditar(P,eng).items.filter(x=>x.ok===false&&x.nivel==='error').filter(x=>{const k=x.accion||x.t;if(vis.has(k))return false;vis.add(k);return true})}
+/* Un botón para todo lo que se puede resolver sin IA y sin un dato nuevo: repite hasta que no cambia nada más.
+   Devuelve cada texto cambiado con su versión anterior, para deshacer. Si aparece una observación que antes no estaba, deja todo como estaba. */
+function corregirTodo(P,eng){const L=Object.fromEntries(campos(P).concat(altCampos(P),[altKey(P)[0],'objetivos.especificos','problema.det'].map(k=>[k,{'objetivos.especificos':'Objetivos específicos','problema.det':'Árbol de problemas desarrollado'}[k]||'Justificación de la alternativa seleccionada']))),ks=Object.keys(L);
+ const foto=()=>Object.fromEntries(ks.map(k=>[k,JSON.stringify(get(P,k))])),A=foto(),antes=criticas(P,eng);
+ const pon=j=>ks.forEach(k=>{if(JSON.stringify(get(P,k))!==j[k])setp(P,k,j[k]===undefined?undefined:JSON.parse(j[k]))});
+ for(let i=0;i<4;i++){const f=JSON.stringify(foto());corregirSinIA(P,eng,null);corrigeMontosBenef(P,eng);if(JSON.stringify(foto())===f)break}
+ let quedan=criticas(P,eng);const ids=new Set(antes.map(x=>x.id.replace(/\d+$/,'')+(/^obs/.test(x.id)?x.t:'')));
+ if(quedan.length>antes.length||quedan.some(x=>!ids.has(x.id.replace(/\d+$/,'')+(/^obs/.test(x.id)?x.t:'')))){pon(A);quedan=antes}
+ const B=foto(),log=ks.filter(k=>A[k]!==B[k]).map(k=>({campo:k,titulo:L[k]||k,antes:A[k]===undefined?undefined:JSON.parse(A[k])}));
+ return {log,antes,quedan}}
+/* Lo que el checklist observa y el estudio ya sabe: beneficiarios y montos citados, y la justificación de la alternativa que falta. */
+function corrigeMontosBenef(P,eng){let C={};try{C=eng.calc(P)}catch(e){}const V=vista(P,C),cambia=(k,a,b)=>{const v=get(P,k),t=txt(v);if(!t.includes(a))return;const n=t.split(a).join(b);setp(P,k,Array.isArray(v)?n.split('\n'):n)};
+ if(V.benef>0)benefMalos(P,V).forEach(m=>cambia(m.k,m.raw,m.raw.replace(/^[\d.]+/,fmtN(V.benef))));
+ const it=auditar(P,eng).items,mal=id=>it.some(x=>x.id===id&&x.ok===false);
+ // Solo el monto que la oración presenta como total del proyecto; un costo de operación, un CAE u otra partida no se tocan.
+ if(V.monto>0&&mal('montoTxt'))montosMalos(P,V,C).forEach(m=>{const v=get(P,m.k),t=txt(v),n=t.split(/(?<=[.!?])(?=\s)|(?=\n)/).map(o=>o.includes(m.raw)&&/inversi[oó]n|costo total|monto|presupuesto|valor total/i.test(o)&&!/\bCAE\b|\bVAC\b|\bVAN\b|mantenci|operaci|anual|neto|costo directo|alternativa/i.test(o)?o.split(m.raw).join('$'+fmtN(V.monto)):o).join('');if(n!==t)setp(P,m.k,Array.isArray(v)?n.split('\n'):n)});
+ if(mal('altJust')){const [k,fn]=altKey(P);if(!escrito(P,k)||!txt(get(P,k)).trim()){const n=fn(P);if(n)setp(P,k,n)}}}
 
 /* Lo que se sabe de cada alternativa para describirla: montos por asignación, partidas del presupuesto oficial (alternativa 1) y la solución de la otra. */
 function datosAlternativa(P,campo){const m=/(?:^|\.)alts?\.?(\d+)\.desc$/.exec(campo);if(!m)return null;const via=/^v\./.test(campo),n=via?+m[1]:+m[1]+1,CH=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null;
@@ -614,6 +642,6 @@ function altJustSar(P){try{const GS=(typeof PreinvGen!=='undefined'?PreinvGen:nu
  out.push(`Por lo anterior, se selecciona ${nb(ib)} por presentar el menor costo equivalente por atención, con la misma capacidad resolutiva y la misma dotación que la alternativa descartada.`);
  return out.join('\n\n')}catch(e){return ''}}
 
-const API={resumen,huellas,huellaCampo,datosSig,cerrarObs,reabrirObs,idObs,parametrosOficiales,FUERA_ALCANCE,corregirSinIA,corregirSegunObs,clasificarObs,altCampos,motorDesfasado,altJustCalc,altJustGen,altJustSar,arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
+const API={escrito,criticas,corregirTodo,resumen,huellas,huellaCampo,datosSig,cerrarObs,reabrirObs,idObs,parametrosOficiales,FUERA_ALCANCE,corregirSinIA,corregirSegunObs,clasificarObs,altCampos,motorDesfasado,altJustCalc,altJustGen,altJustSar,arreglosRapidos,marcadores,completarMarc,benefMalos,OBS_MDSF,orquestar,planDoc,planPara,coherencia,repetidos,arbolDet,redactarCampo,PROSA,auditar,ciclo,auditorIA,redactor,campos,vista,tipoP};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaAg=API;
 })(typeof window!=='undefined'?window:globalThis);

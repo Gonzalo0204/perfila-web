@@ -78,34 +78,74 @@ export function rolValido(r) {
 const fmtCL = (n) => Math.round(Number(n) || 0).toLocaleString('es-CL');
 const aNum = (x) => Number(String(x).replace(/\./g, '').replace(',', '.'));
 
+// Lo que rodea a una cifra dentro de su oración decide de qué habla: demanda, déficit, oferta o población.
+const PISTAS = [['def', /d[ée]ficit|brecha|super[áa]vit|excedente/gi], ['of', /oferta/gi], ['dem', /demanda|requerimiento|necesidad(?:es)? de/gi], ['pob', /poblaci[óo]n|habitantes|beneficiari[oa]s|personas|vecin[oa]s/gi]];
+const DE_OTRO = /\b(club(es)?|escuelas?|talleres|taller|organizaci[óo]n(es)?|capacidad|recintos?|canchas?|por (?:habitante|persona|beneficiario))\b/i;
+// Unidades que también nombran otras cosas ("200.000 habitantes", "1.500 viviendas"): solo son demanda si la oración lo dice.
+const UNIDAD_PROPIA = /-/;
+
+function pistaDe(oracion, ini, fin) {
+  let antes = null, despues = null;
+  PISTAS.forEach(([k, rx]) => { for (const m of oracion.matchAll(rx)) {
+    if (m.index + m[0].length <= ini) { if (!antes || m.index > antes.i) antes = { k, i: m.index, t: m[0], f: m.index + m[0].length }; } else if (m.index >= fin && (!despues || m.index < despues.i)) despues = { k, i: m.index, t: m[0], f: m.index };
+  } });
+  // "un superávit" justo después de la cifra ("30.460 usuarios-hora de superávit") manda sobre lo anterior.
+  if (despues && despues.k !== 'pob' && /^\s+(de\s+)?$/.test(oracion.slice(fin, despues.i))) return despues;
+  return antes || despues;
+}
+
+// Año del que habla la cifra: el que viene pegado después ("en 2036", "(año 2027)") o, si no, el anterior más cercano.
+function filaDe(oracion, ini, fin, cifras) {
+  const filas = cifras.proyeccion ? cifras.proyeccion.map((r) => (Array.isArray(r) ? r : [r.anio, r.demanda, r.deficit])) : [[cifras.anio_base, cifras.demanda_anio_base, cifras.deficit_anio_base], [cifras.anio_1, cifras.demanda_anio_1, cifras.deficit_anio_1], [cifras.anio_final, cifras.demanda_ultimo_anio, cifras.deficit_ultimo_anio]].filter((f) => f[1] != null);
+  const hay = [];
+  for (const m of oracion.matchAll(/(?<![\d.])20\d\d(?![\d.]\d)|a[ñn]o base|primer a[ñn]o|a[ñn]o 1\b|[úu]ltimo a[ñn]o|final del horizonte/gi)) {
+    const t = m[0].toLowerCase(), f = /^20/.test(t) ? filas.find((x) => String(x[0]) === t) : /base/.test(t) ? filas[0] : /[úu]ltimo|final/.test(t) ? filas[filas.length - 1] : filas[1] || filas[0];
+    if (f) hay.push({ f, i: m.index, e: m.index + m[0].length });
+  }
+  const tras = hay.find((h) => h.i >= fin && h.i - fin <= 16 && !/\d|,/.test(oracion.slice(fin, h.i)));
+  const ant = hay.filter((h) => h.e <= ini).pop();
+  return (tras || ant || { f: filas[0] }).f;
+}
+
+function cifrasEn(oracion, cifras, unidad) {
+  const u = String(unidad || '').trim(), pal = u.split(/\s+/)[0];
+  if (!pal) return [];
+  const ok = new Set((cifras.validas || []).map((x) => Math.round(x)));
+  ['demanda_anio_base', 'demanda_anio_1', 'deficit_anio_base', 'deficit_anio_1', 'oferta_actual', 'demanda_ultimo_anio', 'deficit_ultimo_anio'].forEach((k) => { if (cifras[k] != null) ok.add(Math.round(cifras[k])); });
+  // Un superávit es un déficit negativo y se escribe sin signo: "el superávit es de 40.608" es correcto.
+  [...ok].forEach((x) => { if (x < 0) ok.add(-x); });
+  const re = new RegExp('(?<![\\d.,$])(\\d{1,3}(?:\\.\\d{3})+|\\d+)\\s+' + pal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s+anuales)?', 'gi');
+  const pob = Math.round(cifras.poblacion_objetivo_base || -1), out = [];
+  for (const m of oracion.matchAll(re)) {
+    const v = aNum(m[1]), i = m.index, fin = i + m[0].length;
+    // "un coeficiente de 2 usuarios-hora anuales por habitante" no es una cifra de demanda
+    if (/^[\w-]*\s*(anuales?\s+)?(por|\/)\s*(habitante|persona|beneficiario|usuario)/i.test(oracion.slice(fin, fin + 40))) continue;
+    const pista = pistaDe(oracion, i, fin), f = filaDe(oracion, i, fin, cifras);
+    if (!UNIDAD_PROPIA.test(pal) && !(pista && pista.k !== 'pob')) continue;
+    // La cifra es la vigente, pero se llama déficit a un superávit (o al revés).
+    const D = Math.round(f[2]), signo = !!(pista && pista.k === 'def' && D && Math.abs(D) === v && !/[-−–]\s*$/.test(oracion.slice(0, i)) && (D < 0 ? /d[ée]ficit|brecha/i : /super[áa]vit|excedente/i).test(pista.t));
+    if (ok.has(v) && !signo) continue;
+    out.push({ valor: v, i, fin, n: m[1].length, pista, f, signo, pob: v === pob });
+  }
+  return out;
+}
+
 /**
  * Revisa que las cifras escritas junto a la unidad de demanda ("4.200 usuarios-hora") sean las calculadas.
  * Detecta, por ejemplo, la población objetivo (2.100) escrita como demanda (debe ser 2.100 × 2 = 4.200).
  * @returns {Array<{valor:number, motivo:string}>}
  */
 export function revisarCifrasDemanda(texto, cifras, unidad) {
-  const t = String(texto || '');
-  if (!t || !cifras) return [];
-  const pal = String(unidad || '').trim().split(/\s+/)[0];
-  if (!pal) return [];
-  const ok = new Set((cifras.validas || []).map((x) => Math.round(x)));
-  ['demanda_anio_base', 'demanda_anio_1', 'deficit_anio_base', 'deficit_anio_1', 'oferta_actual', 'demanda_ultimo_anio', 'deficit_ultimo_anio'].forEach((k) => { if (cifras[k] != null) ok.add(Math.round(cifras[k])); });
-  // Un superávit es un déficit negativo y se escribe sin signo: "el superávit es de 40.608" es correcto.
-  [...ok].forEach((x) => { if (x < 0) ok.add(-x); });
-  const esc = pal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp('(\\d{1,3}(?:\\.\\d{3})+|\\d+)\\s+' + esc, 'gi');
   const out = [];
-  let m;
-  while ((m = re.exec(t))) {
-    const v = aNum(m[1]);
-    if (ok.has(v) || out.some((x) => x.valor === v)) continue;
-    // "un coeficiente de 2 usuarios-hora anuales por habitante" no es una cifra de demanda
-    if (/^[\w-]*\s*(anuales?\s+)?(por|\/)\s*(habitante|persona|beneficiario|usuario)/i.test(t.slice(m.index + m[0].length, m.index + m[0].length + 40))) continue;
-    const motivo = v === Math.round(cifras.poblacion_objetivo_base || -1)
-      ? `escribe ${fmtCL(v)} ${unidad}, que es la población objetivo; la demanda del año base es ${fmtCL(cifras.demanda_anio_base)} (${fmtCL(cifras.poblacion_objetivo_base)} × ${String(cifras.coeficiente_demanda).replace('.', ',')})`
+  if (!texto || !cifras) return out;
+  oracionesDe(texto).forEach((o) => cifrasEn(o, cifras, unidad).forEach((c) => {
+    const v = c.valor;
+    if (out.some((x) => x.valor === v)) return;
+    const motivo = c.signo ? `llama ${c.pista.t.toLowerCase()} a ${fmtCL(v)} ${unidad}, y según las tablas es un ${c.f[2] < 0 ? 'superávit' : 'déficit'}`
+      : c.pob ? `escribe ${fmtCL(v)} ${unidad}, que es la población objetivo; la demanda del año base es ${fmtCL(cifras.demanda_anio_base)} (${fmtCL(cifras.poblacion_objetivo_base)} × ${String(cifras.coeficiente_demanda).replace('.', ',')})`
       : `escribe ${fmtCL(v)} ${unidad}, que no coincide con las tablas (demanda año base ${fmtCL(cifras.demanda_anio_base)}, año 1 ${fmtCL(cifras.demanda_anio_1)}; déficit año 1 ${fmtCL(cifras.deficit_anio_1)})`;
     out.push({ valor: v, motivo });
-  }
+  }));
   return out;
 }
 
@@ -147,28 +187,70 @@ export function reglaOfertaCatastro(recintos, unidad, conteo, oferta) {
 }
 
 const oraciones = (p) => p.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/);
+// Oraciones y saltos de línea, con sus separadores: unidas otra vez dan el texto original.
+const trozos = (t) => String(t || '').split(/((?<=[.!?])[ \t]+(?=[A-ZÁÉÍÓÚÑ¿¡(])|\n+)/);
+function oracionesDe(t) { return trozos(t).filter((x, i) => i % 2 === 0); }
+
+const DEF_SOLA = /(d[ée]ficit|brecha|super[áa]vit|excedente)(\s+(?:anual\s+)?(?:de|es de|ser[áa] de|alcanza(?: a)?|llega a|asciende a)\s+(?:los\s+)?)(\d{1,3}(?:\.\d{3})+)(?![\d]|[.,]\d)/gi;
+
+/** Oración completa con las cifras vigentes: reemplaza a la que afirma lo contrario de las tablas. */
+export function fraseBalance(cifras, unidad, fila) {
+  const f = fila || [cifras.anio_base, cifras.demanda_anio_base, cifras.deficit_anio_base], d = Math.round(f[2]);
+  return `En ${f[0]} la demanda es de ${fmtCL(f[1])} ${unidad} y la oferta actual, de ${fmtCL(cifras.oferta_actual)}, ${d ? `lo que deja un ${d < 0 ? 'superávit' : 'déficit'} de ${fmtCL(Math.abs(d))} ${unidad}` : 'por lo que están en equilibrio'}.`;
+}
 
 /**
- * Corrección determinística (último seguro antes del Word): en una oración que habla de la demanda o del déficit
- * del año base, la población objetivo escrita con la unidad de demanda se cambia por la cifra calculada.
- * @returns {{ texto: string, cambios: string[] }}
+ * Corrección determinística (también es el último seguro antes del Word): cada cifra con la unidad de demanda que no es
+ * la de las tablas se cambia por la que corresponde según su oración (demanda, déficit u oferta, y su año).
+ * previas: cifras de versiones anteriores del estudio, para reconocer un número antiguo aunque la oración no diga de qué habla.
+ * quitar: retira la oración cuya cifra no tiene respaldo y no se puede identificar; sin esa opción queda en "pendientes".
+ * @returns {{ texto: string, cambios: string[], pendientes: string[] }}
  */
-export function corregirCifrasDemanda(texto, cifras, unidad) {
-  const cambios = [];
-  const pal = String(unidad || '').trim().split(/\s+/)[0];
-  if (!texto || !cifras || !pal || !cifras.poblacion_objetivo_base || cifras.poblacion_objetivo_base === cifras.demanda_anio_base) return { texto: String(texto || ''), cambios };
-  const pob = fmtCL(cifras.poblacion_objetivo_base);
-  const re = new RegExp(pob.replace(/\./g, '\\.') + '(\\s+' + pal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'g');
-  const out = String(texto).split(/\n\s*\n/).map((p) => oraciones(p).map((o) => {
-    if (!re.test(o)) return o; re.lastIndex = 0;
-    if (/por\s+(habitante|persona)/i.test(o) && !/alcanza|equivale|asciende|es de|resulta/i.test(o)) return o;
-    const v = /d[ée]ficit/i.test(o) ? cifras.deficit_anio_base : /demanda/i.test(o) ? cifras.demanda_anio_base : null;
-    if (v == null) return o;
-    const n = o.replace(re, fmtCL(v) + '$1');
-    if (n !== o) cambios.push(`"${pob} ${unidad}" → "${fmtCL(v)} ${unidad}" en: ${o.slice(0, 90)}`);
-    return n;
-  }).join(' ')).join('\n\n');
-  return { texto: out, cambios };
+export function corregirCifrasDemanda(texto, cifras, unidad, { previas = [], quitar = false } = {}) {
+  const cambios = [], pendientes = [];
+  const base = String(texto || '');
+  if (!base || !cifras || !String(unidad || '').trim()) return { texto: base, cambios, pendientes };
+  const antigua = (v) => { for (const a of previas) for (const [k, t] of [['demanda', 'dem'], ['deficit', 'def']]) for (const s of ['anio_base', 'anio_1', 'ultimo_anio']) if (a && a[`${k}_${s}`] != null && Math.abs(Math.round(a[`${k}_${s}`])) === v && v >= 100) return { k: t, y: cifras[`${k}_${s}`] }; return null; };
+  const T = trozos(base), ya = new Set(), uRx = String(unidad).trim().split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (let j = 0; j < T.length; j += 2) {
+    let o = T[j];
+    const o0 = o; let entera = null, sin = false;
+    // "La brecha de 14.404 no se cierra…": un déficit anterior escrito sin su unidad (con oferta 0 era igual a la demanda).
+    o = o.replace(DEF_SOLA, (m, k, mid, n, i) => {
+      const tras = o0.slice(i + m.length), v = aNum(n), kd = /^\s*%/.test(tras) || new RegExp('^\\s+' + uRx, 'i').test(tras) ? null : ['anio_base', 'anio_1', 'ultimo_anio'].find((s) => previas.some((a) => a && (Math.abs(Math.round(a['deficit_' + s])) === v || Math.round(a['demanda_' + s]) === v)));
+      if (!kd) return m;
+      const D = Math.round(cifras['deficit_' + kd]);
+      if (Math.abs(D) === v && !(D < 0)) return m;
+      if (D && (D < 0) !== /super|excede/i.test(k)) { entera = [kd === 'anio_base' ? cifras.anio_base : kd === 'anio_1' ? cifras.anio_1 : cifras.anio_final, cifras['demanda_' + kd], D]; return m; }
+      cambios.push(`"${m}" → "${k}${mid}${fmtCL(Math.abs(D))}"`);
+      return k + mid + fmtCL(Math.abs(D));
+    });
+    const L = cifrasEn(o, cifras, unidad);
+    if (!L.length && !entera) { T[j] = o; continue; }
+    const o1 = o;
+    L.slice().reverse().forEach((c) => {
+      const k = c.pista && c.pista.k, entre = c.pista && c.pista.i < c.i ? o1.slice(c.pista.f, c.i) : '', ajena = DE_OTRO.test(entre), vieja = antigua(c.valor);
+      let y = null;
+      if (c.pob && k === 'pob') { o = o.slice(0, c.i) + fmtCL(c.valor) + ' personas' + o.slice(c.fin); cambios.push(`"${fmtCL(c.valor)} ${unidad}" → "${fmtCL(c.valor)} personas" en: ${o0.slice(0, 90)}`); return; }
+      if (k === 'def' && !ajena) {
+        const D = Math.round(c.f[2]), mal = D && (D < 0 ? /d[ée]ficit|brecha/i : /super[áa]vit|excedente/i).test(c.pista.t);
+        if (mal) { entera = entera || c.f; return; }
+        y = Math.abs(D);
+      } else if (k === 'of' && !ajena) y = cifras.oferta_actual;
+      else if (k === 'dem' && !ajena) y = c.f[1];
+      else if (vieja && !(vieja.k === 'def' && vieja.y < 0)) y = vieja.y;
+      else if (c.pob) y = c.f[1];
+      if (y == null) { sin = true; return; }
+      o = o.slice(0, c.i) + fmtCL(y) + o.slice(c.i + c.n);
+      cambios.push(`"${fmtCL(c.valor)} ${unidad}" → "${fmtCL(y)} ${unidad}" en: ${o0.slice(0, 90)}`);
+    });
+    if (entera) { o = fraseBalance(cifras, unidad, entera); cambios.push(`Se reemplazó por las cifras vigentes: ${o0.slice(0, 120)}`); if (ya.has(o) || base.includes(o)) o = ''; else ya.add(o); }
+    else if (sin && quitar) { o = ''; cambios.push(`Se retiró una cifra sin respaldo en las tablas: ${o0.slice(0, 160)}`); }
+    else if (sin) pendientes.push(o0.trim());
+    T[j] = o;
+    if (!o && j + 1 < T.length && !/\n/.test(T[j + 1])) T[j + 1] = '';
+  }
+  return { texto: cambios.length ? T.join('').replace(/[ \t]+(?=\n|$)/g, '').replace(/\n{3,}/g, '\n\n').trim() : base, cambios, pendientes };
 }
 
 /**
