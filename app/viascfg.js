@@ -82,6 +82,11 @@ function topeFril(reg,utm,pesos,fmt){return esRM(reg)?`El máximo FRIL es de ${f
 // admisibilidad Circular 33, hoja Equipamiento); vehículos, maquinaria y computación, 3 (Oficio Circular N° 33/2009, punto 2).
 const cotizMin=(tip,reg)=>esRM(reg)&&tip==='c33-mob'?2:3;
 
+// ---------- textos que el Word de la vía no imprime ----------
+// La IA no los redacta y las observaciones no los ofrecen: serían créditos gastados en un texto que nadie lee.
+const SIN_WORD={f8:['v.terrenoTxt','v.mantTxt'],anf:['v.terrenoTxt'],estudio:['v.terrenoTxt','v.mantTxt']};
+const sinWord=kind=>SIN_WORD[kind]||[];
+
 // ---------- antecedentes que no corresponden al caso ----------
 // La lista de la vía es la misma; el estado inicial pasa a "No aplica" cuando la respuesta del formulario lo descarta.
 function docNA(P,key,x){const v=(P&&P.v)||{};x=x||{};
@@ -94,6 +99,9 @@ const BNUP=/^(fril-luminarias|fril-veredas|fril-paradero|c33-vial)$/;
 // Obras cuya magnitud es física (metros o puntos que ya están definidos) y no crece con la población.
 const MAG_FIJA=/^(fril-luminarias|fril-veredas|fril-paradero|fril-conserva|c33-cons|c33-vial|c33-emerg)$/;
 
-const API={efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
+// Lo que la IA debe saber de una vía y no vale para las demás.
+const GUIA_IA={f8:'Es un concurso para financiar actividades de una organización, no una obra: no hables de situación base optimizada, alternativas, terreno, infraestructura ni operación y mantención. Sin el proyecto, la organización sigue con sus propios medios. No la llames territorial o funcional si DATOS no lo dice.\n'};
+const guiaIA=via=>GUIA_IA[via]||'';
+const API={sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaVia=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -29,11 +29,14 @@ function ficha(ctx,extra){const L=[];if(!ctx||!ctx.com)return L;const c=ctx.com,
  const pz=ctx.pobz||{};if(pz.ing)add('Pobreza por ingresos',String(pz.ing[1]).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.ing[0]));if(pz.mul)add('Pobreza multidimensional',String(pz.mul[1]).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.mul[0]));
  // Referente regional con el mismo método que la cifra comunal: sin él, los textos comparaban la SAE comunal con la Casen regional, que usa otra línea de pobreza.
  const nr=(ctx.nivel||{}).reg||{};if(pz.ing&&nr.pobIng!=null)add('Pobreza por ingresos regional, mismo método que la comunal (SAE)',(Math.round(nr.pobIng*10)/10).toFixed(1).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.ing[0]));if(pz.mul&&nr.pobMul!=null)add('Pobreza multidimensional regional, mismo método que la comunal (SAE)',(Math.round(nr.pobMul*10)/10).toFixed(1).replace('.',',')+'%',F.pobz||'MDSF, SAE',String(pz.mul[0]));
+ {const enM=typeof PerfilaCoh!=='undefined'?PerfilaCoh.enMargen:null,nota='La diferencia con la región está dentro del margen de la estimación comunal: no es concluyente.';if(enM)[['Pobreza por ingresos',pz.ing,nr.pobIng],['Pobreza multidimensional',pz.mul,nr.pobMul]].forEach(([d,v,r])=>{const f=L.find(x=>x.dato===d);if(f&&v&&r!=null&&enM(v,r))f.nota=nota})}
  if(ctx.km2)add('Superficie comunal',f0(ctx.km2)+' km²',F.geo||'BCN','2023');
  if(ctx.dens)add('Densidad',f0(ctx.dens)+' hab/km²','Elaboración propia (Censo 2024 y BCN)','2024');
- if(ctx.proyC&&ctx.proyC.length>=34)add('Población proyectada 2035',f0(ctx.proyC[33]),F.proy||'INE, proyecciones de población','2035');
+ // Con un Censo 2024 menor que la proyección de base 2017, la cifra de 2035 anuncia un crecimiento que ya no ocurrió: no se entrega.
+ if(ctx.proyC&&ctx.proyC.length>=34&&!(c.pob<ctx.proyC[22]*.97))add('Población proyectada 2035',f0(ctx.proyC[33]),F.proy||'INE, proyecciones de población','2035');
  (extra||[]).forEach(x=>add(x.dato,x.valor,x.fuente,x.anio));
- try{idsFicha(ctx.c0&&ctx.c0.r,ctx.c0&&ctx.c0.n).forEach(r=>L.push(r))}catch(e){}
+ // La pobreza Casen regional (línea nueva) solo va a la ficha si no hay referente SAE: juntas, los textos las mezclaban. La sección propia del Word la explica.
+ try{idsFicha(ctx.c0&&ctx.c0.r,ctx.c0&&ctx.c0.n).forEach(r=>{if(pz.ing&&nr.pobIng!=null&&/^Pobreza/.test(r.dato))return;L.push(r)})}catch(e){}
  return L}
 /* ---------- Secciones del Word ---------- */
 function erdSeccion(E,S){const {H2,P_,T:TB,CAP,LI,PEND}=E,out=[],e=S.erdCat;if(!e)return out;

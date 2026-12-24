@@ -42,7 +42,7 @@ function capitulos(P){useP(P);const c=(t,sec,k,caps,nota)=>({t,sec,k:k||[],caps:
   if(salud)L.push(c('Antecedentes sanitarios',0,[],[],'Sale de los registros FONASA y DEIS de la comuna, si existen.'));
   L.push(c('Fundamentación',1,[],[],'Se arma con la Estrategia Regional, el PLADECO y el marco normativo que elegiste en el paso 2.'),
    c('Diagnóstico',1,['v.situacion','problema.central','problema.causas','problema.efectos'].concat(f8?[]:['v.benefJust'],['v.justificacion']),[1]),
-   c(k==='f8'?'Objetivos y actividades':'Objetivos y descripción',2,['objetivos.general','objetivos.especificos'].concat(f8?['v.difusionTxt']:['v.descripcion'],k!=='anf'&&k!=='estudio'&&!f8?['v.terrenoTxt']:[]),[2]));
+   c(k==='f8'?'Objetivos y actividades':'Objetivos y descripción',2,['objetivos.general','objetivos.especificos'].concat(f8?['v.descripcion','v.difusionTxt']:['v.descripcion'],k!=='anf'&&k!=='estudio'&&!f8?['v.terrenoTxt']:[]),[2]));
   if(k==='anf')L.push(c('Evaluación de alternativas de compra',2,[],[],'Compara las cotizaciones con VAC o CAE. Las cifras salen de la tabla de cotizaciones.'));
   if(k==='cons'||k==='vial')L.push(c('Pertinencia de la conservación',2,[],[],'Verifica que la conservación cueste 30% o menos que reponer el activo.'));
   if(alt)L.push(c('Análisis de alternativas',3,['v.alt1.desc','v.alt2.desc','v.altJust'],[]));

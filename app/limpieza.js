@@ -62,23 +62,39 @@ const ALIAS={
  'terreno':'localizacion y terreno','localizacion':'localizacion y terreno','emplazamiento':'localizacion y terreno','localizacion del proyecto':'localizacion y terreno',
  'modelo de gestion':'modelo de gestion','gestion':'modelo de gestion','modelo de operacion':'modelo de gestion',
  'analisis de la demanda':'demanda','descripcion de la demanda':'demanda','demanda actual':'demanda','estimacion de la demanda':'demanda','balance oferta demanda':'deficit','balance':'deficit',
+ 'problema central':'problema','arbol de problemas':'problema','plan de difusion':'difusion',
  'alternativas':'alternativas analizadas','alternativas de solucion':'alternativas analizadas',
  'cronograma':'carta gantt','carta gantt':'carta gantt','presupuesto':'presupuesto de la alternativa seleccionada',
  'area de influencia':'area de estudio y de influencia','poblacion objetivo':'poblacion de referencia potencial y objetivo',
  'evaluacion social':'indicadores','operacion y mantencion':'costos anuales de operacion y mantencion',
 };
 // Secciones que en algunos Word llevan otro título (el del SAR sigue la guía de salud): solo valen si ese título está en el índice.
-const ALIAS_WORD={'alcance':'alcance dispositivos sar','localizacion':'ubicacion del proyecto','terreno':'estado y condiciones del terreno','situacion base optimizada':'proyecto definitivo','justificacion de la alternativa seleccionada':'fundamento de la eleccion entre alternativas'};
+const ALIAS_WORD={'alcance':'alcance dispositivos sar','localizacion':'estado y condiciones del terreno','terreno':'estado y condiciones del terreno','situacion base optimizada':'proyecto definitivo','justificacion de la alternativa seleccionada':'fundamento de la eleccion entre alternativas'};
+// Una línea del árbol y su párrafo son la misma aunque cambie el punto final o los espacios.
+const mismaLinea=(a,b)=>{const q=x=>String(x==null?'':x).replace(/^[-•*]\s*/,'').replace(/\s+/g,' ').replace(/[.\s]+$/,'').trim().toLowerCase();return q(a)===q(b)};
 const CTX=/(secci[oó]n|secciones|cap[ií]tulo|apartado|ac[aá]pite|punto|t[ií]tulo|v[eé]ase|ver|remite|remitirse)\b[^.;]{0,25}$/i;
 function indiceDe(toc){const m=[];(toc||[]).forEach(e=>{const s=String(e&&e.title||e||'').trim(),k=s.match(/^(\d+(?:\.\d+)*)\.?\s+(.*)$/);if(k)m.push({num:k[1],tit:k[2].trim(),n:norm(e&&e.al||k[2]),full:k[1]+'. '+k[2].trim()})});return m}
 function resolverRef(txt,idx,conCtx){const n=norm(String(txt).replace(/^\s*\d+(\.\d+)*\.?\s*/,''));if(!n||!idx.length)return null;
- const v0=ALIAS_WORD[n];if(v0){const t=idx.filter(x=>x.n===v0);if(t.length===1&&(v0!=='fundamento de la eleccion entre alternativas'||!idx.some(x=>x.n===n)))return t[0]}
+ const v0=ALIAS_WORD[n];if(v0){const t=idx.filter(x=>x.n===v0);if(t.length===1)return t[0]}
  const ex=idx.filter(x=>x.n===n);if(ex.length===1)return ex[0];
  const a=ALIAS[n];if(a&&(conCtx||n.split(' ').length>1||/^\s*[A-ZÁÉÍÓÚÑ]/.test(txt))){const t=idx.filter(x=>x.n===a);if(t.length)return t[0]}
  if(conCtx){const tk=n.split(' ').filter(w=>w.length>=4);if(tk.length){const c=idx.filter(x=>tk.every(w=>x.n.split(' ').some(v=>v.startsWith(w.slice(0,Math.max(4,w.length-2))))));if(c.length===1)return c[0]}}
  return null}
-function refsIndice(t,toc){const idx=Array.isArray(toc)&&toc.length&&toc[0].full?toc:indiceDe(toc);const s=String(t==null?'':t);if(!idx.length||!/["“«‘]/.test(s))return s;
- return s.replace(/(["“«‘])([^"”»’\n]{3,70})(["”»’])/g,(m,a,x,b,off,all)=>{if(/^\s*\d+(\.\d+)*\.\s/.test(x)&&idx.some(e=>e.full===x.trim()))return m;const r=resolverRef(x,idx,CTX.test(all.slice(Math.max(0,off-40),off)));return r?a+r.full+b:m})}
+// Remisión a una sección que no trata ese tema ("la pobreza regional se describe en «Oferta actual»"): se quita la frase, porque el lector va y no encuentra el dato.
+const TEMAS_REM=[[/estrategia regional|\bERD\b|PLADECO|ambos instrumentos|orientaciones sectoriales/i,/estrateg|politica|coherencia|alinea|planifica|pladeco|vincul|alcance/],[/pobreza|vulnerabilidad socio/i,/pobreza|vulnerab|socioecon|problem|comunal|diagnost|territori/]];
+const REM=/\b(?:se\s+)?(?:describen?|detallan?|desarrollan?|abordan?|exponen?|presentan?|analizan?|explican?)\s+en\s+(?:(?:la|el)\s+)?(?:secci[oó]n\s+|cap[ií]tulo\s+|apartado\s+)?["“«]([^"”»\n]{3,90})["”»]/i;
+function sinRemisionAjena(t){const s=String(t==null?'':t);if(!REM.test(s))return s;
+ return s.split('\n').map(p=>{if(!REM.test(p))return p;
+  return p.replace(/(["“«]\d+(?:\.\d+)*)\.\s/g,'$1\u0002 ').split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿"“«])/).map(o=>{const m=REM.exec(o);if(!m)return o;const pre=o.slice(0,m.index),i=pre.search(/,\s+(?:porque|ya que|puesto que|cuy[oa]s?|lo que|que)\b[^,]*$/i),suj=i>=0?pre.slice(i):pre,dest=norm(m[1].replace(/\u0002/g,''));
+   if(!TEMAS_REM.some(([a,b])=>a.test(suj)&&!b.test(dest)))return o;
+   if(i<0)return /,/.test(suj)?o:'';return pre.slice(0,i)+o.slice(m.index+m[0].length)}).filter(Boolean).join(' ').replace(/\u0002/g,'.')}).join('\n')}
+// "tres aspectos" con solo dos desarrollados: el número sigue a la enumeración, y los ordinales van corridos.
+const CARD=['','uno','dos','tres','cuatro','cinco','seis'],ORD=['primer','segundo','tercer','cuarto','quinto','sexto'];
+function enumeracion(t){return String(t==null?'':t).split('\n').map(p=>{const os=p.match(/\ben (primer|segundo|tercer|cuarto|quinto|sexto) lugar\b/gi);if(!os||!/en primer lugar/i.test(os[0])||(p.match(/en primer lugar/gi)||[]).length>1)return p;
+  let k=0;const q=p.replace(/\b(en) (primer|segundo|tercer|cuarto|quinto|sexto) (lugar)\b/gi,(m,a,b,c)=>a+' '+ORD[k++]+' '+c),n=os.length+(/\b(Por último|Finalmente),/.test(p)?1:0);if(n<2)return q;
+  return q.replace(/\b(tres|cuatro|cinco|seis)(\s+(?:aspectos|razones|motivos|factores|elementos|condiciones|puntos|ámbitos|argumentos|fundamentos|dimensiones|causas|efectos)\b)/i,(m,a,b)=>CARD.indexOf(a.toLowerCase())>n?CARD[n]+b:m)}).join('\n')}
+function refsIndice(t0,toc){const t=enumeracion(sinRemisionAjena(t0));const idx=Array.isArray(toc)&&toc.length&&toc[0].full?toc:indiceDe(toc);const s=String(t==null?'':t);if(!idx.length||!/["“«‘]/.test(s))return s;
+ return s.replace(/(["“«‘])([^"”»’\n]{3,70})(["”»’])/g,(m,a,x,b,off,all)=>{if(/^\s*\d+(\.\d+)*\.\s/.test(x)&&idx.some(e=>e.full===x.trim()))return m;const r=resolverRef(x,idx,CTX.test(all.slice(Math.max(0,off-40),off)));if(!r)return m;const ar=/(^|\s)(la|el)\s$/i.exec(all.slice(Math.max(0,off-4),off));return (ar?(/el/i.test(ar[2])?'capítulo ':'sección '):'')+a+r.full+b})}
 
 /* ---------- Conteo de recintos del catastro ---------- */
 const NUMREC=/\b(\d{1,3})\s+(recintos?|espacios(?:\s+deportivos|\s+p[uú]blicos)?|equipamientos?|instalaciones)\b/gi;
@@ -176,7 +192,7 @@ function problemasTexto(t){const s=String(t||''),p=[];
  VIEJAS.forEach(v=>{if(new RegExp('["“«‘]'+v,'i').test(s))p.push('remisión antigua: '+v)});
  return p}
 
-const API={sinListas,NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,esProblema,sinPendientes,resolverMarcas,esCortada,sinCortadas,siglas,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
+const API={sinRemisionAjena,enumeracion,mismaLinea,sinListas,NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,esProblema,sinPendientes,resolverMarcas,esCortada,sinCortadas,siglas,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.PerfilaLimpio=API;
 })(typeof window!=='undefined'?window:globalThis);

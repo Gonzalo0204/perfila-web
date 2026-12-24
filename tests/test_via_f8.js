@@ -12,6 +12,10 @@ await ok('monto: en el máximo de la línea pasa y sobre el máximo se detiene',
 });
 await ok('no pide presupuesto de obras, evaluación social ni costos de mantención', () => sin(obs(via('f8-social', B)).map((o) => o.t).join('\n'), [/CAE|VAC|mantención|reposición/], 'observaciones'));
 for (const tip of TIPS) await ok(`${tip}: Word sin frases rotas ni textos de obras o de otras vías`, async () => { const t = await word(via(tip, B)); limpio(t, tip); sin(t, AJENOS, tip); });
+await ok('el Word trae la descripción del proyecto y no los requisitos de obras ni las finanzas municipales', async () => {
+  const P = via('f8-social', B); P.v.descripcion = 'Talleres ficticios de memoria para personas mayores.'; const t = await word(P);
+  assert.ok(t.includes(P.v.descripcion)); sin(t, [/Requisitos transversales/, /Gestión Municipal/, /población de referencia/i], 'f8-social');
+});
 await ok('los antecedentes salen con su estado real', () => estados(via('f8-social', B), ['rut', 'cotiz']));
 await ok('montos y topes de las bases de la Región Metropolitana, que no pasan a otras regiones', () => {
   const VC = ctx.PerfilaVia, b = VC.base8('Metropolitana de Santiago', 'f8-social', 8500000);

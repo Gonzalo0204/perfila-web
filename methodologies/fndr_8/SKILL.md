@@ -10,6 +10,8 @@
 4. Difusión, inversión y administración con tope propio (QA-F8-08 a 10). Cada partida lleva `item_8`: difusion, inversion, honorarios, operacion o administracion.
 5. La app usa los mismos montos y topes (`base8` e `items8` en `app/viascfg.js`): difusión de 5 % a 8 % en comunales y de 10 % a 20 % en regionales. En otra región no propone tope.
 
+6. El Word trae Descripción del proyecto. No trae terreno, operación y mantención, requisitos transversales de obras (Circular 5) ni finanzas municipales; los agentes tampoco redactan esos campos (`sinWord` y `guiaIA` en `app/viascfg.js`).
+
 ## No mezclar
 - Es un concurso: sin VAC, CAE, tasa social, alternativas, operación municipal, RS ni RATE.
 

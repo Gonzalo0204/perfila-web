@@ -367,7 +367,7 @@ function doc(E){
  X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),String(P.problema.central).trim().split(/\n\s*\n/)[0]]):PEND('problema central')); // como texto (md): limpia marcadores y markdown
  {const SX0=CE_SECT[Tp.sector]||{c:[],e:[]},SX1=ceSect(Tp,P),SX={c:SX1.c.concat(SX0.c),e:SX1.e.concat(SX0.e)},pobIng=X3&&X3.nivel&&X3.nivel.com.pobIng!=null?(X3.nivel.com.pobIng<1?pct(X3.nivel.com.pobIng):fmt1(X3.nivel.com.pobIng)+'%'):null;
   const Dce={com,u,C,fmt,pct,pobIng,cal:!!(CAL()&&CAL().solo(P))};
-  const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>x.t===l);const lt=l.replace(/[.\s]+$/,'');if(dd)return P_([R(lt+'. ',{bold:true}),R(ofe(dd.d))]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
+  const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>PerfilaLimpio.mismaLinea(x.t,l));const lt=l.replace(/[.\s]+$/,'');if(dd)return P_([R(lt+'. ',{bold:true}),R(ofe(dd.d))]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
    if(!t){const m=SX[tipoCE].concat(CE_GEN[tipoCE]).find(x=>x[0]===l);if(m)t=m[1].replace(/\{com\}/g,com)}
    return t?P_([R(lt+'. ',{bold:true}),R(t)]):LI(l)};
   X.push(P_(`El problema central se origina en un conjunto de causas directas e indirectas y produce efectos sobre la población del área de influencia. A continuación se describe cada una con los antecedentes que la respaldan.`));

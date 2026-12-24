@@ -18,6 +18,7 @@ const VAC=new Set(['para','sobre','entre','desde','hacia','como','mayor','mayore
 const raices=s=>new Set(norm(s).split(' ').filter(w=>w.length>3&&!VAC.has(w)).map(w=>w.slice(0,5)));
 const parecido=(a,b)=>{const A=raices(a),B=raices(b);let n=0;A.forEach(w=>{if(B.has(w))n++});return A.size?n/A.size:0};
 // La IA a veces entrega el fin (o el medio) de cada elemento en el elemento siguiente: se detecta por las palabras comunes y se corrige.
+const mismaL=(a,b)=>{const q=x=>String(x==null?'':x).replace(/\s+/g,' ').replace(/[.\s]+$/,'').trim().toLowerCase();return q(a)===q(b)}; // el punto final no hace distinta una línea del árbol
 function alinear(L,k){const V=(L||[]).map(x=>dato(x&&x[k])),n=V.length;if(n<3||V.filter(Boolean).length<2)return V;
  const suma=d=>V.reduce((a,v,i)=>a+(v&&L[i-d]?parecido(v,L[i-d].t):0),0),s0=suma(0),s1=suma(1),s2=suma(-1);
  if(s1>=0.5&&s1>s0*1.5&&s1>s2)return V.map((_,i)=>V[i+1]||'');
@@ -68,7 +69,7 @@ const NEGA=/^(mayor(es)?\s+(costo|gasto|riesgo|tiempo|congesti|temor|inseguridad
 const ajeno=(L,i,v)=>{const p=parecido(v,L[i].t);return L.some((x,j)=>j!==i&&x&&x.t&&parecido(v,x.t)>=0.4&&parecido(v,x.t)>p*1.5)};
 const sirve=(L,i,v)=>v&&!NEGA.test(v)&&!ajeno(L,i,v)?v:'';
 function fines(P){const pr=P.problema||{},E=((pr.det||{}).e)||[],A=alinear(E,'f'),out=[];
- lineas(pr.efectos).forEach(t=>{const i=E.findIndex(x=>x&&x.t===t);let f=i>=0?sirve(E,i,A[i]):'';if(f&&E.some(x=>x&&norm(x.t)===norm(f)))f='';f=f||positivo(t);if(f&&!out.includes(f))out.push(f)});return out}
+ lineas(pr.efectos).forEach(t=>{const i=E.findIndex(x=>x&&mismaL(x.t,t));let f=i>=0?sirve(E,i,A[i]):'';if(f&&E.some(x=>x&&norm(x.t)===norm(f)))f='';f=f||positivo(t);if(f&&!out.includes(f))out.push(f)});return out}
 // Condiciones de contexto: el proyecto no las modifica, así que no originan un medio.
 const CONTEXTO=/crecimiento|envejecimiento|densidad|vulnerabilidad\s+socio|pobreza|aumento del parque|demograf|condici[oó]n(es)? geogr|clim[aá]tic|alta demanda|territorio extenso|ingresos de los hogares/i;
 const MED=[
@@ -84,7 +85,7 @@ const MED=[
 function medioDe(t){const s=String(t||'').trim().replace(/\.$/,'');if(!s)return '';if(EXACTO[norm(s)])return EXACTO[norm(s)];if(CONTEXTO.test(s))return '';for(const [r,f] of MED)if(r.test(s))return cap1(s.replace(r,f));return ''}
 // Medios: uno por cada causa que el proyecto puede modificar; si no se logra derivar al menos la mitad, quedan los objetivos específicos.
 function medios(P){const pr=P.problema||{},Cs=((pr.det||{}).c)||[],A=alinear(Cs,'m'),L=lineas(pr.causas),out=[];let base=0;
- L.forEach(t=>{if(CONTEXTO.test(t))return;base++;const i=Cs.findIndex(x=>x&&x.t===t),m=(i>=0&&sirve(Cs,i,A[i]))||medioDe(t);if(m&&!out.includes(m))out.push(m)});
+ L.forEach(t=>{if(CONTEXTO.test(t))return;base++;const i=Cs.findIndex(x=>x&&mismaL(x.t,t)),m=(i>=0&&sirve(Cs,i,A[i]))||medioDe(t);if(m&&!out.includes(m))out.push(m)});
  const es=lineas((P.objetivos||{}).especificos);return out.length>=2&&out.length>=base/2?out:es}
 
 /* ---------- Proceso y alternativas ---------- */
