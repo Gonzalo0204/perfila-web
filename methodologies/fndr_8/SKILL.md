@@ -1,6 +1,6 @@
 # FNDR 8 % (fondo concursable para organizaciones)
 
-**Línea:** `fndr_8` · **Reglas:** `core/modalidades/fndr_8.js` · **Parámetros:** `core/modalidades/fndr_8.json` · **Esqueleto:** `fondo_8.json` · **App:** `app/gen3.js` (8 %)
+**Línea:** `fndr_8` · **Reglas:** `core/modalidades/fndr_8.js` · **Parámetros:** `core/modalidades/fndr_8.json` · **Esqueleto:** `fondo_8.json` · **App:** `app/gen3.js` (8 %), `app/viascfg.js`, `app/obsvias.js`
 **Fuente:** Res. Ex. N° 138 (23-01-2026), Región Metropolitana. **Otras regiones no están cargadas:** ahí solo se avisa (QA-F8-00) y no se citan montos ni topes.
 
 ## Reglas propias (RM 2026)
@@ -13,4 +13,4 @@
 - Es un concurso: sin VAC, CAE, tasa social, alternativas, operación municipal, RS ni RATE.
 
 ## Prueba
-`node tests/test_modalidades.js` (sección FNDR 8 %)
+`node tests/test_via_f8.js` (app) y `node tests/test_modalidades.js` (sección FNDR 8 %)

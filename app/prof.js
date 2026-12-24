@@ -97,7 +97,7 @@ const TEMAS={
   optim:[['Reparación puntual de baldosas y losas','No da continuidad a la ruta ni corrige anchos y rebajes.'],
    ['Ordenamiento del estacionamiento sobre veredas','Libera espacio, pero no repone el pavimento deteriorado.']],
   benef:['Rutas peatonales continuas y accesibles.','Menor riesgo de caídas y atropellos.','Mejor acceso al transporte público y al equipamiento.','Mayor autonomía de personas mayores y con discapacidad.'],
-  tec:'Se usan pavimentos de hormigón con juntas selladas, rebajes normados y pavimento podotáctil.'},
+  tec:'Se usan pavimentos firmes y antideslizantes, con juntas selladas, rebajes normados y pavimento podotáctil.'},
  agua:{nom:'agua potable y saneamiento',
   intro:['El acceso al agua potable y al saneamiento es un derecho humano reconocido por la Asamblea General de las Naciones Unidas en 2010 y una condición básica para la salud y el desarrollo de las familias. En Chile la cobertura urbana es prácticamente universal, pero en el sector rural persisten hogares abastecidos por pozos, norias o camiones aljibe.',
    'La Ley N° 20.998 regula los servicios sanitarios rurales y radica en los comités y cooperativas la operación de los sistemas, con apoyo técnico de la Dirección de Obras Hidráulicas. La sequía de la última década ha reducido la disponibilidad de las fuentes y aumentado la dependencia del abastecimiento de emergencia, con altos costos para el Estado.'],
@@ -132,6 +132,17 @@ const TEMAS={
    ['Traslado de alumnos a otros establecimientos','Aumenta los tiempos de viaje de los estudiantes y no mejora el establecimiento.']],
   benef:['Mejores condiciones para el aprendizaje y la convivencia escolar.','Cumplimiento de la normativa de planta física y seguridad.','Mayor retención y asistencia de los estudiantes.','Espacios disponibles para la comunidad fuera del horario escolar.'],
   tec:'Se usan soluciones de confort térmico, iluminación natural y materiales de alta durabilidad.'},
+ parvularia:{nom:'educación parvularia',
+  intro:['La educación parvularia es el primer nivel del sistema educativo y atiende a niñas y niños desde su nacimiento hasta su ingreso a la educación básica. Los primeros años de vida son decisivos para el desarrollo del lenguaje, los vínculos y las habilidades que sostienen los aprendizajes posteriores.',
+   'Contar con salas cuna y jardines infantiles cercanos y con reconocimiento oficial permite además que las personas a cargo del cuidado trabajen o estudien, y reduce diferencias de origen entre los niños de distintos sectores.'],
+  normas:[['DFL N° 2 de 2009 (MINEDUC), Ley General de Educación','Derecho a la educación y requisitos del reconocimiento oficial','El establecimiento postula al reconocimiento oficial o lo mantiene.'],
+   ['Ley N° 20.832','Autorización de funcionamiento de establecimientos de educación parvularia','El jardín infantil contará con la autorización o el reconocimiento oficial que exige la ley.'],
+   ['DS N° 548 de 1988 (MINEDUC)','Normas para la planta física de los locales educacionales','Las superficies por párvulo y los recintos cumplen la norma.']],
+  optim:[['Aumento de párvulos por sala en los jardines existentes','Tiene como límite la superficie por párvulo y la dotación de personal que exige la norma.'],
+   ['Traslado de los niños a jardines de otros sectores','Aumenta el tiempo y el costo de viaje de las familias, y depende de los cupos que queden libres.'],
+   ['Programas alternativos o jornadas parciales','Atienden a grupos pequeños y no reemplazan la jornada completa que necesitan las familias.']],
+  benef:['Más niñas y niños con acceso a educación parvularia cerca de su hogar.','Mejores condiciones para el desarrollo y el aprendizaje en la primera infancia.','Más opciones de trabajo y estudio para las personas a cargo del cuidado.','Recintos seguros y con las condiciones que exige el reconocimiento oficial.'],
+  tec:'Se usan soluciones de confort térmico, iluminación natural, patios protegidos y materiales seguros y durables para la primera infancia.'},
  comunitario:{nom:'equipamiento comunitario',
   intro:['Las sedes sociales y el equipamiento comunitario son el soporte físico de la organización vecinal. En ellas funcionan las juntas de vecinos, los clubes de adulto mayor, los talleres y las actividades de participación ciudadana que la Ley N° 19.418 y la Ley N° 20.500 reconocen y promueven.',
    'La falta de un recinto adecuado limita la actividad de las organizaciones, que deben reunirse en casas particulares o en espacios prestados, y reduce la participación de los vecinos, en especial de las personas mayores y con discapacidad cuando el recinto no es accesible.'],
@@ -155,7 +166,7 @@ const TEMAS={
    'La Circular N° 33 del Ministerio de Hacienda permite financiar la adquisición de activos no financieros con recursos del Gobierno Regional, comparando alternativas de compra mediante su valor actual o costo anual equivalente a la tasa social de descuento.'],
   normas:[N_C33,N_COMPRA,['DS N° 211 de 1991 (MTT) y Ley N° 21.305 sobre eficiencia energética','Emisiones y eficiencia de los vehículos','Los vehículos ofertados cumplirán la norma de emisión vigente y su homologación.']],
   optim:[['Reparación de los activos actuales','El costo de las reparaciones crece cada año y no recupera la confiabilidad, porque los equipos superan su vida útil.'],
-   ['Arriendo de vehículos o equipos','Tiene un costo anual mayor que la compra en el horizonte de evaluación y no asegura disponibilidad permanente.'],
+   ['Arriendo de vehículos o equipos','El gasto se repite cada año, no deja un activo en la institución y la disponibilidad depende del proveedor.'],
    ['Redistribución de los activos entre unidades','Deja sin cobertura a otras unidades que también los requieren.']],
   benef:['Continuidad del servicio a la comunidad.','Menores costos de mantención y menos días de detención.','Mayor seguridad para funcionarios y usuarios.','Menores emisiones y consumo de combustible.'],
   tec:'Se exigirán especificaciones técnicas mínimas, garantía, servicio técnico en la región y capacitación de los operadores.'},
@@ -185,7 +196,7 @@ function temaDe(id,nombre,sector){
 
 // ---------- proceso SNI ----------
 const PROC={
- 'Construcción':'materializar un servicio que no existe en el área de influencia, mediante una obra nueva',
+ 'Construcción':'materializar un servicio que hoy no existe o es insuficiente en el área de influencia, mediante una obra nueva',
  'Ampliación':'aumentar la capacidad de un servicio existente sin modificar el estándar de lo que ya funciona',
  'Mejoramiento':'aumentar la calidad o el estándar de un servicio existente, sin aumentar necesariamente su capacidad',
  'Reposición':'renovar total o parcialmente un activo que cumplió su vida útil o cuyo deterioro impide prestar el servicio, manteniendo su capacidad',
@@ -215,12 +226,20 @@ function pobSexoEdad(X3,total){
 }
 
 // ---------- secciones ----------
+// Texto del tema: el propio de la vía (viascfg.js) cuando existe; si no, el de la tipología.
+const temaTx=S=>(typeof S.temaTxt==='string'?TEMAS[S.temaTxt]:S.temaTxt)||TEMAS[S.tema]||TEMAS.general;
+/* Lugar dentro de una frase. Un recinto ("Sede Los Aromos", "Jardín infantil") sirve para emplazar la obra, pero nadie "reside" en él:
+   ahí se escribe el área de influencia. En programas, compras y estudios el territorio es la comuna. */
+const RECINTO=/^\s*(nuev[oa]\s+)?(jard[ií]n(es)?\b|sala\s+cuna|centro\s+(cultural|comunitario|de\s+salud|deportivo|c[ií]vico|de\s+d[ií]a)|sede\b|gimnasio|club\b|edificio|escuela|colegio|liceo|cesfam|cecosf|sar\b|sapu\b|posta\b|biblioteca|museo|teatro|multicancha|cancha|estadio|plaza\b|plazoleta|consultorio|hospital|consistorial|municipalidad|dependencias|cuartel|terminal|mercado\b)/i;
+const ES_COMUNA=/^(anf|estudio|f8)$/;
+const lugT=S=>ES_COMUNA.test(S.kind||'')?`la comuna de ${S.com}`:!S.lugar||RECINTO.test(S.lugar)?'el área de influencia':S.lugar;
+const enCom=S=>ES_COMUNA.test(S.kind||'')?`la comuna de ${S.com}`:lugT(S)+`, comuna de ${S.com}`;
 // Sin iluminación en el presupuesto detallado, los textos de la tipología no la mencionan como parte del proyecto.
 const COH=()=>typeof PerfilaCoh!=='undefined'?PerfilaCoh:null,luz=(S,t)=>S.sinLuz&&COH()?COH().sinLuz(t):t;
 function marcoConceptual(E,S,titulo){
- const {H2,P_}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
+ const {H2,P_}=E,T=temaTx(S),out=[];
  out.push(H2(titulo||'Marco conceptual'));T.intro.forEach(p=>out.push(P_(luz(S,p))));
- if(S.tema!=='general')out.push(P_(`En ese marco se formula la iniciativa "${S.nombre||'[nombre]'}", que busca resolver el problema de ${T.nom} identificado en ${S.lugar?S.lugar+', ':'la '}comuna de ${S.com}.`));
+ if(S.tema!=='general')out.push(P_(`En ese marco se formula la iniciativa "${S.nombre||'[nombre]'}", que busca resolver el problema de ${T.nom} identificado en ${enCom(S)}.`));
  return out;
 }
 function proceso(E,S){
@@ -229,58 +248,69 @@ function proceso(E,S){
  return [P_(`De acuerdo con el clasificador de procesos del Sistema Nacional de Inversiones, la iniciativa corresponde a un proceso de ${low(k)}, que consiste en ${d}.${alt}`)];
 }
 function coherencia(E,S){
- const {H2,P_,PEND,R}=E,out=[],T=TEMAS[S.tema]||TEMAS.general;
+ const {H2,P_,PEND,R}=E,out=[],T=temaTx(S);
  out.push(H2('Coherencia con la Estrategia Regional de Desarrollo'));
  if(S.erd&&String(S.erd).trim()){
   const ec=S.erdCat;out.push(P_(ec?`La iniciativa se enmarca en la ${ec.nombre}${ec.periodo&&!ec.nombre.includes(ec.periodo)?' '+ec.periodo:''}${ec.aprob?', aprobada por el '+String(ec.aprob).replace(/,\s*(?=\d{1,2}\s+de\s+\p{L}+\s+de\s+\d{4})/u,' el '):''}, en particular en el lineamiento "${String(S.erd).trim()}".`:`La iniciativa se enmarca en la Estrategia Regional de Desarrollo${S.reg?' de la '+regTxt(S.reg):''}, en particular en el lineamiento "${String(S.erd).trim()}".`));
   if(ec&&ec.estado==='por verificar')out.push(PEND('confirmar con el Gobierno Regional la vigencia de la '+ec.nombre+(ec.obs?' ('+ec.obs+')':'')));
-  out.push(P_(`La relación es directa: el proyecto ${T.nom?'aborda una brecha de '+T.nom:'aborda una brecha'} en ${S.lugar||'el área de influencia'}, contribuye a reducir las disparidades de calidad de vida entre los sectores de la comuna y la región, y materializa en el territorio los objetivos que la estrategia propone para el período.`));
- }else{out.push(P_(`La iniciativa se vincula con la ${S.erdCat?S.erdCat.nombre:'Estrategia Regional de Desarrollo'+(S.reg?' de la '+regTxt(S.reg):'')+' vigente'}. El Gobierno Regional exige indicar el lineamiento específico al que contribuye el proyecto y citar su texto.`));out.push(PEND('lineamiento de la ERD al que se vincula el proyecto, con su cita textual y la página del documento'))}
+  out.push(P_(`La relación es directa: el proyecto ${T.nom?'aborda una brecha de '+T.nom:'aborda una brecha'} en ${lugT(S)}, contribuye a reducir las disparidades de calidad de vida entre los sectores de la comuna y la región, y materializa en el territorio los objetivos que la estrategia propone para el período.`));
+ }else{out.push(P_(`La iniciativa se vincula con la ${S.erdCat?S.erdCat.nombre:'Estrategia Regional de Desarrollo'+(S.reg?' de la '+regTxt(S.reg):'')+' vigente'}.`));out.push(PEND('lineamiento de la ERD al que se vincula el proyecto, con su cita textual y la página del documento'))}
  out.push(H2('Coherencia con el Plan de Desarrollo Comunal'));
  if(S.pladeco&&String(S.pladeco).trim()){
   out.push(P_(`El Plan de Desarrollo Comunal (PLADECO)${S.pladecoAnio?' '+S.pladecoAnio:''} de ${S.com} establece, entre sus lineamientos, "${String(S.pladeco).trim()}". La presente iniciativa es una respuesta operativa a ese compromiso de la gestión municipal y no una acción aislada.`));
   if(S.pladecoImg&&String(S.pladecoImg).trim())out.push(P_(`Su imagen objetivo plantea: "${String(S.pladecoImg).trim().replace(/\s+/g,' ').slice(0,700)}"${S.pladecoDoc?' ('+S.pladecoDoc+')':''}.`));
-  out.push(P_(`Con la ejecución de la iniciativa en ${S.lugar||'el área de influencia'}, ${/municipal/i.test(S.inst||'')||!S.inst?'el municipio':'la institución'} avanza en la imagen objetivo del plan y prioriza la inversión en los sectores con mayor brecha.`));
- }else{out.push(P_(`La iniciativa forma parte de la cartera de proyectos del Plan de Desarrollo Comunal (PLADECO) de ${S.com}. Es recomendable citar la imagen objetivo y el lineamiento estratégico que respalda el proyecto, y, si existe, el resultado de la consulta ciudadana que lo priorizó.`));out.push(PEND('lineamiento del PLADECO y año del plan'))}
+  out.push(P_(`Con la ejecución de la iniciativa en ${lugT(S)}, ${/municipal/i.test(S.inst||'')||!S.inst?'el municipio':'la institución'} avanza en la imagen objetivo del plan${ES_COMUNA.test(S.kind||'')?'':' y prioriza la inversión en los sectores con mayor brecha'}.`));
+ }else{out.push(PEND('lineamiento del PLADECO y año del plan'))}
  return out;
 }
 function marcoNormativo(E,S){
- const {H2,P_,T:TB,CAP}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
+ const {H2,P_,T:TB,CAP}=E,T=temaTx(S),out=[];
  let L=[];
- if(S.kind==='anf')L=[N_C33,N_COMPRA].concat(T.normas.filter(n=>n!==N_C33&&n!==N_COMPRA));
+ if(S.kind==='estudio')L=[N_C33,N_COMPRA].concat(T.normas);
+ else if(S.kind==='anf')L=[N_C33,N_COMPRA].concat(T.normas.filter(n=>n!==N_C33&&n!==N_COMPRA));
  else if(S.kind==='f8')L=T.normas.slice();
  else{L=T.normas.concat(S.tema==='alumbrado'||S.tema==='seguridad'?[N_OBRA[2]]:N_OBRA);L.push(N_COMPRA);if(S.via==='c33')L.push(N_C33);if(S.via==='sni')L.push(N_SNI)}
  if(S.sinLuz)L=L.filter(n=>!/lum[ií]nica|alumbrado/i.test(n[0]+n[1]));
  if(!L.length)return out;
  out.push(H2('Marco normativo y cumplimiento regulatorio'));
- out.push(P_(`El diseño y la ejecución de la iniciativa se rigen por el marco legal y técnico vigente. La tabla resume las normas aplicables, la materia que regulan y la forma en que el proyecto las cumple.`));
+ out.push(P_(`${S.kind==='anf'?'La adquisición, la entrega y el uso de los bienes':S.kind==='estudio'?'La contratación y el desarrollo del estudio':S.kind==='f8'?'La ejecución y la rendición del proyecto':'El diseño y la ejecución de la iniciativa'} se rigen por el marco legal y técnico vigente. La tabla resume las normas aplicables, la materia que regulan y la forma en que el proyecto las cumple.`));
  out.push(TB(['Norma','Materia','Cumplimiento del proyecto'],L.map(n=>[n[0],n[1],n[2]]),[3000,2400,3438],{num:false}));out.push(CAP('Marco normativo aplicable','elaboración propia en base a la normativa vigente'));
- out.push(P_(`Con este respaldo normativo, la institución asegura que la inversión cumpla las exigencias técnicas desde su diseño, evitando observaciones en la recepción de las obras y costos posteriores de regularización.`));
+ out.push(P_({anf:'Con este respaldo normativo, la compra se realiza en forma transparente y competitiva, y los bienes quedan inventariados y destinados al uso público para el que se financian.',estudio:'Con este respaldo normativo, la consultoría se contrata en forma transparente y sus productos quedan a disposición de la institución para decidir y formular inversiones.',f8:'Con este respaldo normativo, la organización ejecuta las actividades dentro de su objeto y rinde cuenta de cada gasto ante el Gobierno Regional.'}[S.kind]||'Con este respaldo normativo, la institución asegura que la inversión cumpla las exigencias técnicas desde su diseño, evitando observaciones en la recepción de las obras y costos posteriores de regularización.'));
  return out;
 }
 function poblacion(E,S,opts){
  // S.pobComuna, S.pobAfect, S.pobObj; opts.proy=[[año,pob],...] (opcional)
  const {H2,P_,T:TB,CAP,PEND}=E,out=[],o=opts||{};
  const ref=num(S.pobComuna),afe=num(S.pobAfect),obj=num(S.pobObj);
+ if(S.kind==='f8'){
+  // Fondo concursable: se informan participantes, no una población por sexo y edad que las bases no piden y que nadie ha medido.
+  const uP=S.unidad||'participantes',ind=num(S.benefInd);out.push(H2('Beneficiarios del proyecto'));
+  out.push(P_(`${obj?`El proyecto beneficia directamente a ${fmt(obj)} ${uP}`:'El proyecto beneficia directamente a sus participantes'} de la comuna de ${S.com}${ref?`, que tiene ${fmt(ref)} habitantes según el Censo 2024`:''}. Los beneficiarios directos se acreditan con el registro de inscripción y las listas de asistencia de las actividades.`));
+  out.push(TB(['Beneficiarios','Cantidad','Descripción'],[['Directos',obj?fmt(obj):'–',/familia/i.test(uP)?'familias que reciben el equipamiento o participan en las actividades':'personas que participan en las actividades del proyecto']].concat(ind?[['Indirectos',fmt(ind),'familiares y vecinos que se benefician de los resultados']]:[]),[2400,1800,4638],{num:false}));
+  out.push(CAP('Beneficiarios del proyecto','elaboración propia'+(ref?' e INE, Censo 2024':'')));if(!obj)out.push(PEND('beneficiarios directos'));return out}
  if(!o.sinTitulo)out.push(H2('Población de referencia, afectada y objetivo'));
  out.push(P_(`La población se determina en tres niveles, según la metodología general del Ministerio de Desarrollo Social y Familia:`));
  out.push(P_([E.R('Población de referencia: ',{bold:true}),E.R(`habitantes de la comuna de ${S.com}${ref?', '+fmt(ref)+' personas según el Censo 2024':''}. Es el marco general, porque la mejora beneficia indirectamente a toda la comuna.`)]));
- out.push(P_([E.R('Población afectada: ',{bold:true}),E.R(`personas que residen o transitan en ${S.lugar||'el área de influencia'} y que hoy sufren el problema identificado${afe?', estimadas en '+fmt(afe)+' personas':''}.`)]));
- out.push(P_([E.R('Población objetivo: ',{bold:true}),E.R(`subconjunto de la población afectada que recibirá directamente los beneficios del proyecto${obj?', '+fmt(obj)+' personas':''}.`)]));
+ out.push(P_([E.R('Población afectada: ',{bold:true}),E.R(`${S.kind==='estudio'?'personas a las que afecta el tema que aborda el estudio y que hoy sufren':ES_COMUNA.test(S.kind||'')?'personas que hoy reciben o necesitan el servicio y que sufren':'personas que residen o transitan en '+lugT(S)+' y que hoy sufren'} el problema identificado${afe?', estimadas en '+fmt(afe)+' personas':''}.`)]));
+ out.push(P_([E.R('Población objetivo: ',{bold:true}),E.R(`subconjunto de la población afectada que recibirá directamente los beneficios del proyecto${obj?', '+fmt(obj)+' '+(S.edad||'personas'):''}.`)]));
  const ps=pobSexoEdad(S.X3,obj);
  // Un solo cálculo de sexo para la tabla y el párrafo: proporción de las UV del área de influencia (si hay), si no la comunal. Mujeres = total − hombres.
  const UH0=(S.uvInfo||[]).filter(u=>Array.isArray(u.h)&&u.h.length>=9),hU=UH0.reduce((a,u)=>a+(+u.h[0]||0),0),mU=UH0.reduce((a,u)=>a+(+u.h[1]||0),0);
  const sexo=(v,local)=>{if(!v)return null;if(local&&hU+mU){const h=Math.round(v*hU/(hU+mU));return {h,m:v-h,fH:hU/(hU+mU)}}return pobSexoEdad(S.X3,v)};
  const row=(n,v,crit,local)=>{const q=sexo(v,local);return [n,v?fmt(v):'–',q?fmt(q.h):'–',q?fmt(q.m):'–',crit]};
- out.push(TB(['Nivel','Total','Hombres','Mujeres','Criterio'],[row('Referencia',ref,'Comuna, Censo 2024'),row('Afectada',afe,'Área de influencia',1),row('Objetivo',obj,'Beneficiarios directos',1)],[1500,1300,1300,1300,3438],{num:false}));
+ out.push(TB(['Nivel','Total','Hombres','Mujeres','Criterio'],[row('Referencia',ref,'Comuna, Censo 2024'),row('Afectada',afe,ES_COMUNA.test(S.kind||'')?'Estimación de la institución':'Área de influencia',1),row('Objetivo',obj,'Beneficiarios directos',1)],[1500,1300,1300,1300,3438],{num:false}));
  out.push(CAP('Población de referencia, afectada y objetivo por sexo','INE, Censo 2024, y elaboración propia'));
  if(!obj){out.push(PEND('población objetivo y su respaldo (catastro, registro o conteo)'));return out}
+ // Un servicio para un tramo de edad (jardín, escuela, personas mayores) no reparte su población objetivo entre todas las edades.
+ if(S.edad){const q=sexo(obj,1);if(q)out.push(P_(`La población objetivo corresponde a ${S.edad}, el tramo que atiende el proyecto. Su distribución por sexo se estima con la del área de influencia según el Censo 2024: ${pct(q.h/obj)} hombres y ${pct(q.m/obj)} mujeres.`));return out}
  const UH=(S.uvInfo||[]).filter(u=>Array.isArray(u.h)&&u.h.length>=9),uvT=UH.reduce((a,u)=>a+(+u.p||0),0);
  if(UH.length&&uvT){const sum=i=>UH.reduce((a,u)=>a+(+u.h[i]||0),0),hh=sum(0),mm=sum(1),f=obj/uvT,BANDS=['0 a 5 años','6 a 13 años','14 a 17 años','18 a 24 años','25 a 44 años','45 a 59 años','60 años y más'],bt=BANDS.map((n,i)=>sum(2+i)),tb=bt.reduce((a,b)=>a+b,0)||uvT;
   const zn=UH.map(u=>u.n||('UV '+u.c)).join(', ');
   out.push(P_(`La distribución por sexo y edad de la población objetivo corresponde a la del área de influencia (${zn}) según el Censo 2024: ${fmt(sexo(obj,1).h)} hombres (${pct(sexo(obj,1).h/obj)}) y ${fmt(sexo(obj,1).m)} mujeres (${pct(sexo(obj,1).m/obj)}). ${bt[6]/tb>0.15?'La proporción de personas de 60 años y más es alta, lo que exige especial atención a la accesibilidad.':'La población en edad activa es mayoritaria.'}`));
-  out.push(TB(['Grupo de edad','Personas','%'],BANDS.map((n,i)=>[n,fmt(Math.round(bt[i]*f)),pct(bt[i]/tb)]).concat([['Total',fmt(obj),'100,0%']]),[3638,2800,2800]));
-  out.push(CAP('Población objetivo por grupo de edad','INE, Censo 2024, población por unidad vecinal'));
+  // Si la población objetivo es la de las unidades vecinales, la tabla por edad ya va en esa sección: no se repite.
+  if(Math.abs(obj-uvT)<=uvT*0.005&&(S.uvSel||[]).some(x=>x&&x.c&&+x.p>0))out.push(P_('El detalle por tramo de edad se presenta en la sección de unidades vecinales del área de influencia.'));
+  else{out.push(TB(['Grupo de edad','Personas','%'],BANDS.map((n,i)=>[n,fmt(Math.round(bt[i]*f)),pct(bt[i]/tb)]).concat([['Total',fmt(obj),'100,0%']]),[3638,2800,2800]));
+  out.push(CAP('Población objetivo por grupo de edad','INE, Censo 2024, población por unidad vecinal'))}
   if(o.crec){const yrs=[];for(let t=0;t<=Math.min(10,o.H||10);t++)yrs.push(t);const b0=o.base||new Date().getFullYear();
    out.push(P_(`Con una tasa de crecimiento anual de ${String(o.crec).replace('.',',')}%, la población objetivo evoluciona como se indica en los primeros diez años del horizonte:`));
    out.push(TB(['Año','0-13','14-24','25-59','60+','Total'],yrs.map(t=>{const g=Math.pow(1+num(o.crec)/100,t),q=i=>bt[i]*f*g;return [String(b0+t),fmt(q(0)+q(1)),fmt(q(2)+q(3)),fmt(q(4)+q(5)),fmt(q(6)),fmt(obj*g)]}),[1638,1500,1500,1500,1500,1600]));
@@ -296,21 +326,24 @@ function poblacion(E,S,opts){
  return out;
 }
 function beneficios(E,S){
- const {H2,P_,LI}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
+ const {H2,P_,LI}=E,T=temaTx(S),out=[];
  out.push(H2('Beneficios esperados'));
- out.push(P_(`La iniciativa genera los siguientes beneficios para la población objetivo${S.benefDir?' ('+fmt(num(S.benefDir))+' beneficiarios directos)':''}. Algunos no son cuantificables en dinero con la información disponible, por lo que la evaluación se realiza con el enfoque de costo-eficiencia, que supone beneficios similares entre alternativas:`));
+ out.push(P_(`La iniciativa genera los siguientes beneficios${S.kind==='f8'||S.kind==='estudio'?'':' para la población objetivo'}${S.benefDir?' ('+fmt(num(S.benefDir))+(/familia/i.test(S.unidad||'')&&S.kind==='f8'?' familias beneficiadas':' beneficiarios directos')+')':''}. Algunos no son cuantificables en dinero con la información disponible, ${S.kind==='f8'?'por lo que se verifican con los registros de participación y los medios de verificación de cada actividad:':S.kind==='estudio'?'por lo que se verifican con los productos que exigen los términos de referencia:':'por lo que la evaluación se realiza con el enfoque de costo-eficiencia, que supone beneficios similares entre alternativas:'}`));
  benefCal(S,T.benef).forEach(b=>out.push(LI(luz(S,b))));
- out.push(P_(`A mediano plazo, estos beneficios se traducen en una mejor calidad de vida en ${S.lugar||'el área de influencia'} y en una mayor confianza de la comunidad en la gestión de la institución responsable.`));
+ out.push(P_(`A mediano plazo, estos beneficios se traducen en una mejor calidad de vida en ${lugT(S)} y en una mayor confianza de la comunidad en la gestión de la institución responsable.`));
  return out;
 }
 // Proyecto solo de calidad: la optimización no se descarta por falta de capacidad ni se prometen más horas o recintos que hoy no existen.
 const optCal=(S,t)=>!S.deCal?t:t.replace(/pero no agrega capacidad ni mejora su est[aá]ndar/i,'pero no mejora su estado ni su estándar').replace(/^No modifica la superficie[^.]*\.?$/i,'Corrige desperfectos puntuales, pero no recupera el estado ni el estándar exigido.');
 const benefCal=(S,L)=>!S.deCal?L:[`Infraestructura existente recuperada, con el nivel exigido en ${S.aspCal}.`].concat(L.filter(b=>!/^(Aumento de (las horas|la capacidad|la cobertura|la oferta)|Mayor (capacidad|cobertura|oferta))|que hoy no tienen (recinto|espacio)/i.test(b)));
+// Obra nueva donde hoy no hay nada: no se puede "reparar" ni "mantener" lo que no existe.
+const OPT_EXISTE=/\b(actual(es)?|existentes?)\b|reparaci|bacheo|mantenci[oó]n/i;
+function optimDe(S,T){let L=T.optim||[];if(S.nadaExiste&&procesoDe(S.accion,S.nombre)==='Construcción'){L=L.filter(x=>!OPT_EXISTE.test(x[0]));if(L.length<2)L=L.concat([['Uso del servicio que se presta en otros sectores','Aumenta el tiempo y el costo de traslado de la población, y depende de la capacidad que dejen libre sus usuarios actuales.'],['Habilitación temporal de espacios públicos o de recintos arrendados','Son soluciones transitorias, con un gasto que se repite cada año y sin las condiciones que exige el servicio.']]).slice(0,3)}return L}
 function optimizacion(E,S){
- const {H2,P_,T:TB,CAP,PEND}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
+ const {H2,P_,T:TB,CAP,PEND}=E,T=temaTx(S),out=[];
  out.push(H2(S.titOpt||'Optimización de la situación actual'));
  out.push(P_(`La situación base optimizada corresponde a las medidas administrativas o pequeñas inversiones que permitirían resolver o atenuar el problema sin ejecutar el proyecto. Se analizaron las siguientes:`));
- out.push(TB(['Medida de optimización','Limitación'],T.optim.map(x=>[x[0],optCal(S,luz(S,x[1]))]),[3800,5038],{num:false}));out.push(CAP('Medidas de optimización de la situación actual','elaboración propia'));
+ out.push(TB(['Medida de optimización','Limitación'],optimDe(S,T).map(x=>[x[0],optCal(S,luz(S,x[1]))]),[3800,5038],{num:false}));out.push(CAP('Medidas de optimización de la situación actual','elaboración propia'));
  if(num(S.costoOpt))out.push(P_(`El costo anual de mantener estas medidas se estima en $${fmt(num(S.costoOpt))}, sin que el problema se resuelva de forma permanente.`));
  out.push(P_([E.R('Evaluación. ',{bold:true}),E.R(`Ninguna de las medidas modifica la causa estructural del problema: ${S.causa||'la falta de infraestructura o equipamiento adecuado'}. Además, dependen de la disponibilidad presupuestaria anual y de la rotación de personal, por lo que sus resultados no son estables en el tiempo.`)]));
  out.push(P_([E.R('Conclusión. ',{bold:true}),E.R(`La optimización de la situación actual es insuficiente y se descarta como solución definitiva. Se mantiene como situación base de comparación, y se requiere una inversión para cerrar la brecha de forma permanente.`)]));
@@ -319,15 +352,15 @@ function optimizacion(E,S){
 // Puntos de intervención (puntos.js): null con un solo punto.
 const PTM=E=>E&&E.P&&typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(E.P)?PerfilaPuntos:null;
 function justificacion(E,S){
- const {H1,H2,P_}=E,T=TEMAS[S.tema]||TEMAS.general,out=[],$=x=>'$'+fmt(Math.round(num(x))),ea=S.ea,b=ea&&ea.alts?ea.alts[ea.best]:null,o=ea&&ea.alts?ea.alts[1-ea.best]:null,bd=num(S.benefDir||S.pobObj);
+ const {H1,H2,P_}=E,T=temaTx(S),out=[],$=x=>'$'+fmt(Math.round(num(x))),ea=S.ea,b=ea&&ea.alts?ea.alts[ea.best]:null,o=ea&&ea.alts?ea.alts[1-ea.best]:null,bd=num(S.benefDir||S.pobObj);
  out.push(H1('Justificación de la alternativa seleccionada'));
  // Elección: cifras de la evaluación (vías) o diferencia de costo (SNI)
- if(b&&o)out.push(P_(`Se selecciona ${S.via==='fril'||S.via==='c33'||S.via==='f8'?'la alternativa':'la alternativa'} ${b.i+1}, ${String(b.nombre).replace(/^./,c=>c.toLowerCase())}, porque tiene el menor costo para la sociedad en el horizonte de evaluación: su costo anual equivalente (CAE) es de ${$(b.cae)}, frente a ${$(o.cae)} de ${String(o.nombre).replace(/^./,c=>c.toLowerCase())}, es decir, ${pct(Math.abs(o.cae-b.cae)/Math.max(o.cae,1))} menos al año${b.caeB?`, y equivale a ${$(b.caeB)} anuales por beneficiario`:''}. La diferencia se explica por ${b.mant<o.mant?'su menor costo de mantención anual ('+$(b.mant)+' contra '+$(o.mant)+')':b.inv<o.inv?'su menor inversión inicial ('+$(b.inv)+' contra '+$(o.inv)+')':'su mayor vida útil ('+b.vida+' contra '+o.vida+' años), que evita reinversiones'}. A continuación se fundamenta la elección desde la localización, el tamaño, la tecnología y la operación.`));
+ if(b&&o)out.push(P_(`Se selecciona ${S.via==='fril'||S.via==='c33'||S.via==='f8'?'la alternativa':'la alternativa'} ${b.i+1}, ${String(b.nombre).replace(/^./,c=>c.toLowerCase())}, porque tiene el menor costo para la sociedad en el horizonte de evaluación: su costo anual equivalente (CAE) es de ${$(b.cae)}, frente a ${$(o.cae)} de ${String(o.nombre).replace(/^./,c=>c.toLowerCase())}, es decir, ${pct(Math.abs(o.cae-b.cae)/Math.max(o.cae,1))} menos al año${b.caeB?`, y equivale a ${$(b.caeB)} anuales por beneficiario`:''}. La diferencia se explica por ${b.dif?b.dif:b.mant<o.mant?'su menor costo de mantención anual ('+$(b.mant)+' contra '+$(o.mant)+')':b.inv<o.inv?'su menor inversión inicial ('+$(b.inv)+' contra '+$(o.inv)+')':'su mayor vida útil ('+b.vida+' contra '+o.vida+' años), que evita reinversiones'}. A continuación se fundamenta la elección desde la localización, el tamaño, la tecnología y la operación.`));
  else out.push(P_(`La alternativa seleccionada${S.alt?', '+S.alt+',':''} es la de mejor resultado en la evaluación${S.difPct!=null?', con un costo actualizado '+pct(Math.abs(S.difPct))+' '+(S.difPct<=0?'menor':'mayor')+' que la siguiente alternativa':''}. A continuación se fundamenta desde la localización, el tamaño, la tecnología y la operación.`));
  out.push(H2('Localización'));
  const PM=PTM(E),PL=PM?PM.lista(E.P):[];
  const loc=[],uv=(S.uvInfo||S.uvSel||[]).filter(u=>u&&(u.n||PM)).map(u=>u.n?u:Object.assign({},u,{n:u.c})),pu=uv.reduce((a,u)=>a+(+u.p||0),0);
- loc.push(PM?`La iniciativa interviene ${PL.length} recintos${S.lugar?' en '+S.lugar:''}, comuna de ${S.com}, que se detallan en la tabla siguiente.`:`La iniciativa se emplaza en ${S.lugar||'el sector identificado en el diagnóstico'}${S.direccion?', '+S.direccion:''}, comuna de ${S.com}.`);
+ loc.push(PM?`La iniciativa interviene ${PL.length} recintos${S.lugar?' en '+S.lugar:''}, comuna de ${S.com}, que se detallan en la tabla siguiente.`:`${S.kind==='anf'?'Los activos se destinan a '+(S.inst||'la institución responsable'):`La iniciativa se emplaza en ${S.lugar||'el sector identificado en el diagnóstico'}${S.direccion?', '+S.direccion:''}`}, comuna de ${S.com}.`);
  if(uv.length)loc.push(`Su área de influencia directa ${uv.length>1?'son las unidades vecinales':'es la unidad vecinal'} ${uv.map(u=>u.n).join(', ')}${pu?`, con ${fmt(pu)} habitantes según el Censo 2024`:''}${S.pobComuna&&pu?` (${pct(pu/S.pobComuna)} de la población comunal)`:''}, donde se concentra la población afectada.`);
  const cat0=((S.ev||{}).cat||[]).filter(r=>r&&r[0]),cat=(typeof PerfilaTerr!=='undefined'&&PerfilaTerr.catOficial)?(PerfilaTerr.catOficial(cat0,S.tema).todos||cat0):cat0;if(cat.length){const ds=cat.map(r=>num(r[3])).filter(x=>x>0).sort((a,c)=>a-c);const c5=ds.filter(d=>d<=500).length,mal=cat.filter(r=>/malo|regular|deterior/i.test(r[2]||'')).length;const ccT=typeof PerfilaTerr!=='undefined'&&PerfilaTerr.catConteo?PerfilaTerr.catFrase(PerfilaTerr.catConteo(cat,{uvInfo:S.uvInfo})):'';loc.push(`${ccT?ccT.charAt(0).toUpperCase()+ccT.slice(1)+(ds.length?`; ${c5===cat.length&&c5>1?'todos están':c5===1?'1 está':c5+' están'} a menos de 500 m y el más cercano a ${fmt(ds[0])} m`:''):`El catastro registra ${cat.length} recinto${cat.length>1?'s':''} en el entorno del proyecto${ds.length?` (${c5} a menos de 500 m; el más cercano a ${fmt(ds[0])} m)`:''}`}${mal?mal===cat.length&&mal>1?', y todos figuran en estado regular o malo':`, y ${mal} figura${mal>1?'n':''} en estado regular o malo`:''}. Su estado y uso efectivo se describen en el diagnóstico, ${S.deCal?'donde se explica que la iniciativa se justifica por la calidad del recinto que interviene y no por falta de recintos':'donde se fundamenta por qué esta oferta no cubre la necesidad del área de influencia'}.`)}
  if(S.kind==='anf')loc.push(S.tema==='seguridad'?'Los equipos se instalan en las viviendas y espacios comunes de los sectores priorizados según el catastro de la unidad de seguridad, que concentran la mayor victimización y no cuentan con alarma comunitaria.':'Los activos se asignan a la unidad que presta el servicio, que los opera desde sus dependencias actuales.');
@@ -340,7 +373,7 @@ function justificacion(E,S){
  out.push(P_(loc.join(' ')));if(PM)out.push(...PM.tablaWord(E,E.P,'Localización de los recintos'));
  out.push(H2('Tamaño'));
  const cant=num(S.cant);
- out.push(P_(S.tamano||[`El proyecto considera ${cant?fmt(cant)+' '+(S.unidad||''):'la magnitud definida en el diseño'}${bd?` para atender a ${fmt(bd)} beneficiarios directos`:''}.`,S.deficit?`La solución se orienta a reducir el déficit de ${fmt(num(S.deficit))} ${S.unidad||''} estimado en el diagnóstico.`:'',`Se ajusta a la superficie disponible y a los estándares de la tipología, sin sobredimensionar la inversión ni los costos de operación${b?`: una solución mayor elevaría el CAE por sobre los ${$(b.cae)} anuales de la alternativa seleccionada sin aumentar la población atendida`:''}.`].filter(Boolean).join(' ')));
+ out.push(P_(S.tamano||[`El proyecto considera ${cant?fmt(cant)+' '+(S.unidadTxt||S.unidad||''):'la magnitud definida en el diseño'}${bd?` para atender a ${fmt(bd)} beneficiarios directos`:''}.`,S.deficit?`La solución se orienta a reducir el déficit de ${fmt(num(S.deficit))} ${S.unidad||''} estimado en el diagnóstico.`:'',`Se ajusta ${/m²|m2/.test(S.unidad||'')?'a la superficie disponible':S.kind==='anf'?'a la necesidad del servicio':'a los puntos definidos en el diagnóstico'} y a los estándares de la tipología, sin sobredimensionar la inversión ni los costos de operación${b?`: una solución mayor elevaría el CAE por sobre los ${$(b.cae)} anuales de la alternativa seleccionada sin aumentar la población atendida`:''}.`].filter(Boolean).join(' ')));
  out.push(H2('Tecnología y normativa'));
  out.push(P_(luz(S,T.tec)+(b?` La solución elegida tiene una vida útil de ${b.vida} años${o&&o.vida!==b.vida?` (frente a ${o.vida} de la otra alternativa)`:''} y un costo de mantención anual estimado de ${$(b.mant)}${b.desc?`; ${b.desc.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())}`:''}.`:'')+' La tecnología cumple el marco normativo descrito en este estudio.'));
  out.push(H2('Operación y sostenibilidad'));
@@ -450,9 +483,10 @@ function postulacionSNI(E,S){const {H2,P_,T:TB,CAP}=E,out=[];if(S.via!=='sni')re
  const PM=PTM(E);
  const rows=[['Estudio preinversional','Este estudio y, si corresponde, el resumen ejecutivo de la etapa anterior'],['Evaluación económica y presupuesto','Planillas de evaluación con flujos e indicadores; presupuesto detallado por asignación'],['Términos de referencia y especificaciones técnicas',ej?'Especificaciones técnicas de obras civiles y TDR de asesorías, si las hay':'Términos de referencia de la consultoría'],['Planos e ingeniería',ej?'Planos de arquitectura, especialidades, topografía y emplazamiento':'Plano de ubicación y emplazamiento referencial'],['Terreno y otros','Escrituras, comodato, certificado de dominio vigente y de gravámenes'+(PM?' y CIP. '+PM.notaPredios(E.P)+'.':'')],['Equipos y equipamiento','Fichas técnicas y cotizaciones de respaldo'],['Oficios','Oficio de postulación de la institución financiera y oficios de respuesta a observaciones'],['Anexos','Certificados, factibilidades, actas de participación y otros respaldos']];
  out.push(TB(['Subcarpeta BIP','Contenido para esta postulación'],rows,[3000,5838],{num:false}));out.push(CAP('Carpeta digital ex ante de la iniciativa',NIPF));
+ if((S.docs||[]).length){out.push(P_('Los antecedentes que exigen los Requisitos de Información Sectorial (RIS) para esta etapa se encuentran en el siguiente estado a la fecha de este documento:'));out.push(TB(['Antecedente','Estado'],S.docs,[6838,2000],{num:false}));out.push(CAP('Antecedentes sectoriales y su estado','RIS 2026 del subsector'))}
  out.push(H2('Plazos del análisis técnico-económico'));
  out.push(P_('Una vez admisible, el Ministerio de Desarrollo Social y Familia emite el primer Resultado del Análisis Técnico-Económico (RATE) en un máximo de 10 días hábiles. Si el resultado es Falta de Información (FI) u Objetado Técnicamente (OT), la institución tiene hasta 60 días hábiles para responder las observaciones; si no lo hace, la iniciativa queda con RATE OT automático. Cada respuesta se analiza en otros 10 días hábiles. Con RATE RS para el año, la identificación presupuestaria con recursos del FNDR se rige por los plazos del Gobierno Regional.'));
- out.push(P_(`La recomendación satisfactoria manual de una iniciativa nueva rige para el año presupuestario en que se obtiene y los dos siguientes, como RATE automático, siempre que no cambien la naturaleza del proyecto, la oferta, la demanda ni la normativa. Los estudios de prefactibilidad o factibilidad y los diseños tienen una vigencia de 3 años desde su aprobación por la institución técnica (${NIPF}).`));
+ out.push(P_(`La recomendación satisfactoria manual de una iniciativa nueva rige para el año presupuestario en que se obtiene y los dos siguientes, como RATE automático, siempre que no cambien la naturaleza del proyecto, la oferta, la demanda ni la normativa. Los estudios de prefactibilidad o factibilidad y los diseños tienen una vigencia de 3 años desde su aprobación por la institución técnica, según las Normas, Instrucciones y Procedimientos (NIP) 2026.`));
  return out}
 
 /* Cambio climático y requisitos del diseño (observaciones MDSF a El Volcán, 2026). */
@@ -467,6 +501,6 @@ function tdrDiseno(E,S){const {H2,P_,T:TB,CAP}=E,out=[];if(S.etapa!=='diseno')re
  const r=[['Levantamiento y diagnóstico del estado de la infraestructura existente','Si interviene infraestructura existente'],['Estudio de cabida con usos de suelo y normativa aplicable','Siempre'],['Permiso de anteproyecto antes de desarrollar especialidades','Si aplica conjunto armónico o normas especiales'],['Plan de gestión de residuos de construcción y demolición (NCh 3562)','Siempre'],['Aprobaciones SERVIU y Vialidad','Si interviene el espacio público o accesos'],['Informe de Mitigación de Impacto Vial (IMIV, Ley 20.958)','Si el proyecto lo requiere según la OGUC'],['Visación del organismo sectorial (por ejemplo, IND en deportes)','Según la RIS del subsector'],['Presupuesto preliminar de ejecución','Siempre']];
  out.push(TB(['Producto o aprobación','Cuándo aplica'],r,[5838,3000],{num:false}));out.push(CAP('Contenidos mínimos de los términos de referencia del diseño','MDSF, observaciones RATE 2026'));return out}
 
-const API={climaSeccion,tdrDiseno,terrenoReq,involucrados,postulacionSNI,clasificacionVial,VIAS,evolucion,TEMAS,PROC,temaDe,procesoDe,pobSexoEdad,marcoConceptual,proceso,coherencia,marcoNormativo,poblacion,beneficios,optimizacion,justificacion,indicadores,certificados};
+const API={lugT,temaTx,climaSeccion,tdrDiseno,terrenoReq,involucrados,postulacionSNI,clasificacionVial,VIAS,evolucion,TEMAS,PROC,temaDe,procesoDe,pobSexoEdad,marcoConceptual,proceso,coherencia,marcoNormativo,poblacion,beneficios,optimizacion,justificacion,indicadores,certificados};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaProf=API;
 })(typeof window!=='undefined'?window:this);

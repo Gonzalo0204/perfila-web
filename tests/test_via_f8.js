@@ -1,0 +1,16 @@
+// tests/test_via_f8.js — solo FNDR 8 %: monto máximo, plazo y texto propio de actividades (node tests/test_via_f8.js).
+import assert from 'assert/strict';
+import { V, via, word, limpio, sin, estados, errores, obs, ok, fin } from './via_comun.js';
+console.log('\n=== Vía FNDR 8 % ===');
+const AJENOS = [/\bFRIL\b/, /Circular N° 33/, /recomendación satisfactoria/i, /\bRATE\b/, /ficha IDI/i, /costo anual equivalente/i, /\bVAC\b/, /permiso de edificación/i, /5\.000 UTM/];
+const B = { montoEst: 8000000, montoMax: 8000000, org: { nombre: 'Club Ficticio', rut: '65.000.000-0' } };
+const TIPS = V.TIPOS.filter((t) => t.via === 'f8').map((t) => t.id);
+
+await ok('monto: en el máximo de la línea pasa y sobre el máximo se detiene', () => {
+  assert.ok(!/máximo/.test(errores(via('f8-social', B))), errores(via('f8-social', B)));
+  const P = via('f8-social', B); P.v.items = [['Monitor', 'honor', 1, 9000000]]; assert.match(errores(P), /máximo/);
+});
+await ok('no pide presupuesto de obras, evaluación social ni costos de mantención', () => sin(obs(via('f8-social', B)).map((o) => o.t).join('\n'), [/CAE|VAC|mantención|reposición/], 'observaciones'));
+for (const tip of TIPS) await ok(`${tip}: Word sin frases rotas ni textos de obras o de otras vías`, async () => { const t = await word(via(tip, B)); limpio(t, tip); sin(t, AJENOS, tip); });
+await ok('los antecedentes salen con su estado real', () => estados(via('f8-social', B), ['rut', 'cotiz']));
+fin('FNDR 8 %');

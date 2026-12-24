@@ -78,7 +78,7 @@ function libro(XLSX,P,G2){
  // 6. Demanda (no está en las planillas del MDSF; el flujo la usa para el CAE por unidad)
  const dem=[['Proyección de población, demanda, oferta y déficit'],['Año','t','Población objetivo','Coeficiente de demanda','Demanda','Oferta actual','Déficit']];
  C.proy.forEach((p,t)=>{const i=dem.length+1;dem.push([p[0],t,t===0?{v:num(g.pobObj),z:Z0}:{f:'C'+(i-1)+'*(1+'+(num(g.crec)/100)+')',z:Z0},{v:G2.coefDe(P),z:'0.0000'},C.crecDem===num(g.crec)||!t?{f:'C'+i+'*D'+i,z:Z0}:{f:'E'+(i-1)+'*(1+'+(C.crecDem/100)+')',z:Z0},{v:C.of,z:Z0},{f:'E'+i+'-F'+i,z:Z0}])});
- const dr=dem.length+2;dem.push([]);dem.push(['Demanda promedio del horizonte (años 1 a '+C.H+')','','','',{f:'AVERAGE(E4:E'+(C.H+3)+')',z:Z0}]);
+ const dr=dem.length+2;dem.push([]);dem.push(['Demanda promedio del horizonte (años 1 a '+C.H+')','','','',{f:(a=>'IF('+a+'>=10,ROUND('+a+',0),'+a+')')('AVERAGE(E4:E'+(C.H+3)+')'),z:Z0}]);
  ad(dem,[8,5,18,20,14,14,14],'Demanda');
  // 7. VAC-CAE ALT N (formato de la planilla V4 2026)
  alts.forEach((x,ai)=>{const A=x.A,cb=C.cb,rows=Array.from({length:12},()=>[]),H=C.H,yr0=12,yrH=yr0+H;
@@ -127,7 +127,7 @@ function libroSAR(XLSX,P,G){
  const FR=n=>'Parámetros!$B$3*(1+Parámetros!$B$3)^'+n+'/((1+Parámetros!$B$3)^'+n+'-1)',VU={obra:'Parámetros!$B$5',eqm:'Parámetros!$B$6',eq:'Parámetros!$B$7'};
  const dem=[['Proyección de población y atenciones'],['Año','t','Población objetivo','Atenciones por habitante','Atenciones']];
  C.proy.forEach((p,t)=>{const i=dem.length+1;dem.push([p[0],t,t===0?{v:num(D.pobObj),z:Z0}:{f:'C'+(i-1)+'*(1+'+(num(D.crec)/100)+')',z:Z0},{v:num(D.coef),z:'0.000'},{f:'C'+i+'*D'+i,z:Z0}])});
- const j=dem.length+2;dem.push([]);dem.push(['Atenciones año 1','','',{f:'E3',z:Z0}]);dem.push(['Atenciones año 10','','',{f:'E12',z:Z0}]);dem.push(['Atenciones promedio (denominador del CEA)','','',{f:'(E3+E12)/2',z:Z0}]);
+ const j=dem.length+2;dem.push([]);dem.push(['Atenciones año 1','','',{f:'E3',z:Z0}]);dem.push(['Atenciones año 10','','',{f:'E12',z:Z0}]);dem.push(['Atenciones para el CEA (menor valor entre el año 10 y la capacidad máxima de un SAR, Guía SAR)','','',{f:'MIN(E12,'+G.SAR.capMax+')',z:Z0}]);
  ad(dem,[8,5,18,22,16],'Demanda');const DEN='Demanda!$D$'+(j+2);
  const iv=[['Inversión a precios de mercado y sociales'],['Ítem','Clase','Precio de mercado $','Precio social $','Factor','FRC','Costo anual equivalente $']];const i0=iv.length+1;
  C.inv.forEach(r=>{const i=iv.length+1;iv.push([r.item,{obra:'Obras civiles',eqm:'Equipamiento',eq:'Equipos'}[r.clase]||r.clase,{v:r.mercado,z:Z0},{v:Math.round(r.social),z:Z0},{f:'IF(C'+i+'=0,0,D'+i+'/C'+i+')',z:Z4},{f:VU[r.clase]?FR(VU[r.clase]):'0',z:'0.00000'},{f:'D'+i+'*F'+i,z:Z0}])});
@@ -143,7 +143,7 @@ function libroSAR(XLSX,P,G){
  const rows=[['Terreno (valor × FRC terreno)',a=>({f:num(a.valorTerreno)+'*Parámetros!$B$8',z:Z0})],['Obras civiles',()=>({f:S('Obras civiles')+'*'+FR(VU.obra),z:Z0})],['Equipamiento',()=>({f:S('Equipamiento')+'*'+FR(VU.eqm),z:Z0})],['Equipos',()=>({f:S('Equipos')+'*'+FR(VU.eq),z:Z0})],['Operación (personal y bienes y servicios)',()=>({f:'Costos_anuales!$D$3+Costos_anuales!$D$4',z:Z0})],['Mantención',()=>({f:'Costos_anuales!$D$5',z:Z0})]];
  rows.forEach(([n,f])=>ce.push([n].concat(P.alts.map(f))));
  const r0=3,r1=ce.length;ce.push(['Costo anual total $'].concat(P.alts.map((a,k)=>({f:'SUM('+col(k+1)+r0+':'+col(k+1)+r1+')',z:Z0}))));
- ce.push(['Atenciones promedio'].concat(P.alts.map(()=>({f:DEN,z:Z0}))));
+ ce.push(['Atenciones esperadas'].concat(P.alts.map(()=>({f:DEN,z:Z0}))));
  const rt=ce.length;ce.push(['CEA por atención $'].concat(P.alts.map((a,k)=>({f:col(k+1)+(rt-1)+'/'+col(k+1)+rt,z:Z0}))));
  ce.push([]);ce.push(['Alternativa seleccionada: '+((P.alts[C.best]||{}).nombre||'')+' (menor CEA).']);
  ad(ce,[40].concat(P.alts.map(()=>20)),'CEA');
@@ -156,10 +156,10 @@ function libroVia(XLSX,P,V){
  const C=V.calc(P),v=P.v,T=C.T||{},k=T.kind,wb=XLSX.utils.book_new(),nom=(P.meta&&P.meta.nombre)||T.nombre||'Iniciativa',ad=(rows,w,n)=>XLSX.utils.book_append_sheet(wb,hoja(rows,w),n);
  const viaN={fril:'FRIL',c33:'Circular 33',f8:'FNDR 8%'}[v.via]||v.via;
  ad([['Parámetros'],[nom],['Vía de financiamiento',viaN],['Tipología',T.nombre||''],['Valor UTM $',{v:num(v.utm)||0,z:Z0}],['IVA',{v:0.19,z:ZP}],['Tasa social de descuento',{v:V.TSD,z:ZP}]].concat(
-  (k==='cons'||k==='vial')?[['Costo de reposición del activo $',{v:num(v.costoRepo),z:Z0}],['Límite de conservación (% del costo de reposición)',{v:0.3,z:ZP}]]:[]),[46,22],'Parámetros');
+  (k==='cons'||k==='vial')?[['Costo de reposición del activo $',{v:num(v.costoRepo),z:Z0}],['Límite de conservación (% del costo de reposición)',{v:0.3,z:ZP}]]:k==='anf'?[['Cantidad de unidades',C.cant],['Factor social de la inversión',{v:V.factAnf(T),z:'0.0000'}],['Factor social de la operación y mantención (sin IVA)',{f:'1/(1+B6)',z:'0.0000'}]]:[]),[46,22],'Parámetros');
  if(k==='anf'){
-  const cz=[['Comparación de cotizaciones (VAC si las vidas útiles son iguales, CAE si difieren)'],['Proveedor','Precio unitario $','Vida útil (años)','Operación y mantención anual $','VAC $','CAE $']];
-  (v.cotiz||[]).filter(c=>num(c[1])>0).forEach(c=>{const i=cz.length+1;cz.push([c[0]||'',{v:num(c[1]),z:Z0},num(c[2])||num(v.vida)||1,{v:num(c[3]),z:Z0},{f:'B'+i+'+PV(Parámetros!$B$7,C'+i+',-D'+i+')',z:Z0},{f:'-PMT(Parámetros!$B$7,C'+i+',E'+i+')',z:Z0}])});
+  const cz=[['Comparación de cotizaciones a precios sociales, por todas las unidades (VAC si las vidas útiles son iguales, CAE si difieren)'],['Proveedor','Precio unitario $','Vida útil (años)','Operación y mantención anual por unidad $','VAC social $','CAE social $']];
+  (v.cotiz||[]).filter(c=>num(c[1])>0).forEach(c=>{const i=cz.length+1;cz.push([c[0]||'',{v:num(c[1]),z:Z0},num(c[2])||num(v.vida)||1,{v:num(c[3]),z:Z0},{f:'B'+i+'*Parámetros!$B$8*Parámetros!$B$9+PV(Parámetros!$B$7,C'+i+',-D'+i+'*Parámetros!$B$8*Parámetros!$B$10)',z:Z0},{f:'-PMT(Parámetros!$B$7,C'+i+',E'+i+')',z:Z0}])});
   const n=cz.length;cz.push([]);cz.push(['Criterio',C.igual?'VAC (vidas útiles iguales)':'CAE (vidas útiles distintas)']);
   cz.push(['Menor valor',{f:n>2?(C.igual?'MIN(E3:E'+n+')':'MIN(F3:F'+n+')'):'0',z:Z0}]);
   cz.push(['Cantidad',Math.max(1,num(v.cant)||1)]);cz.push(['Total solicitado $ (precio unitario elegido × cantidad)',{v:Math.round(C.total),z:Z0}]);cz.push(['Total en UTM',{f:'B'+(cz.length)+'/Parámetros!$B$5',z:'#,##0.0'}]);
@@ -210,7 +210,7 @@ function evalOficial(P){const W=root,V=W.PerfilaV,G2=W.PerfilaG2,G=W.PreinvGen,r
  if(V&&V.esVia(P)){const v=P.v,C=V.calc(P),T=C.T||{},k=T.kind,nom=(P.meta&&P.meta.nombre)||T.nombre||'Proyecto',benef=num(v.benefDir)||0;
   if(k==='anf'){if(!C.cot.length)return null;const cant=C.cant,veh=/veh|ambul|cami/i.test((T.nombre||'')+' '+(T.objeto||''));
    return {r,nota:'Comparación de cotizaciones: una hoja por proveedor, con la vida útil de cada oferta. Inversión a precio social: '+(veh?'vehículos sin IVA ni arancel.':'equipos con el factor de la planilla PCPS.'),
-    alts:C.cot.map(c=>{const inv=c.precio*cant*(veh?1/IVA/(1+0.0071):FS.eq),H=Math.min(20,Math.max(1,Math.round(c.vida)));
+    alts:C.cot.map(c=>{const inv=c.precio*cant*V.factAnf(T),H=Math.min(20,Math.max(1,Math.round(c.vida)));
      return {nombre:(c.prov||'Proveedor')+' ('+fmtN(c.precio)+' c/u)',H,benef,D0:0,E:{},F:Object.assign({0:inv},reinv(H,[[inv,Math.round(c.vida)]])),mt:0,op:c.op*cant/IVA,vr:[['Obras civiles',0,30],['Obras civiles B',0,30],['Equipos',inv,Math.max(1,Math.round(c.vida))],['Equipos B',0,10],['Equipamiento',0,15],['Equipamiento B',0,15],['Otros A',0,10],['Otros B',0,10]]}})}}
   if(k==='f8'){const c=C.cats||{},eqS=num(c.equip)*FS.eqm,opS=num(c.gestion)/IVA+num(c.difusion)/IVA+num(c.honor);if(!C.total)return null;
    return {r,nota:'FNDR 8%: equipamiento como inversión; gestión, honorarios y difusión como costo de operación del año de ejecución.',alts:[{nombre:nom,H:1,benef,D0:0,E:{},F:{0:eqS},mt:0,op:opS,vr:vrStd(0,0,eqS,0)}]}}
@@ -225,10 +225,10 @@ function evalOficial(P){const W=root,V=W.PerfilaV,G2=W.PerfilaG2,G=W.PreinvGen,r
  if(G2&&G2.esGen(P)){const C=G2.calc(P);if(C.H>20)return null;const g=P.g;
   const alts=g.alts.map((a,ai)=>{const A=C.alts[ai];if(!A||!A.invM)return null;const ob=A.inv.obra*FS.obra,eq=A.inv.eq*FS.eq,em=A.inv.eqm*FS.eqm,ot=A.inv.otros*FS.otros;
    const ben={};if(C.cb)A.flujo.forEach((f,i)=>{ben[i+1]=f[1]});
-   return {nombre:a.nombre||('Alternativa '+(ai+1)),H:C.H,benef:Math.round(C.demAvg),ben,D0:A.inv.ter,E:Object.assign({0:ob+ot},reinv(C.H,[[ob,G2.vidaObra(a)]])),F:Object.assign({0:eq+em},reinv(C.H,[[eq,VI.eq],[em,VI.eqm]])),mt:num(a.mant)/IVA,op:num(a.pers)*0.97+num(a.bys)/IVA,vr:vrStd(ob,eq,em,0,G2.vidaObra(a))}}).filter(Boolean);
+   return {nombre:a.nombre||('Alternativa '+(ai+1)),H:C.H,benef:C.demAvg,ben,D0:A.inv.ter,E:Object.assign({0:ob+ot},reinv(C.H,[[ob,G2.vidaObra(a)]])),F:Object.assign({0:eq+em},reinv(C.H,[[eq,VI.eq],[em,VI.eqm]])),mt:num(a.mant)/IVA,op:num(a.pers)*0.97+num(a.bys)/IVA,vr:vrStd(ob,eq,em,0,G2.vidaObra(a))}}).filter(Boolean);
   return alts.length?{r:C.r,cb:C.cb,nota:C.cb?'Costo-beneficio: los beneficios van con signo negativo, por lo que el VAC de la planilla es igual al VAN social con signo contrario.':'',alts}:null}
  if(G){const C=G.calc(P);if(!C.invM)return null;const H=10,sum=c=>C.inv.filter(x=>x.clase===c).reduce((s,x)=>s+x.social,0),ob=sum('obra'),em=sum('eqm'),eq=sum('eq');
-  return {r,nota:'SAR: horizonte de 10 años (proyección de atenciones). N° Benef. = atenciones promedio. La CEA del documento usa la anualidad de cada activo, por lo que puede diferir levemente del CAE/B.',
+  return {r,nota:'SAR: horizonte de 10 años (proyección de atenciones). N° Benef. = atenciones esperadas (año 10, con tope de capacidad del SAR). La CEA del documento usa la anualidad de cada activo, por lo que puede diferir levemente del CAE/B.',
    alts:P.alts.map((a,ai)=>({nombre:a.nombre||('Alternativa '+(ai+1)),H,benef:Math.round(C.den),D0:num(a.valorTerreno),E:{0:ob},F:Object.assign({0:eq+em},reinv(H,[[eq,10],[em,15]])),mt:C.CMs,op:C.COs.pers+C.COs.bys,vr:[['Obras civiles',ob,30],['Obras civiles B',0,30],['Equipos',eq,10],['Equipos B',0,10],['Equipamiento',em,15],['Equipamiento B',0,15],['Otros A',0,10],['Otros B',0,10]]}))}}
  return null}
 const fmtN=n=>'$'+Math.round(n).toLocaleString('de-DE');

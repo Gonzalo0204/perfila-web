@@ -1,5 +1,5 @@
 // tests/test_observaciones.js — módulo Observaciones GORE (node tests/test_observaciones.js).
-// Lectura de DOCX y texto, agentes con IA simulada, aprobación y reapertura, plazo de 120 días, minuta en Word,
+// Lectura de DOCX y texto, agentes con IA simulada, aprobación y reapertura, plazo según la vía, minuta en Word,
 // y que toda corrección aprobada llegue al Word en las seis vías.
 import fs from 'fs';
 import path from 'path';
@@ -15,7 +15,7 @@ const ok = async (nombre, fn) => { await fn(); n++; console.log('  ✓', nombre)
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map, Uint8Array, Uint16Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, setTimeout, clearTimeout, Promise, Error, TypeError, Symbol, Buffer, Blob, URL, atob, btoa, structuredClone, queueMicrotask, Intl, isFinite, isNaN, parseFloat, parseInt };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx; ctx.PerfilaTxt = T;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'limpieza.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', 'agentes.js', 'figs.js', 'xlsx.mini.min.js', 'observaciones.js'])
+for (const f of ['docx.js', 'limpieza.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', 'agentes.js', 'figs.js', 'xlsx.mini.min.js', 'obsvias.js', 'observaciones.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 const O = ctx.PerfilaObs, D = ctx.docx, SAR = ctx.PreinvGen, G2 = ctx.PerfilaG2, V = ctx.PerfilaV;
@@ -68,9 +68,22 @@ await ok('Parser: valida lo que devuelve la IA y avisa si el texto no está en e
   igual(L[0].campos, ['g.ofertaDesc']); assert.equal(L[0].revisar, ''); assert.ok(L[1].revisar); assert.ok(['FI', 'OT'].includes(L[1].tipo));
   await assert.rejects(O.parser(async () => ({ text: 'no pude' }), P, { tipo: 'texto', texto: fu }), /legible/);
 });
-await ok('plazo: 120 días corridos desde el oficio, con cambio de año y vencimiento', () => {
-  const R = O.nuevaRonda(gen()); assert.equal(R.plazo, 120); assert.equal(O.plazo(R, '2026-12-22'), null); R.oficio = '2026-12-01';
-  igual(O.plazo(R, '2026-12-22'), { total: 120, quedan: 99, usados: 21, vence: '2027-03-31' });
+await ok('cada vía avisa los términos de otra, reconoce sus propios antecedentes y describe a su revisor', () => {
+  const OV = ctx.PerfilaObsVia, f = VIAS['FRIL'](), c = VIAS['Circular 33 conservación'](), s = gen(), e = VIAS['FNDR 8%']();
+  igual(OV.ajenos(f, 'La iniciativa cuenta con ficha IDI y RATE.', ''), ['el RATE', 'la ficha IDI']);
+  igual(OV.ajenos(c, 'Se actualizó la ficha IDI.', ''), []); igual(OV.ajenos(s, 'Obtuvo el RATE. Se rige por la Circular 33.', ''), ['la Circular 33']);
+  igual(OV.ajenos(f, 'La iniciativa está exenta del RATE.', ''), []); igual(OV.ajenos(e, 'El CAE es menor.', 'Explicar el CAE.'), []);
+  const D = V.docsDe(f).map(([k, t]) => ({ k, t, st: 'pend' }));
+  assert.equal(OV.docDe(D, 'Falta el oficio conductor firmado por el alcalde.').k, 'oficio'); assert.equal(OV.docDe([{ k: 'v', t: 'Oficio de visación MINSAL' }], 'Falta el oficio conductor.'), null); assert.equal(O.clasifica(e, 'Falta adjuntar el certificado de personalidad jurídica.').cap, 'Carpeta del concurso');
+  assert.equal(OV.docDe(D, 'Corregir la redacción del capítulo 3.'), null);
+  igual([f, c, s, e].map((p) => OV.idDe(p)), ['fril', 'c33', 'sni', 'f8']);
+});
+await ok('plazo por vía: 60 días hábiles en el SNI (NIP 2026), 120 corridos solo donde lo fija el instructivo, y sin inventarlo en las demás', () => {
+  const s = O.nuevaRonda(gen()); igual([s.plazo, s.habil], [60, true]);
+  s.oficio = '2026-12-01'; const z = O.plazo(s, '2026-12-01'); assert.equal(z.quedan, 60); assert.equal(z.vence, '2027-02-26');
+  for (const v of ['FRIL', 'Circular 33 conservación', 'FNDR 8%']) { const r = O.nuevaRonda(VIAS[v]()); r.oficio = '2026-12-01'; assert.equal(r.plazo, 0, v); assert.equal(O.plazo(r, '2026-12-10'), null, v); }
+  const rm = VIAS['menor a 5.000 UTM'](); rm.claves.region = rm.meta.region = 'Metropolitana de Santiago'; const R = O.nuevaRonda(rm); assert.equal(R.plazo, 120); assert.equal(R.habil, false); assert.equal(O.plazo(R, '2026-12-22'), null); R.oficio = '2026-12-01';
+  igual(O.plazo(R, '2026-12-22'), { total: 120, habil: false, quedan: 99, usados: 21, vence: '2027-03-31' });
   assert.equal(O.plazo(R, '2027-04-02').quedan, -2);
 });
 

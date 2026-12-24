@@ -1,6 +1,6 @@
 # FRIL (Fondo Regional de Iniciativa Local)
 
-**Línea:** `fril` · **Reglas:** `core/modalidades/fril.js` · **Parámetros:** `core/sni_master_params.json` → `fril_2026` · **Esqueleto:** `fril_estandar.json` · **App:** `app/gen3.js` (FRIL)
+**Línea:** `fril` · **Reglas:** `core/modalidades/fril.js` · **Parámetros:** `core/sni_master_params.json` → `fril_2026` · **Esqueleto:** `fril_estandar.json` · **App:** `app/gen3.js` (FRIL), `app/viascfg.js`, `app/obsvias.js`
 **Fuente:** Res. Ex. N° 694 (08-05-2026), Gobierno Regional Metropolitano.
 
 ## Cuándo se usa
@@ -17,4 +17,4 @@ Obras municipales de hasta 5.000 UTM, con la UTM del 1 de enero del año presupu
 - La regla del 50 % deportivo y las 7 exclusiones son de menor a 5.000 UTM, no del FRIL.
 
 ## Prueba
-`node tests/test_modalidades.js` y `node tests/test_generar_informe.js`
+`node tests/test_via_fril.js` (app), `node tests/test_modalidades.js` y `node tests/test_generar_informe.js`

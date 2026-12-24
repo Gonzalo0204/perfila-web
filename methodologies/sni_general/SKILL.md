@@ -13,8 +13,9 @@ Tipologías del SNI sin esqueleto propio. Si existe `methodologies/<sector>_sni/
 4. Los antecedentes cambian entre diseño y ejecución (NIP 2026, Tabla N° 12).
 
 ## No mezclar
+- Las observaciones se responden en 60 días hábiles (NIP 2026, pág. 42).
 - Sin las 7 exclusiones ni el plazo de 120 días de la vía menor a 5.000 UTM.
 - El límite de CAE, la población y el horizonte de cada tipología viven en su propia carpeta.
 
 ## Prueba
-`node tests/test_modalidades.js` (sección SNI)
+`node tests/test_via_sni.js` (app) y `node tests/test_modalidades.js` (sección SNI)

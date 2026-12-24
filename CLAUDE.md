@@ -36,16 +36,18 @@ Antes de trabajar en una vía, lee solo el `SKILL.md` de su carpeta en `methodol
 
 `gen2.js` y `gen3.js` atienden a varias vías. Dentro de ellos, cada regla propia va bajo la condición de su vía (`PerfilaS31.es(P)`, `v.via`, `T.kind`).
 
+Las reglas y textos de la app que valen solo para FRIL, Circular 33 o FNDR 8 % (tope, plazo, cotizaciones, antecedentes que no aplican, temas) van en `app/viascfg.js`, en el bloque de su vía. Quién revisa, el plazo para responder observaciones y los términos ajenos de cada vía van en `app/obsvias.js`.
+
 ### Core compartido
 
 | Parte | Archivos |
 |---|---|
 | Flujo e interfaz | `app/index.html`, `appflow.js`, `shell.js`, `theme.css` |
 | Limpieza y coherencia de textos | `app/limpieza.js`, `coheren.js`, `core/textos.js`, `core/prompts_campos.js` |
-| Presupuesto y planillas | `app/ppto.js`, `planillas.js` |
+| Presupuesto (lectura, ortografía de partidas y control de sumas) y planillas | `app/ppto.js`, `planillas.js` |
 | Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` |
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
-| Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` |
+| Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` (lo propio de cada vía, en `obsvias.js`) |
 | Cálculo, QA común y redacción | `core/calc_engine.js`, `qa_validator.js`, `chapter_runner.js`, `llm_writer.js`, `agents/editor_agent.js`, `elegibilidad.js` |
 | De la app al motor | `core/desde_web.js`, `api/informe.js` |
 
@@ -112,9 +114,15 @@ node tests/test_fuentes_calidad.js   # demanda con fuente
 node tests/test_guias.js             # guías por tipología
 node tests/test_oferta.js            # oferta desde el catastro
 node tests/test_prc.js               # Plan Regulador
+node tests/test_partidas.js          # partidas del Excel: ortografía y descuadres, en todas las vías
+node tests/test_via_fril.js          # app: solo FRIL
+node tests/test_via_c33.js           # app: solo Circular 33
+node tests/test_via_f8.js            # app: solo FNDR 8 %
+node tests/test_via_sar.js           # app: solo SAR
+node tests/test_via_sni.js           # app: solo SNI sobre 5.000 UTM
 ```
 
-Las pruebas de la app de una sola vía se llaman `tests/test_via_<vía>.js`. Tras una falla, repite solo las que fallaron.
+Las pruebas de la app de una sola vía se llaman `tests/test_via_<vía>.js` y comparten el apoyo `tests/via_comun.js`. Cada una revisa límites, textos sin frases rotas ni términos de otra vía, estado de los antecedentes y cifras iguales en Word y planilla. Tras una falla, repite solo las que fallaron.
 
 ## 6. Alcance en el ciclo del proyecto
 

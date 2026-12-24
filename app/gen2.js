@@ -64,7 +64,9 @@ function calc(P){
  const g=P.g,T=tipo(g.tip)||{},S31=(typeof PerfilaS31!=='undefined'?PerfilaS31:null),H=(S31&&S31.es(P)&&num(S31.reglas(P).horizonte))||num(T.horizonte)||20,r=TSD,cb=g.enfoque==='CB';
  const pob=num(g.pobObj),cr=num(g.crec)/100,coef=coefDe(P),b0=num(g.base)||2026,cd=FTE()?FTE().crec(P)/100:cr;
  const proy=[];for(let t=0;t<=H;t++){const p=pob*Math.pow(1+cr,t);proy.push([b0+t,p,cd===cr?p*coef:pob*coef*Math.pow(1+cd,t)])}
- const dem1=proy[1]?proy[1][2]:0,demAvg=proy.slice(1).reduce((a,x)=>a+x[2],0)/H||0;
+ const dem1=proy[1]?proy[1][2]:0;let demAvg=proy.slice(1).reduce((a,x)=>a+x[2],0)/H||0;
+ // El indicador por beneficiario usa la demanda promedio que se muestra en la tabla y en las planillas (entera desde 10 unidades).
+ if(demAvg>=10)demAvg=Math.round(demAvg);
  const OF=ofertaCat(P),of=OF&&OF.aplica?OF.v:num(g.ofertaActual),def1=dem1-of;
  const alts=g.alts.map(a=>{
   const inv={obra:num(a.obra),eqm:num(a.eqm),eq:num(a.eq),otros:num(a.otros),ter:num(a.ter)};
@@ -125,6 +127,7 @@ function observaciones(P,C){
  if(!M.comuna)add(0,'error','Falta la comuna.');
  if(!M.institucion)add(0,'error','Falta la institución que postula.');
  {const cf=num(g.coef),T0=tipo(g.tip)||{},ref=num(T0.coef)||1;if(!(FTE()&&FTE().activa(P))&&!['cesfam','cecosf','posta'].includes(g.tip)&&(cf<=0||cf>Math.max(20,ref*10)))add(7,'error',`El coeficiente de demanda (${cf}) está fuera de rango: es ${T0.unidad||'unidades'} por habitante al año (sugerido ${String(ref).replace('.',',')}). Una cifra como ${cf} corresponde a otro dato (población o capacidad).`);
+  const E0=pobUV(P),pz=num(g.pobObj);if(E0.edad&&E0.n&&pz>E0.n*1.3){add(5,'aviso',`Este tipo de proyecto atiende a ${E0.edad}, pero la población objetivo es ${fmt(pz)} personas, que incluye otras edades. En las unidades vecinales marcadas viven ${fmt(E0.n)} ${E0.edad} (Censo 2024). El botón cambia solo esa cifra; la demanda no se toca.`,1);Object.assign(O[O.length-1],{fix:'edad',n:E0.n})}
   const pr=num(g.pobRef),po=num(g.pobObj);if(pr&&po>pr*1.05)add(6,'error','La población objetivo supera a la población de referencia.')}
  if(!M.idi)add(0,'aviso','La iniciativa aún no tiene código IDI (BIP).');
  else if(typeof PerfilaCoh!=='undefined'&&!PerfilaCoh.bip(M.idi))add(0,'aviso',`El código BIP "${M.idi}" no es un código real, así que no se imprime en el Word. Déjalo vacío o escribe el que entrega el Banco Integrado de Proyectos.`);
@@ -167,8 +170,16 @@ function observaciones(P,C){
  else if(R.length&&pend)add(11,'aviso',`${pend===1?'Queda 1 antecedente':`Quedan ${pend} antecedentes`} RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))O.push(...PerfilaS31.observaciones(P));
  if(typeof PerfilaCoh!=='undefined')O.push(...PerfilaCoh.avisos(P,{oferta:6,terreno:7,base:5}));
+ if(typeof PerfilaPpto!=='undefined')O.push(...PerfilaPpto.avisos(P,7));
  return O;
 }
+// Tipologías que atienden un tramo de edad: la población objetivo es ese tramo, no todos los habitantes del sector.
+// Índices de los tramos por unidad vecinal (Censo 2024): 0 a 5, 6 a 13, 14 a 17, 18 a 24, 25 a 44, 45 a 59, 60 y más.
+const EDAD={'edu-parvularia':{i:[0],t:'niñas y niños de 0 a 5 años'},'edu-basica':{i:[1,2],t:'niñas, niños y adolescentes de 6 a 17 años'},'edu-tp':{i:[2],t:'adolescentes de 14 a 17 años'},'adulto-mayor':{i:[6],t:'personas de 60 años y más'},'vivienda-am':{i:[6],t:'personas de 60 años y más'}};
+const edadDe=tip=>EDAD[tip]||null;
+// Población de las unidades vecinales marcadas: la del tramo que atiende la tipología si lo hay. t: total de habitantes.
+function pobUV(P){const E=edadDe((P.g||{}).tip||(P.claves||{}).tipo),S=(P.claves||{}).uvInfo||[],t=S.reduce((a,x)=>a+num(x&&x.p),0),ok=E&&S.length&&S.every(x=>x&&Array.isArray(x.h)&&x.h.length>=9);
+ return {t,n:ok?S.reduce((a,x)=>a+E.i.reduce((b,j)=>b+num(x.h[2+j]),0),0):t,edad:ok?E.t:''}}
 function risItems(P){const g=P.g,T=tipo(g.tip);if(!T||!CAT)return [];const out=[];
  T.ris.forEach(f=>{const R=CAT.ris[f];if(!R)return;R.etapas.forEach((e,ei)=>{if(e.etapa!==g.etapa)return;e.items.forEach((it,ii)=>out.push({k:f+'|'+ei+'|'+ii,req:it.req,obs:it.obs,doc:f}))})});return out}
 
@@ -199,6 +210,37 @@ const CE_SECT={
   e:[['Mayor victimización y temor','La población restringe su uso del espacio público y sus horarios de desplazamiento.'],['Costos sociales del delito','El delito genera pérdidas materiales, gastos en salud y deterioro de la convivencia comunitaria.']]},
  'Cultura y patrimonio':{c:[['Insuficiente infraestructura cultural','La comuna no cuenta con espacios adecuados para la creación, formación y difusión artística, o los existentes no cumplen estándares técnicos.'],['Deterioro del patrimonio','Los inmuebles de valor patrimonial presentan daños estructurales y riesgo de pérdida.']],
   e:[['Bajo acceso a bienes y servicios culturales','La población, en especial la de menores ingresos, participa menos en actividades culturales.'],['Pérdida de identidad local','El deterioro del patrimonio debilita la memoria y la identidad de la comunidad.']]}};
+// Tipologías que no comparten las causas del resto de su sector.
+const CE_TIP={'edu-parvularia':{c:[['Oferta de cupos concentrada fuera del sector','Las familias del área de influencia deben buscar cupo en jardines de otros sectores de {com} o cuidar a los niños en el hogar, porque la red cercana no alcanza a recibirlos.']],
+  e:[['Menores oportunidades de desarrollo en la primera infancia','Los primeros años son decisivos para el lenguaje, la socialización y el aprendizaje. Los niños que no acceden a la educación parvularia llegan a la enseñanza básica con menos oportunidades.'],['Menos opciones de trabajo y estudio para quienes cuidan','Sin un cupo cercano, quienes cuidan a los niños, en su mayoría mujeres, postergan su trabajo o sus estudios.']]}};
+const ceSect=(T,P)=>{const X=CE_TIP[(P.g||{}).tip]||CE_SECT[(T||{}).sector]||{c:[],e:[]},CH=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null;
+ // El deterioro del patrimonio solo explica un proyecto que interviene un inmueble que ya existe.
+ return (T||{}).sector==='Cultura y patrimonio'&&(P.g||{}).tip!=='patrimonio'&&(!CH||!CH.existe(P))?{c:X.c.filter(x=>!/patrimonio/i.test(x[0])),e:X.e.filter(x=>!/identidad/i.test(x[0]))}:X};
+const sinPar=s=>String(s||'').replace(/\s*\([^()]*\)/g,'').trim();
+const artProc=p=>(/i[oó]n$/.test(p)?'la ':'el ')+low(p);
+// Marco de política propio: antes se copiaba el primer trozo de la RIS, con numerales y tablas cortadas.
+const POL={
+ 'Salud':'La política de salud busca que las personas accedan a atención oportuna y resolutiva cerca de donde viven, con la atención primaria como base de la red asistencial pública.',
+ 'Educación':'La política educacional del Estado busca asegurar el derecho a la educación en todos sus niveles, con establecimientos que cumplan los requisitos del reconocimiento oficial y ofrezcan condiciones adecuadas para aprender.',
+ 'edu-parvularia':'La educación parvularia es el nivel que atiende a niñas y niños desde su nacimiento hasta su ingreso a la educación básica. Su propósito es favorecer de manera sistemática y oportuna su desarrollo integral, apoyando a la familia en su rol insustituible de primera educadora (Ley General de Educación, artículo 18).',
+ 'Cultura y patrimonio':'El objetivo de la inversión en cultura es aumentar el acceso de la población a las manifestaciones del arte y la cultura, en especial de los sectores y las comunas con menos oportunidades de contar con esta infraestructura.',
+ 'Deporte':'La Ley N° 19.712 del Deporte encarga al Estado crear las condiciones para el ejercicio, el fomento, la protección y el desarrollo de las actividades físicas y deportivas. La infraestructura cercana y en buen estado es una de esas condiciones.',
+ 'Vivienda y Desarrollo urbano':'La política de desarrollo urbano del país busca ciudades integradas, con acceso equitativo a vivienda, servicios, áreas verdes y espacios públicos de calidad.',
+ 'Recursos hídricos':'La inversión pública en recursos hídricos busca asegurar el acceso al agua potable y al saneamiento, proteger a las personas frente a crecidas e inundaciones y usar el agua en forma eficiente.',
+ 'Recursos naturales y Medio ambiente':'La inversión pública en medio ambiente busca proteger la salud de la población y los recursos naturales, y reducir los pasivos ambientales del territorio.',
+ 'Seguridad pública':'La política de seguridad pública busca prevenir el delito y las emergencias, y asegurar una respuesta oportuna de las instituciones en todo el territorio.',
+ 'Justicia':'La inversión pública en justicia busca asegurar el acceso de las personas al sistema y condiciones dignas y seguras para usuarios, internos y funcionarios.',
+ 'Energía':'La política energética busca un acceso equitativo a la energía, con servicios seguros y eficientes en todo el territorio.',
+ 'Transporte':'La política de transporte busca mejorar la conectividad y la accesibilidad de la población, con viajes más seguros, más cortos y con menor impacto ambiental.',
+ 'Turismo y Comercio':'La inversión pública en turismo y comercio busca fortalecer la economía local y poner en valor los atractivos del territorio de manera sustentable.',
+ 'Pesca':'La política de pesca artesanal busca mejorar las condiciones de trabajo, la seguridad y los ingresos de las comunidades de pescadores.',
+ 'Minería':'La política minera de fomento busca que los pequeños productores accedan a condiciones de producción seguras y competitivas.',
+ 'Comunicaciones':'La inversión pública en este ámbito busca que las personas accedan a los servicios del Estado y a la conectividad en condiciones equitativas.',
+ 'Multisectorial':'La inversión pública en equipamiento social y comunitario busca que las personas cuenten cerca de su hogar con espacios de atención, encuentro y servicios.'};
+function politicaDe(P){const T=tipo((P.g||{}).tip)||{},s31=typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s=POL[(P.g||{}).tip]||POL[T.sector]||'';
+ return [s,s31?`En ese marco, la iniciativa se formula como proyecto menor a 5.000 UTM y usa como referencia técnica los Requisitos de Información Sectorial (RIS) 2026${T.sub?' del subsector '+T.sub:''}.`:`En ese marco, la iniciativa se formula conforme a los Requisitos de Información Sectorial (RIS) 2026${T.sub?' del subsector '+T.sub:''} del Sistema Nacional de Inversiones, que definen los antecedentes, la metodología y los criterios con que se analiza este tipo de proyectos.`].filter(Boolean).join('\n\n')}
+function alcanceDe(P){const g=P.g||{},M=P.meta||{},T=tipo(g.tip)||{},CH=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null,p=CH?CH.proceso(P):'Construcción',n=num(g.pobObj),E=edadDe(g.tip),nom=sinPar(etiqueta(P).obj||T.nombre||'').replace(/^./,c=>c.toLowerCase());
+ return `La iniciativa considera ${artProc(p)} de ${nom||'la infraestructura'}${g.lugar?' en '+g.lugar:''}${M.comuna?', comuna de '+M.comuna:''}${n?`, y está dirigida a ${fmt(n)} ${E?E.t:'personas'}`:''}. Postula a la etapa de ${etapaNom(g.etapa).toLowerCase()}${M.institucion?' y su operación queda a cargo de '+(/^(la|el|los|las)\s/i.test(M.institucion)?M.institucion:/^(municipalidad|corporaci|universidad|delegaci|seremi|secretar|direcci|junta|fundaci)/i.test(M.institucion)?'la '+M.institucion:M.institucion):''}.`}
 const CE_GEN={c:[['Recursos municipales y sectoriales insuficientes','Los recursos propios de la institución responsable no permiten financiar una inversión de esta magnitud, por lo que la brecha se ha mantenido en el tiempo.']],e:[['Deterioro de la calidad de vida de la población','En conjunto, los efectos descritos reducen el bienestar de la población del área de influencia y profundizan las brechas territoriales.']]};
 function ceTexto(k,tipo,D){
  // k: clave de PROB; tipo 'c' o 'e'; D: {com,obj,u,C,X3}
@@ -230,18 +272,18 @@ function etiqueta(P){const S=P.s31||{},T=tipo((P.g||{}).tip)||{};const s31=typeo
  return s31?{sector:S.cat,sub:S.sub,nombre:S.cat+' · '+S.sub,obj:S.sub}:{sector:T.sector||'',sub:T.sub||'',nombre:T.nombre||'',obj:String(T.nombre||'').split(':')[0]}}
 function generar(P,soloVacios){
  const g=P.g,T=tipo(g.tip)||{},M=P.meta,com=M.comuna||'la comuna',nom=T.nombre||'la iniciativa',u=T.unidad||'usuarios';
- const R0=T.ris&&CAT?CAT.ris[T.ris[0]]:null;
  const put=(o,k,v)=>{if(!soloVacios||!String(o[k]||'').trim())o[k]=v};
- const cort=(s,n)=>{s=String(s||'');if(s.length<=n)return s;const i=s.lastIndexOf('. ',n);return s.slice(0,i>200?i+1:n)};
- put(P.textos,'politica',R0&&R0.orientaciones?cort(R0.orientaciones,1600):`La iniciativa se enmarca en las orientaciones del sector ${T.sector||''} y en los instrumentos de planificación comunal y regional vigentes.`);
- put(P.textos,'alcance',R0&&R0.alcance?cort(R0.alcance,900):'');
- const ET=etiqueta(P),obj=low(ET.obj||nom.split(':')[0]);
+  put(P.textos,'politica',politicaDe(P));
+ put(P.textos,'alcance',alcanceDe(P));
+ const ET=etiqueta(P),obj=sinPar(low(ET.obj||nom.split(':')[0]));
  const QC=CAL(),soloCal=!!(QC&&QC.solo(P)),porCal=!!(QC&&QC.activa(P));
  put(P.objetivos,'general',`Mejorar el acceso de la población de ${g.lugar?g.lugar+', comuna de '+com+',':com} a los servicios de ${obj}, con una infraestructura que cumpla los estándares técnicos y normativos vigentes.`);
  put(P.objetivos,'especificos',[...(porCal?['Corregir las deficiencias de calidad de la infraestructura existente identificadas en el diagnóstico.']:[]),...(soloCal?[]:[`Reducir el déficit de ${u} estimado en el diagnóstico.`]),`Disponer de una infraestructura que cumpla la normativa vigente y las orientaciones de la RIS 2026 ${ET.sub&&ET.sub!==T.sub?'y del instructivo regional para la tipología '+ET.nombre:'del subsector '+(T.sub||'')}.`,`Asegurar la sostenibilidad de la operación con un modelo de gestión y el compromiso de financiamiento de la institución responsable.`].join('\n'));
- const elegidos=(g.problemas||[]).filter(k=>PROB[k]&&!(soloCal&&['deficit','inexistencia'].includes(k))),ps=(elegidos.length||!soloCal?elegidos:['deterioro']).map(k=>PROB[k]);
- put(P.problema,'central',(soloCal?`Mal estado o estándar insuficiente de la infraestructura existente (${obj.replace(/\s*\(.*?\)/g,'')}) que atiende a la población de ${com}`:`Insuficiente e inadecuada oferta de ${obj} para la población de ${com}`)+(g.lugar?`, en ${g.lugar}`:'')+'.');
- const SX=CE_SECT[T.sector]||{c:[],e:[]};
+ const nuevaOb=typeof PerfilaCoh!=='undefined'&&!PerfilaCoh.existe(P);
+ // En una obra nueva no se explica el problema por el deterioro de lo que no se interviene.
+ const elegidos=(g.problemas||[]).filter(k=>PROB[k]&&!(soloCal&&['deficit','inexistencia'].includes(k))&&!(nuevaOb&&!porCal&&k==='deterioro')),ps=(elegidos.length||!soloCal?elegidos:['deterioro']).map(k=>PROB[k]);
+ put(P.problema,'central',(soloCal?`Mal estado o estándar insuficiente de la infraestructura existente (${obj}) que atiende a la población de ${com}`:`Insuficiente e inadecuada oferta de ${obj} para la población de ${com}`)+(g.lugar?`, en ${g.lugar}`:'')+'.');
+ const SX=ceSect(T,P);
  const QCg=CAL(),deCant=QCg&&QCg.solo(P)?/diversificaci[oó]n de la oferta|d[eé]ficit de (espacios|recintos)|crecimiento urbano sin equipamiento|insuficiente infraestructura|matr[ií]cula concentrada/i:null; // un proyecto solo de calidad no se explica por falta de cantidad
  put(P.problema,'causas',ps.map(p=>p.c).concat(SX.c.map(x=>x[0]).filter(x=>!deCant||!deCant.test(x)),CE_GEN.c.map(x=>x[0])).join('\n'));
  put(P.problema,'efectos',ps.map(p=>p.e).concat(SX.e.map(x=>x[0]),CE_GEN.e.map(x=>x[0])).join('\n'));
@@ -270,9 +312,9 @@ function doc(E){
  const K=P.claves||{},tema=PF?PF.temaDe(g.tip,Tp.nombre,Tp.sector):'general';
  const alt2=C.alts.filter((a,i)=>i!==C.best&&a.invM).sort((a,b)=>(cb?b.van-a.van:a.vac-b.vac))[0];
  const PM=PTM(P),S={tema,com,reg,uvInfo:(K&&K.uvInfo)||[],nombre:M.nombre||Tp.nombre,lugar:g.lugar,direccion:K.direccion,terreno:K.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:g.tip,erdCat:TR?TR.erdDe(reg||M.region):null,ofe:C.oferta||null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},etapa:g.etapa,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
-  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',s31:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s31docs:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?PerfilaS31.docs(P).map(([k,t])=>[t+(n=>n?'. '+n+'.':'')(PM?PM.notaDoc(P,t):''),({ok:'Adjunto',na:'No aplica'})[PerfilaS31.estadoDoc(P,k).st]||'Pendiente']):null,kind:'obra',X3,
+  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',docs:risItems(P).map(x=>[x.req,({ok:'Adjunto',na:'No aplica'})[((P.g||{}).ris||{})[x.k]]||'Pendiente']),s31:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s31docs:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?PerfilaS31.docs(P).map(([k,t])=>[t+(n=>n?'. '+n+'.':'')(PM?PM.notaDoc(P,t):''),({ok:'Adjunto',na:'No aplica'})[PerfilaS31.estadoDoc(P,k).st]||'Pendiente']):null,kind:'obra',X3,
   pobComuna:X3&&X3.com?X3.com.pob:0,pobAfect:num(g.pobRef),pobObj:num(g.pobObj),benefDir:num(g.pobObj),inst:M.institucion,bip:CH?CH.bip(M.idi):M.idi,fecha:M.fecha,
-  mantResp:M.institucion,opAnual:A?A.coM:0,alt:an?an.nombre:'',difPct:(A&&alt2)?(cb?null:(A.vac-alt2.vac)/alt2.vac):null,deficit:C.def1>0&&!C.sinDem&&!(CAL()&&CAL().solo(P))?C.def1:0,
+  mantResp:M.institucion,edad:(edadDe(g.tip)||{}).t||'',temaTxt:g.tip==='edu-parvularia'?'parvularia':'',nadaExiste:!!CH&&!CH.existe(P)&&!(C.of>0),opAnual:A?A.coM:0,alt:an?an.nombre:'',difPct:(A&&alt2)?(cb?null:(A.vac-alt2.vac)/alt2.vac):null,deficit:C.def1>0&&!C.sinDem&&!(CAL()&&CAL().solo(P))?C.def1:0,
   causa:CAL()&&CAL().solo(P)?'el estado y el estándar de la infraestructura existente':'la falta de capacidad y de estándar de la infraestructura',prcZona:(()=>{try{const q=X3&&X3.prc&&X3.prc.q;if(q&&q.zona&&typeof PerfilaPRC!=='undefined'){const z=PerfilaPRC.propZona(q.zona);return z.cod+(z.nom?' ('+z.nom+')':'')}}catch(e){}return K.prcZona||''})()};
  // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
  if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;
@@ -322,7 +364,7 @@ function doc(E){
  // 5. Problema
  X.push(H1('Identificación del problema'));
  X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),String(P.problema.central)]):PEND('problema central')); // como texto (md): limpia marcadores y markdown
- {const SX=CE_SECT[Tp.sector]||{c:[],e:[]},pobIng=X3&&X3.nivel&&X3.nivel.com.pobIng!=null?(X3.nivel.com.pobIng<1?pct(X3.nivel.com.pobIng):fmt1(X3.nivel.com.pobIng)+'%'):null;
+ {const SX0=CE_SECT[Tp.sector]||{c:[],e:[]},SX1=ceSect(Tp,P),SX={c:SX1.c.concat(SX0.c),e:SX1.e.concat(SX0.e)},pobIng=X3&&X3.nivel&&X3.nivel.com.pobIng!=null?(X3.nivel.com.pobIng<1?pct(X3.nivel.com.pobIng):fmt1(X3.nivel.com.pobIng)+'%'):null;
   const Dce={com,u,C,fmt,pct,pobIng,cal:!!(CAL()&&CAL().solo(P))};
   const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>x.t===l);const lt=l.replace(/[.\s]+$/,'');if(dd)return P_([R(lt+'. ',{bold:true}),R(ofe(dd.d))]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
    if(!t){const m=SX[tipoCE].concat(CE_GEN[tipoCE]).find(x=>x[0]===l);if(m)t=m[1].replace(/\{com\}/g,com)}
@@ -471,14 +513,14 @@ function doc(E){
   const LP=LIMP(),frP=LP?LP.esProblema(res):'es '+low(res);
   X.push(P_(`El problema que aborda el estudio en la comuna de ${com} ${frP}.${num(g.pobObj)&&frP.includes(fmt(num(g.pobObj)))?'':` Afecta a ${num(g.pobObj)?fmt(num(g.pobObj))+' personas de la población objetivo':'la población objetivo'}${g.lugar?' de '+g.lugar:''}.`}${C.sinDem?'':` La demanda del primer año alcanza ${fmt(C.dem1)} ${u}, con una oferta actual de ${fmt(C.of)} ${u}${C.oferta&&C.oferta.estimada?', estimada en forma referencial y sujeta a verificación en terreno':''}, lo que deja un ${C.def1>0?'déficit':'superávit'} de ${fmt(Math.abs(C.def1))} ${u}.`}${calW?` ${QCw.solo(P)?'La iniciativa se justifica por la calidad de lo que existe':'A ello se suma un déficit de calidad'}: ${QCw.aspectos(P)} no ${QCw.filas(P).length>1?'alcanzan':'alcanza'} el nivel exigido.`:''}`))}
  if(A&&A.invM)X.push(P_(cb?`Se analizaron ${g.alts.length} alternativas con enfoque costo-beneficio. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)} y un VAN social de ${$(A.van)}.`:`Se analizaron ${g.alts.length} alternativas con enfoque costo-eficiencia. La alternativa recomendada es ${an.nombre}, con una inversión de ${$(A.invM)}, un CAE de ${$(A.cae)}${C.sinDem?'':` y un ${(()=>{const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:null;const ce=AP&&AP.es(P)?(AP.cea(P,C,X3)||[])[C.best]:null;return ce?'costo equivalente por atención de '+$(ce.ceaCon)+' (incluido el costo de los usuarios)':indNom+' de '+$(A.ind)})()}`}.`));
- X.push(P_(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?`Por tratarse de un proyecto menor a 5.000 UTM, exento del informe del Ministerio de Desarrollo Social y Familia, se solicita al Gobierno Regional su revisión técnica y su declaración de admisibilidad para financiar la etapa de ${etapaNom(g.etapa).toLowerCase()} con cargo al Subtítulo 31.`:`Con los antecedentes de la RIS 2026 indicados en el capítulo anterior, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
+ X.push(P_(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?`Por tratarse de un proyecto menor a 5.000 UTM, exento del informe del Ministerio de Desarrollo Social y Familia, se solicita al Gobierno Regional su revisión técnica y su declaración de admisibilidad para financiar la etapa de ${etapaNom(g.etapa).toLowerCase()} con cargo al Subtítulo 31.`:`Con los antecedentes que exige la RIS 2026, ordenados en la carpeta digital del BIP, se solicita la recomendación técnico-económica (RS) para la etapa de ${etapaNom(g.etapa).toLowerCase()}.`));
 
 
  // fundamentación comunal neutral (no sectorial)
  function FUG(k){const out=[],X=X3;if(!X)return out;const N=X.nivel||{},C3=X.com,Rg=X.reg;
   const cmp=(a,b,t=0.05)=>!b?'':a>b*(1+t)?'superior al':a<b*(1-t)?'inferior al':'',margen=(v,r)=>typeof PerfilaCoh!=='undefined'&&PerfilaCoh.enMargen(v,r);
   if(k==='loc'&&X.km2&&N.reg&&N.reg.km2){const dR=N.reg.pob/N.reg.km2;out.push(P_(`La densidad comunal es ${cmp(X.dens,dR)||'similar al'} promedio regional (${fmt1(dR)} habitantes por km²). ${X.dens>2000?'Es un territorio urbano denso, donde la localización del proyecto debe privilegiar la cercanía a la población y al transporte público.':X.dens>100?'La comuna combina áreas urbanas consolidadas con sectores de menor densidad, por lo que la localización debe privilegiar la accesibilidad desde los principales ejes.':'Es un territorio extenso y de baja densidad, donde la distancia y el tiempo de traslado son determinantes para el acceso al servicio.'}`))}
-  if(k==='pobreza'&&X.pobz&&X.pobz.ing&&N.reg)out.push(P_(`La pobreza por ingresos de ${com} (${fmt1(X.pobz.ing[1])}%) es ${margen(X.pobz.ing,N.reg.pobIng)?'similar al':cmp(X.pobz.ing[1],N.reg.pobIng,0.1)||'similar al'} promedio regional (${fmt1(N.reg.pobIng)}%)${margen(X.pobz.ing,N.reg.pobIng)?', porque la diferencia está dentro del margen de la estimación':''}. La población en situación de pobreza depende en mayor medida de los servicios públicos, lo que refuerza la pertinencia de una inversión pública en el territorio.`));
+  if(k==='pobreza'&&X.pobz&&X.pobz.ing&&N.reg)out.push(P_(`La pobreza por ingresos de ${com} (${fmt1(X.pobz.ing[1])}%) es ${margen(X.pobz.ing,N.reg.pobIng)?'similar al':cmp(X.pobz.ing[1],N.reg.pobIng,0.1)||'similar al'} promedio regional (${fmt1(N.reg.pobIng)}%)${margen(X.pobz.ing,N.reg.pobIng)?', porque la diferencia está dentro del margen de la estimación':''}. La población en situación de pobreza depende en mayor medida de los servicios públicos, lo que ${!margen(X.pobz.ing,N.reg.pobIng)&&cmp(X.pobz.ing[1],N.reg.pobIng,0.1)==='superior al'?'refuerza la pertinencia de una inversión pública en el territorio':'se considera al localizar y focalizar el proyecto'}.`));
   if(k==='urbano'&&X.perm&&X.perm.length){const h=X.c0.hog||0;out.push(P_(`Las viviendas autorizadas en el período ${PerfilaCoh.permisos(X.perm,h,{t:'aumentará la población del área de influencia y la demanda del servicio'})}.`))}
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
@@ -487,11 +529,11 @@ function mkFUG(E){const {P_,X3,com}=E;
  function FUG(k){const out=[],X=X3;if(!X)return out;const N=X.nivel||{},C3=X.com,Rg=X.reg;
   const cmp=(a,b,t=0.05)=>!b?'':a>b*(1+t)?'superior al':a<b*(1-t)?'inferior al':'',margen=(v,r)=>typeof PerfilaCoh!=='undefined'&&PerfilaCoh.enMargen(v,r);
   if(k==='loc'&&X.km2&&N.reg&&N.reg.km2){const dR=N.reg.pob/N.reg.km2;out.push(P_(`La densidad comunal es ${cmp(X.dens,dR)||'similar al'} promedio regional (${fmt1(dR)} habitantes por km²). ${X.dens>2000?'Es un territorio urbano denso, donde la localización del proyecto debe privilegiar la cercanía a la población y al transporte público.':X.dens>100?'La comuna combina áreas urbanas consolidadas con sectores de menor densidad, por lo que la localización debe privilegiar la accesibilidad desde los principales ejes.':'Es un territorio extenso y de baja densidad, donde la distancia y el tiempo de traslado son determinantes para el acceso al servicio.'}`))}
-  if(k==='pobreza'&&X.pobz&&X.pobz.ing&&N.reg)out.push(P_(`La pobreza por ingresos de ${com} (${fmt1(X.pobz.ing[1])}%) es ${margen(X.pobz.ing,N.reg.pobIng)?'similar al':cmp(X.pobz.ing[1],N.reg.pobIng,0.1)||'similar al'} promedio regional (${fmt1(N.reg.pobIng)}%)${margen(X.pobz.ing,N.reg.pobIng)?', porque la diferencia está dentro del margen de la estimación':''}. La población en situación de pobreza depende en mayor medida de los servicios públicos, lo que refuerza la pertinencia de una inversión pública en el territorio.`));
+  if(k==='pobreza'&&X.pobz&&X.pobz.ing&&N.reg)out.push(P_(`La pobreza por ingresos de ${com} (${fmt1(X.pobz.ing[1])}%) es ${margen(X.pobz.ing,N.reg.pobIng)?'similar al':cmp(X.pobz.ing[1],N.reg.pobIng,0.1)||'similar al'} promedio regional (${fmt1(N.reg.pobIng)}%)${margen(X.pobz.ing,N.reg.pobIng)?', porque la diferencia está dentro del margen de la estimación':''}. La población en situación de pobreza depende en mayor medida de los servicios públicos, lo que ${!margen(X.pobz.ing,N.reg.pobIng)&&cmp(X.pobz.ing[1],N.reg.pobIng,0.1)==='superior al'?'refuerza la pertinencia de una inversión pública en el territorio':'se considera al localizar y focalizar el proyecto'}.`));
   if(k==='urbano'&&X.perm&&X.perm.length){const h=X.c0.hog||0;out.push(P_(`Las viviendas autorizadas en el período ${PerfilaCoh.permisos(X.perm,h,{t:'aumentará la población del área de influencia y la demanda del servicio'})}.`))}
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+const API={edadDe,pobUV,politicaDe,alcanceDe,coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);
