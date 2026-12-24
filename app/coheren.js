@@ -123,6 +123,40 @@ const METS=[[/deportes[-_ ]*(\d{4})/i,'Metodología de Formulación y Evaluació
 function metodologia(archivo){const a=String(archivo||'').replace(/\.pdf$/i,'').replace(/^\d+wpdm_/,'');const y=(a.match(/(?:^|\D)(20[0-3]\d)(?=\D|$)/)||[])[1]||(a.match(/\d{2}(20[0-3]\d)$/)||[])[1]||(a.match(/(20[12]\d)(?:0\d|1[0-2])[0-3]\d$/)||[])[1]||'';const f=METS.find(([r])=>r.test(a));
  if(f)return f[1]+(y?' ('+y+')':'');return a.replace(/^[\d_]+/,'').replace(/[-_]+/g,' ').replace(/\s+(final|vf|v\d[\d.]*)\b/gi,'').replace(/\bMetodologi?I?a\b/gi,'Metodología').trim()}
 
-const API={alinear,positivo,fines,medioDe,medios,proceso,existe,altDef,ALT0,textoProceso,descCorta,clima,iluminacion,sinLuz,refsTema,metodologia,CONTEXTO};
+/* ---------- Avisos de coherencia entre pasos (todas las vías) ---------- */
+const nume=x=>{const v=typeof x==='number'?x:parseFloat(String(x==null?'':x).replace(/\./g,'').replace(',','.'));return isFinite(v)?v:0};
+const milesTxt=n=>Math.round(n).toLocaleString('de-DE');
+// Partidas que se miden sobre el suelo: no pueden superar la superficie del terreno. Muros, pinturas y cierres no cuentan.
+const EN_SUELO=/escarpe|trazado|replant|nivelaci|limpieza|carpeta|pavimento|radier|base\s+(granular|estabiliz)|estabilizad|sub\s*-?\s*base|c[eé]sped|pasto|maicillo|baldosa|adoqu[ií]n|asfalto|caucho/i,NO_SUELO=/muro|fachada|cielo|cubierta|techumbre|estuco|pintura|moldaje|cierre|reja/i;
+function supTerreno(P){const K=P.claves||{},PT=typeof PerfilaPuntos!=='undefined'?PerfilaPuntos:null;if(PT&&PT.multi(P)){const L=PT.lista(P).map(p=>nume(p.sup));return L.every(x=>x>0)?L.reduce((a,b)=>a+b,0):0}return nume(K.supTerreno)}
+function supExcedida(P){const sup=supTerreno(P);if(!sup)return null;let m=null;((P.pptoDet||{}).items||[]).forEach(x=>{if(!x||!/^m(2|²|ts?2)\.?$/i.test(String(x[2]||'').trim()))return;const q=nume(x[3]),t=String(x[1]||'');if(q>sup*1.02&&EN_SUELO.test(t)&&!NO_SUELO.test(t)&&(!m||q>m.q))m={q,t:t.trim(),sup}});return m}
+// Primer año de operación: el del mes siguiente al término de la última actividad de la carta Gantt.
+function anioOperacion(P){const c=P.crono||{},m=/^(\d{4})-(\d{1,2})/.exec(String(c.inicio||''));if(!m||!(P.gantt||[]).length)return 0;let fin=0;const PC=typeof PerfilaCore!=='undefined'?PerfilaCore:null;
+ try{if(PC&&PC.calcularCronograma)fin=Math.max(0,...PC.calcularCronograma({inicio:c.inicio,plazo_dias:nume(c.dias)||null,actividades:P.gantt.map(g=>({actividad:String(g[0]||''),mes_inicio:nume(g[1]),mes_termino:nume(g[2])}))},1).actividades.map(a=>a.mes_termino))}catch(e){}
+ if(!fin)fin=Math.max(0,...P.gantt.map(g=>nume(g[2])));return fin?+m[1]+Math.floor((+m[2]-1+fin)/12):0}
+// Recintos de la base de Perfila que están dentro del radio del catastro y no figuran en él. La app los carga en segundo plano.
+const FALTAN=new WeakMap();
+const metros=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*6371000};
+function radioCat(P){const ds=((P.ev||{}).cat||[]).filter(r=>r&&r[0]).map(r=>nume(r[3])).filter(x=>x>0);return ds.length?Math.min(1000,Math.max(400,Math.ceil(Math.max(...ds)/100)*100)):500}
+function faltantes(P,base){const K=P.claves||{},PT=typeof PerfilaPuntos!=='undefined'?PerfilaPuntos:null,u=Array.isArray(K.ubic)&&isFinite(+K.ubic[0])&&isFinite(+K.ubic[1])?[+K.ubic[0],+K.ubic[1]]:null;if(!u)return [];
+ const cen=PT&&PT.multi(P)?PT.lista(P).filter(p=>p.ubic).map(p=>[+p.ubic[0],+p.ubic[1]]):[u],R=radioCat(P),cat=((P.ev||{}).cat||[]).filter(r=>r&&r[0]),visto=new Set(K.catRev||[]),out=[];
+ (base||[]).forEach(x=>{const p=[+x.lat,+x.lon],d=Math.min(...cen.map(c=>metros(c,p)));if(d>R||visto.has(String(x.id)))return;
+  if(cat.some(r=>Array.isArray(r[5])&&metros([+r[5][0],+r[5][1]],p)<20)||(x.nombre&&cat.some(r=>!Array.isArray(r[5])&&norm(r[0])===norm(x.nombre)))||out.some(o=>metros(o.p,p)<20))return;out.push({id:String(x.id),p,d:Math.round(d),n:x.nombre||(x.calle?'recinto en '+x.calle:'recinto sin nombre')})});
+ return out.sort((a,b)=>a.d-b.d)}
+const setFaltan=(P,L)=>{FALTAN.set(P,L||[])},getFaltan=P=>FALTAN.get(P)||[];
+// c: capítulo de cada aviso en la vía {oferta, terreno, base}; los que no aplican a la vía se omiten.
+function avisos(P,c){const O=[],F=c.oferta==null?[]:getFaltan(P);
+ if(F.length){const n=F.length,l=F.slice(0,6).map(x=>`${x.n} (${milesTxt(x.d)} m)`).join(', ');O.push({cap:c.oferta,nivel:'aviso',fix:'cat',t:`La base de recintos de Perfila tiene ${n===1?'un recinto':n+' recintos'} a menos de ${milesTxt(radioCat(P))} m que no ${n===1?'está':'están'} en el catastro: ${l}${n>6?' y '+(n-6)+' más':''}. Agrégal${n===1?'o':'os'} al catastro, o márcal${n===1?'o':'os'} como revisad${n===1?'o':'os'} si ${n===1?'es':'alguno es'} el recinto del proyecto o no corresponde.`})}
+ const s=c.terreno==null?null:supExcedida(P);if(s)O.push({cap:c.terreno,nivel:'aviso',t:`La superficie del terreno (${milesTxt(s.sup)} m²) es menor que la partida "${s.t}" (${milesTxt(s.q)} m²). Corrige la superficie o la cubicación: el analista compara ambas.`});
+ if(c.base!=null&&P.g){const a=anioOperacion(P),b=nume(P.g.base);if(a&&b&&a>b+1)O.push({cap:c.base,nivel:'aviso',t:`El año base (${b}) no calza con la carta Gantt: el horizonte parte en ${b+1}, pero la operación comienza en ${a}. Usa ${a-1} como año base; el VAC y el CAE no cambian.`})}
+ return O}
+
+/* ---------- Uso de suelo ---------- */
+// Una frase propia sobre el uso que el plan regulador asigna al predio se reemplaza por lo que dice la zona consultada.
+const RX_USO=/\b(uso|usos|destino|zonificaci[oó]n)\b.{0,90}\b(plan regulador|PRC)\b.{0,60}\b(asigna|otorga|define|establece|destina|contempla|fija)|\b(plan regulador|PRC)\b.{0,60}\b(asigna|otorga|define|establece|destina|contempla|fija)\w*.{0,60}\b(uso|destino)\b/i;
+function usoSuelo(t,z){const s=String(t==null?'':t);if(!z||!z.cod||!RX_USO.test(s))return s;const zona=new RegExp('\\bzona\\s+'+String(z.cod).replace(/[^\w]/g,'\\$&')+'(?!\\w)','i');
+ return s.split(/(?<=[.!?])(\s+)(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>!RX_USO.test(o)||zona.test(o)?o:z.ok?`El predio se emplaza en la zona ${z.cod} del plan regulador, que admite el uso de ${z.uso}, por lo que el proyecto no requiere modificar la normativa.`:`El predio se emplaza en la zona ${z.cod} del plan regulador, y la compatibilidad de uso se acredita con el Certificado de Informaciones Previas (CIP).`).join('')}
+
+const API={avisos,supExcedida,anioOperacion,faltantes,radioCat,setFaltan,getFaltan,usoSuelo,alinear,positivo,fines,medioDe,medios,proceso,existe,altDef,ALT0,textoProceso,descCorta,clima,iluminacion,sinLuz,refsTema,metodologia,CONTEXTO};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaCoh=API;
 })(typeof window!=='undefined'?window:globalThis);

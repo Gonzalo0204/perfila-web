@@ -109,6 +109,7 @@ function observaciones(P,C){
  if(!num(P.alts[C.best]?.valorTerreno))add(11,'aviso','La alternativa seleccionada no valora el terreno. La metodología pide valorarlo si tiene uso alternativo; confirma el criterio con la SEREMI.');
  if(!String(P.fin.respaldoMinsal).trim()&&C.finTot[1])add(12,'aviso','El aporte MINSAL debe respaldarse con el convenio o el marco presupuestario de la Subsecretaría de Redes Asistenciales.');
  const pend=P.ris.filter(r=>/adjuntar/i.test(r[1]));if(pend.length)add(13,'aviso',`Faltan ${pend.length} antecedentes de la RIS por adjuntar.`);
+ if(typeof PerfilaCoh!=='undefined')o.push(...PerfilaCoh.avisos(P,{terreno:7}));
  return o;
 }
 
@@ -194,7 +195,11 @@ function buildDoc0(P,D,ctx){
  const CH0=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null,L0=LIMP(),IDX=L0&&ctx&&ctx._toc?L0.indiceDe(ctx._toc):[],LREV=[];
  // Conteo único de recintos del catastro (total del entorno y dentro de la UV): corrige cualquier otra cifra en el texto.
  const CC=(()=>{try{const G=typeof PerfilaG2!=='undefined'?PerfilaG2:null,TRc=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null;return G&&TRc&&TRc.catConteo&&((P.ev||{}).cat||[]).length?TRc.catConteo(G.recintosCat(P),P.claves):null}catch(e){return null}})();
- const limpiaR=t=>{let s=String(t);if(!L0||!s)return s;if(s.indexOf('|')>=0)s=L0.sinTablaMd(s).replace(/\n+/g,' ');if(L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}s=cortadas(s);if(CH0)s=CH0.textoProceso(s,P);if(IDX.length){if(CH0)s=CH0.refsTema(s,IDX);s=L0.refsIndice(s,IDX)}return L0.puntuacion(L0.siglas(s))};
+ // Uso de suelo del proyecto y zona del plan regulador donde está el terreno (para la sección del PRC y para corregir los textos).
+ const KW_USO=(()=>{const tp=P.v&&P.v.tip?String(P.v.tip):'';if(/plaza|luminar|veredas|paradero/.test(tp))return [/áreas? verdes|espacio público|esparcimiento/i,'área verde y espacio público'];if(/cancha|deport/.test(tp))return [/deport/i,'equipamiento deportivo'];if(/sede|social/.test(tp))return [/social/i,'equipamiento social'];
+    const sec=(P.g&&typeof PerfilaG2!=='undefined'&&PerfilaG2.tipo(P.g.tip)||{}).sector||(P.g?'':'Salud');const m={'Salud':[/salud/i,'equipamiento de salud'],'Educación':[/educaci/i,'equipamiento de educación'],'Deporte':[/deport/i,'equipamiento deportivo'],'Cultura y patrimonio':[/cultura/i,'equipamiento de cultura'],'Seguridad pública':[/seguridad/i,'equipamiento de seguridad'],'Justicia':[/seguridad|servicios/i,'equipamiento de servicios'],'Vivienda y Desarrollo urbano':[/áreas? verdes|esparcimiento|espacio público/i,'área verde y espacio público']};return m[sec]||null})();
+ const ZUSO=(()=>{try{const q=ctx&&ctx.prc&&ctx.prc.q,PR=typeof PerfilaPRC!=='undefined'?PerfilaPRC:null,z=q&&q.zona&&PR&&!q.dist&&PR.propZona(q.zona);return z?{cod:z.cod,uso:KW_USO?KW_USO[1]:'',ok:!!(KW_USO&&z.uperm&&KW_USO[0].test(z.uperm))}:null}catch(e){return null}})();
+ const limpiaR=t=>{let s=String(t);if(!L0||!s)return s;if(s.indexOf('|')>=0)s=L0.sinTablaMd(s).replace(/\n+/g,' ');if(L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}s=cortadas(s);if(CH0){s=CH0.textoProceso(s,P);if(ZUSO)s=CH0.usoSuelo(s,ZUSO)}if(IDX.length){if(CH0)s=CH0.refsTema(s,IDX);s=L0.refsIndice(s,IDX)}return L0.puntuacion(L0.siglas(s))};
  // Último seguro: oración cortada por un dato faltante ("… se requiere y.") fuera del Word y anotada en la hoja de revisión.
  const cortadas=s=>{if(!L0)return s;const r=L0.sinCortadas(s);r.quitadas.forEach(q=>LREV.push('Oración sin su dato, retirada del Word: '+q));return r.texto};
  const R=(t,o={})=>new TextRun({text:limpiaR(MARCA.test(String(t))?sinMarcas(t):String(t)), /* ningún [DATO PENDIENTE] llega al Word: va a la hoja de revisión */size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});
@@ -274,8 +279,7 @@ function buildDoc0(P,D,ctx){
    X.push(P_(`${PMP?'El recinto P1':'El terreno del proyecto'}${M.direccion||(P.claves&&P.claves.direccion)?' ('+(M.direccion||P.claves.direccion)+')':''} se emplaza en la zona ${z.cod}${z.nom&&z.nom!==z.cod?' ('+z.nom.replace(z.cod,'').trim()+')':''} del plan regulador${q.dist?`, que corresponde a la zona más cercana al punto indicado (${q.dist} m), por ubicarse este sobre la vialidad`:''}.`));
    const rz=[];if(z.uperm)rz.push(['Usos permitidos',z.uperm]);if(z.uproh)rz.push(['Usos prohibidos',z.uproh]);
    if(rz.length){X.push(T(['Norma','Zona '+z.cod],rz,[2238,6600],{num:false}));X.push(CAP('Usos de suelo de la zona '+z.cod,'MINVU, zonificación PRC en GeoIDE (2026), según ordenanza local'))}
-   const kw=(()=>{const tp=P.v&&P.v.tip?String(P.v.tip):'';if(/plaza|luminar|veredas|paradero/.test(tp))return [/áreas? verdes|espacio público|esparcimiento/i,'área verde y espacio público'];if(/cancha|deport/.test(tp))return [/deport/i,'equipamiento deportivo'];if(/sede|social/.test(tp))return [/social/i,'equipamiento social'];
-    const sec=(P.g&&typeof PerfilaG2!=='undefined'&&PerfilaG2.tipo(P.g.tip)||{}).sector||(P.g?'':'Salud');const m={'Salud':[/salud/i,'equipamiento de salud'],'Educación':[/educaci/i,'equipamiento de educación'],'Deporte':[/deport/i,'equipamiento deportivo'],'Cultura y patrimonio':[/cultura/i,'equipamiento de cultura'],'Seguridad pública':[/seguridad/i,'equipamiento de seguridad'],'Justicia':[/seguridad|servicios/i,'equipamiento de servicios'],'Vivienda y Desarrollo urbano':[/áreas? verdes|esparcimiento|espacio público/i,'área verde y espacio público']};return m[sec]||null})();
+   const kw=KW_USO;
    if(kw&&z.uperm){const ok=kw[0].test(z.uperm),no=z.uproh&&kw[0].test(z.uproh)&&!ok;X.push(P_(ok?`El uso de ${kw[1]} está entre los usos permitidos de la zona, por lo que el proyecto es compatible con el instrumento de planificación vigente. Esta compatibilidad se acreditará con el Certificado de Informaciones Previas (CIP) de la Dirección de Obras Municipales.`:no?`El uso de ${kw[1]} figura entre los usos prohibidos de la zona. El proyecto debe acreditar su compatibilidad mediante el Certificado de Informaciones Previas o evaluar otra localización.`:`El uso de ${kw[1]} no aparece en forma explícita en el resumen de usos de la zona; su compatibilidad se verificará con la ordenanza local y el Certificado de Informaciones Previas (CIP) de la Dirección de Obras Municipales.`))}}
   else if(zM)X.push(P_(`Según la información entregada por la institución, el terreno se emplaza en la zona ${zM} del plan regulador, compatibilidad que se acreditará con el Certificado de Informaciones Previas (CIP) de la Dirección de Obras Municipales.`));
   else X.push(PEND('zona del PRC donde se emplaza el terreno y sus usos permitidos (marcar el terreno en el mapa del paso de terreno o adjuntar el CIP)'));
@@ -526,14 +530,14 @@ function buildDoc0(P,D,ctx){
  X.push(P_(`La alternativa de menor costo equivalente por atención es ${an.nombre}, con ${$(A.cea)} por atención y una inversión total de ${$(C.invTotal)}. Los resultados de la evaluación social respaldan la construcción del SAR${nomSAR?' '+nomSAR:''} en la comuna de ${com}.`));
  X.push(P_('En síntesis:'));X.push(...FU('concl'));
  }
- {const ti=X.findIndex(x=>x instanceof TableOfContents);if(ti>=0&&TOC.length)X[ti]=new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2',cachedEntries:TOC.map(e=>({title:e.title,level:e.level,page:''}))})}
  {const PD=P.pptoDet;if(PD&&(PD.items||[]).length&&((G3&&G3.esVia(P))||(G2&&G2.esGen(P)))){
   X.push(H1('Anexo: presupuesto detallado por partida'));
   X.push(P_(`Detalle del presupuesto oficial del proyecto${PD.archivo?` (archivo "${PD.archivo}")`:''}, con cantidades y precios unitarios netos. Los gastos generales y utilidades y el IVA se agregan al final.`));
   const rows=[];let cap=null,sub=0;const cierra=()=>{if(cap!=null&&cap!=='')rows.push(bold(['','Total '+cap.replace(/^\S+\s+/,'').toLowerCase(),'','','',fmt(Math.round(sub))]))};
   PD.items.forEach(r=>{const c=r[6]||'';if(c!==cap){cierra();cap=c;sub=0;if(c)rows.push(bold([c.split(' ')[0],c.replace(/^\S+\s+/,''),'','','','']))}sub+=num(r[5]);rows.push([String(r[0]||''),String(r[1]||''),String(r[2]||''),fmt2(num(r[3])),fmt(Math.round(num(r[4]))),fmt(Math.round(num(r[5])))])});cierra();
   X.push(T(['Cód.','Partida','Unidad','Cantidad','P. unitario $','Total $'],rows,[850,3150,800,1000,1400,1638],{izq:[1,2]}));X.push(CAP('Presupuesto detallado por partida','presupuesto oficial del proyecto'));
-  X.push(T(['Resumen','Monto $'],RESUMEN(PD.total,num(PD.gg)*100),[5838,3000]));X.push(CAP('Resumen del presupuesto','presupuesto oficial del proyecto'));}}
+  if((G3&&G3.esVia(P))||((P.g||{}).partidas||[]).some(r=>num(r&&r[2])>0))X.push(P_('El resumen con gastos generales, utilidades e IVA se presenta en "Presupuesto".'));else{X.push(T(['Resumen','Monto $'],RESUMEN(PD.total,num(PD.gg)*100),[5838,3000]));X.push(CAP('Resumen del presupuesto','presupuesto oficial del proyecto'))}}}
+ {const ti=X.findIndex(x=>x instanceof TableOfContents);if(ti>=0&&TOC.length)X[ti]=new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2',cachedEntries:TOC.map(e=>({title:e.title,level:e.level,page:''}))})}
  const doc=new Document({creator:'Perfila',title:'Preinversional '+(M.nombre||''),
   styles:{default:{document:{run:{font:'Arial',size:SZ}}},paragraphStyles:[
    {id:'Heading1',name:'Heading 1',basedOn:'Normal',next:'Normal',quickFormat:true,run:{font:'Arial',size:22,bold:true,color:'000000'},paragraph:{spacing:{before:320,after:160},keepNext:true,outlineLevel:0}},

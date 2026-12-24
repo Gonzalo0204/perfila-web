@@ -132,6 +132,7 @@ function observaciones(P,C){
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)){const np=PerfilaS31.docs(P).filter(([k])=>PerfilaS31.estadoDoc(P,k).st==='pend').length;if(np)add(11,'aviso',`Quedan ${np} antecedentes de la carpeta digital del BIP por adjuntar.`)}
  else if(R.length&&pend)add(11,'aviso',`Quedan ${pend} antecedentes RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))O.push(...PerfilaS31.observaciones(P));
+ if(typeof PerfilaCoh!=='undefined')O.push(...PerfilaCoh.avisos(P,{oferta:6,terreno:7,base:5}));
  return O;
 }
 function risItems(P){const g=P.g,T=tipo(g.tip);if(!T||!CAT)return [];const out=[];

@@ -306,4 +306,41 @@ await ok('el Word no trae instrucciones, afirmaciones sin respaldo ni la cobertu
     assert.doesNotMatch(w, /cubre solo el 0,0%|ya operan cerca de su capacidad|debe indicar si|Este tamaño cubre el déficit|Indicador \(SAE 2024\)/); }
 });
 
+await ok('avisa superficie del presupuesto mayor que el terreno, en todas las vías', () => {
+  const V = ctx.PerfilaV, it = [['2.2', 'Escarpe y limpieza de terreno', 'm2', 963, 6850, 6596550, ''], ['3', 'Pintura de muros', 'm2', 2000, 1, 2000, ''], ['4', 'Cierre', 'Ml', 5000, 1, 5000, '']];
+  const via = menor(); via.claves.fondo = via.meta.fuente = 'FRIL'; via.g = null; via.v = Object.assign(V.nuevoV('fril-cancha'), { cant: 800, benefDir: 5000, terreno: 'propio' });
+  for (const [P, obs] of [[menor(), (x) => G2.observaciones(x, G2.calc(x))], [via, (x) => V.observaciones(x, V.calc(x))]]) {
+    const hay = () => obs(P).filter((o) => /superficie del terreno/.test(o.t));
+    P.pptoDet = { items: it, gg: 0.25, total: 1e8 }; P.claves.supTerreno = 890;
+    assert.equal(hay().length, 1); assert.match(hay()[0].t, /890 m².*Escarpe.*963 m²/);
+    P.claves.supTerreno = 970; assert.equal(hay().length, 0, 'muros y cierres no cuentan'); P.claves.supTerreno = ''; assert.equal(hay().length, 0);
+  }
+});
+await ok('avisa los recintos de la base que faltan en el catastro', () => {
+  const P = menor(); P.claves.ubic = [-33.6, -70.6]; P.ev.cat = [['Cancha A', 'Multicancha', '', 380, '', [-33.6, -70.597]]];
+  const b = (id, lat, lon, nombre) => ({ id, lat, lon, nombre });
+  const L = Array.from(CO.faltantes(P, [b('1', -33.6, -70.597, 'Cancha A'), b('2', -33.601, -70.6, 'Cancha B'), b('3', -33.62, -70.6, 'Lejana'), b('4', -33.60101, -70.6, 'Duplicada'), b('5', -33.6, -70.6018, 'Cancha A')]));
+  assert.deepEqual(L.map((x) => x.n), ['Cancha B', 'Cancha A'], 'otro recinto con el mismo nombre, en otro lugar, también falta'); L.length = 1;
+  CO.setFaltan(P, L); assert.ok(G2.observaciones(P, G2.calc(P)).some((o) => o.fix === 'cat' && /Cancha B \(111 m\)/.test(o.t)));
+  P.claves.catRev = ['2']; assert.equal(CO.faltantes(P, [b('2', -33.601, -70.6, 'Cancha B')]).length, 0);
+});
+await ok('avisa si el horizonte parte antes de terminar la obra, y cambiar el año base no altera VAC ni CAE', () => {
+  const P = menor(); P.gantt = [['Licitación', 1, 3], ['Ejecución de obras', 4, 9], ['Recepción', 10, 11]]; P.crono = { inicio: '2027-03' }; P.g.base = 2026;
+  assert.equal(CO.anioOperacion(P), 2028); const c0 = G2.calc(P);
+  assert.ok(G2.observaciones(P, c0).some((o) => /Usa 2027 como año base/.test(o.t)));
+  P.g.base = 2027; const c1 = G2.calc(P); assert.ok(!G2.observaciones(P, c1).some((o) => /como año base/.test(o.t)));
+  assert.deepEqual(Array.from(c1.alts, (a) => [a.vac, a.cae]), Array.from(c0.alts, (a) => [a.vac, a.cae]));
+});
+await ok('el uso de suelo del texto coincide con la zona del plan regulador', () => {
+  const t = 'El terreno es municipal. El uso de suelo deportivo y de área verde que el Plan Regulador Comunal (PRC) asigna al predio permite el mejoramiento sin modificación normativa.';
+  const r = CO.usoSuelo(t, { cod: 'H4', uso: 'equipamiento deportivo', ok: true });
+  assert.match(r, /^El terreno es municipal\. El predio se emplaza en la zona H4 .*equipamiento deportivo/); assert.doesNotMatch(r, /área verde/);
+  assert.equal(CO.usoSuelo(t, null), t);
+});
+await ok('el anexo del presupuesto está en el índice y no repite el resumen', async () => {
+  const P = menor(); P.g.partidas = [['Obras', 'obras_civiles', 110450770]]; P.g.gg = 25;
+  P.pptoDet = { items: [['1.1', 'Faenas', 'Gl', 1, 74252618, 74252618, '1 OBRAS']], gg: 0.25, total: 110450770 };
+  const w = await word(P); assert.equal((w.match(/Anexo: presupuesto detallado por partida/g) || []).length, 2); assert.equal((w.match(/Resumen del presupuesto \//g) || []).length, 1);
+});
+
 console.log(`\n${n} pruebas OK`);
