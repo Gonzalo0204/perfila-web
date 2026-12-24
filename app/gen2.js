@@ -363,7 +363,7 @@ function doc(E){
  if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com))}}
  // 5. Problema
  X.push(H1('Identificación del problema'));
- X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),String(P.problema.central)]):PEND('problema central')); // como texto (md): limpia marcadores y markdown
+ X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),String(P.problema.central).trim().split(/\n\s*\n/)[0]]):PEND('problema central')); // como texto (md): limpia marcadores y markdown
  {const SX0=CE_SECT[Tp.sector]||{c:[],e:[]},SX1=ceSect(Tp,P),SX={c:SX1.c.concat(SX0.c),e:SX1.e.concat(SX0.e)},pobIng=X3&&X3.nivel&&X3.nivel.com.pobIng!=null?(X3.nivel.com.pobIng<1?pct(X3.nivel.com.pobIng):fmt1(X3.nivel.com.pobIng)+'%'):null;
   const Dce={com,u,C,fmt,pct,pobIng,cal:!!(CAL()&&CAL().solo(P))};
   const DT=(P.problema.det||{}),par=(line,tipoCE)=>{const l=line.trim();const dd=(DT[tipoCE]||[]).find(x=>x.t===l);const lt=l.replace(/[.\s]+$/,'');if(dd)return P_([R(lt+'. ',{bold:true}),R(ofe(dd.d))]);let k=Object.keys(PROB).find(q=>PROB[q][tipoCE]===l);let t=k?ceTexto(k,tipoCE,Dce):'';
@@ -507,7 +507,7 @@ function doc(E){
  if(PF&&PF.postulacionSNI){X.push(...PF.postulacionSNI(E,S));X.push(...PF.tdrDiseno(E,S));X.push(...PF.involucrados(E,S))}
  X.push(H1('Conclusiones'));
  {const TXc=typeof window!=='undefined'&&window.PerfilaTxt,pc=String(P.problema.central||'').trim(),ed=(P.edit||{})['problema.centralCorto']&&String(P.problema.centralCorto||'').trim();
-  const res=(ed||(TXc?TXc.resumirNodo(pc):pc.split(/(?<=\.)\s/)[0])||'una oferta insuficiente del servicio').replace(/\.$/,'');
+  const res=(ed||(TXc?TXc.resumirNodo(pc,40):pc.split(/(?<=\.)\s/)[0])||'una oferta insuficiente del servicio').replace(/\.$/,'');
   // Cierre breve: problema (frase corta, nunca el párrafo entero), población objetivo, demanda y déficit del año 1.
   // "es que …" si el problema es una oración con verbo ("Los vecinos tienen…"); "es …" si es un sintagma nominal.
   const LP=LIMP(),frP=LP?LP.esProblema(res):'es '+low(res);

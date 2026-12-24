@@ -109,6 +109,9 @@ function avisos(P){const out=[],a=(nivel,t)=>out.push({nivel,t});if(!pide(P))ret
  if(!activa(P)){a('aviso',`La demanda de este proyecto usa ${dec(P.g.coef,3)} ${u.replace(/ anuales?$/,'')} por habitante, un número de Perfila sin fuente oficial. ${I.com?'Elige calcularla con los datos de tu comuna o escribe':'Escribe'} el dato real: ${low(I.q)}`);return out}
  if(falta(P)){if(num(P.g.pobObj)||d.modo==='com')a('error',d.modo==='com'?'Falta la demanda: no hay datos de la comuna para calcularla. Revisa la comuna del paso 1 o escribe el dato.':`Falta la demanda. ${I.q} Lo puedes conseguir en: ${I.f}.`);return out}
  if(d.modo==='dato'&&!String(d.fte||'').trim())a('aviso','La demanda no dice de dónde sale. Escribe la fuente (registro, conteo, estudio) y el año: el analista la va a pedir.');
+ // Una lista de espera cuenta a quienes no tienen cupo: restarle la oferta los descuenta dos veces.
+ if(d.modo==='dato'&&num(d.v)>0&&/lista[s]? de espera/i.test(d.fte||'')&&!/matr[ií]cula|atendid|asisten|ocupad/i.test(d.fte||'')){const of=num((root.PerfilaG2&&root.PerfilaG2.calc(P)||{}).of);
+  if(of>0)a('error',`La demanda viene de una lista de espera (${fmt(d.v)}), pero también hay una oferta actual de ${fmt(of)} ${u}. Quienes esperan no tienen cupo, así que la demanda total es la suma: ${fmt(num(d.v)+of)}. Si es así, escribe ese número e indica en la fuente "matrícula y lista de espera".`)}
  return out}
 const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase()).replace(/^¿(.)/,(m,c)=>'¿'+c.toLowerCase());
 const API={DATO,COBERTURA,es,pide,cobertura,activa,activar,porDefecto,coef,falta,sync,crec,frase,avisos,tasa,info,unidad};

@@ -29,4 +29,22 @@ await ok('varios puntos: una unidad vecinal compartida cuenta una vez y se avisa
   assert.equal(PT.guardia(D, L, 1.5).length, 0);
   assert.deepEqual(plano(PT.guardia(D, L.concat(p(4, -32.995, -69.495)), 1.5).map((x) => x.cod)), ['P4']);
 });
+await ok('empate: si el costo de la alternativa 2 es una estimación de Perfila y la ventaja es menor al 5 %, se mantiene la obra presupuestada', async () => {
+  const P = via('fril-veredas', { cant: 1800, montoEst: 141543360, mantCosto: 2600000 }), E = V.evalAlts(P);
+  assert.equal(E.best, 0); assert.ok(E.empate, 'debe declararse el empate');
+  const t = await word(P); assert.ok(t.includes(V.fraseEmpate(E).slice(0, 60)), 'el Word explica el empate');
+});
+await ok('la población beneficiaria estimada no se atribuye al Censo, y la del Censo conserva su cita', () => {
+  const A = ctx.PerfilaAg, P = via('fril-sede', { cant: 140, montoEst: 1e8, benefDir: 1850 }); P.claves.uvInfo = [{ c: '4', p: 10691 }];
+  const l = (x) => A.citaBenef(x, P);
+  assert.equal(l('Las 1.850 personas del sector (INE, Censo 2024) usan la sede.'), 'Las 1.850 personas del sector usan la sede.');
+  assert.match(l('La comuna tiene 166.455 habitantes (INE, Censo 2024).'), /Censo 2024/);
+  P.v.benefDir = 10691; assert.match(l('Las 10.691 personas del sector (INE, Censo 2024) usan la sede.'), /Censo 2024/);
+});
+await ok('un monto con coma en lugar de punto se corrige sin cambiar la cifra, y las listas pegadas se redactan de corrido', () => {
+  const L = ctx.PerfilaLimpio;
+  assert.equal(L.puntuacion('un valor residual de $94.954,027, frente a'), 'un valor residual de $94.954.027, frente a');
+  assert.equal(L.puntuacion('equivale a 2.666,6 UTM'), 'equivale a 2.666,6 UTM');
+  assert.ok(!/ - /.test(L.sinListas('se alinea con tres lineamientos: - uno; - dos.')));
+});
 fin('FRIL');

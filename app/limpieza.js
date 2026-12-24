@@ -49,12 +49,16 @@ function sinTablaMd(t){const s=String(t==null?'':t);if(s.indexOf('|')<0)return s
  r=r.replace(/(\|\s*:?-{3,}:?\s*)+\|?/g,' ').replace(/(?:\|[^|\n]*){2,}\|/g,' ').replace(/[ \t]{2,}/g,' ').replace(/ +([.,;:])/g,'$1').replace(/[ \t]*\n[ \t]*/g,'\n');
  return r.trim()}
 
+// Lista con guiones dentro de un párrafo: el Word la mostraba corrida ("lineamientos: - con el 2.2…; - con el 2.1…"). Pasa a prosa.
+const sinListas=t=>String(t==null?'':t).replace(/([:;,.])[ \t]*(?:\n[ \t]*)*[-•*][ \t]+(?=\S)/g,(m,p)=>p+' ').replace(/;\s+((?:con|en|de|para|por|el|la|los|las)\s[^;\n]*\.)(?=\s*(?:\n|$))/g,'; y $1').replace(/; y y /g,'; y ');
+
 /* ---------- Remisiones a otras secciones ---------- */
 // Nombres antiguos o informales → nombre de la sección del índice (se usa solo si esa sección existe en el documento).
 const ALIAS={
  'descripcion de la oferta':'oferta actual','descripcion de la oferta actual':'oferta actual','oferta existente':'oferta actual','analisis de la oferta':'oferta actual','oferta':'oferta actual',
  'marco de politica':'politica sectorial','marco de politicas':'politica sectorial','politicas sectoriales':'politica sectorial','marco normativo y de politica':'politica sectorial','politica':'politica sectorial','orientaciones sectoriales':'politica sectorial',
  'alcance':'alcance de la iniciativa','alcance del proyecto':'alcance de la iniciativa',
+ 'descripcion del proyecto':'descripcion de las obras','evaluacion de alternativas':'analisis y evaluacion de alternativas','comparacion de alternativas':'analisis y evaluacion de alternativas',
  'terreno':'localizacion y terreno','localizacion':'localizacion y terreno','emplazamiento':'localizacion y terreno','localizacion del proyecto':'localizacion y terreno',
  'modelo de gestion':'modelo de gestion','gestion':'modelo de gestion','modelo de operacion':'modelo de gestion',
  'analisis de la demanda':'demanda','descripcion de la demanda':'demanda','demanda actual':'demanda','estimacion de la demanda':'demanda','balance oferta demanda':'deficit','balance':'deficit',
@@ -63,9 +67,12 @@ const ALIAS={
  'area de influencia':'area de estudio y de influencia','poblacion objetivo':'poblacion de referencia potencial y objetivo',
  'evaluacion social':'indicadores','operacion y mantencion':'costos anuales de operacion y mantencion',
 };
+// Secciones que en algunos Word llevan otro título (el del SAR sigue la guía de salud): solo valen si ese título está en el índice.
+const ALIAS_WORD={'alcance':'alcance dispositivos sar','localizacion':'ubicacion del proyecto','terreno':'estado y condiciones del terreno','situacion base optimizada':'proyecto definitivo','justificacion de la alternativa seleccionada':'fundamento de la eleccion entre alternativas'};
 const CTX=/(secci[oó]n|secciones|cap[ií]tulo|apartado|ac[aá]pite|punto|t[ií]tulo|v[eé]ase|ver|remite|remitirse)\b[^.;]{0,25}$/i;
 function indiceDe(toc){const m=[];(toc||[]).forEach(e=>{const s=String(e&&e.title||e||'').trim(),k=s.match(/^(\d+(?:\.\d+)*)\.?\s+(.*)$/);if(k)m.push({num:k[1],tit:k[2].trim(),n:norm(e&&e.al||k[2]),full:k[1]+'. '+k[2].trim()})});return m}
 function resolverRef(txt,idx,conCtx){const n=norm(String(txt).replace(/^\s*\d+(\.\d+)*\.?\s*/,''));if(!n||!idx.length)return null;
+ const v0=ALIAS_WORD[n];if(v0){const t=idx.filter(x=>x.n===v0);if(t.length===1&&(v0!=='fundamento de la eleccion entre alternativas'||!idx.some(x=>x.n===n)))return t[0]}
  const ex=idx.filter(x=>x.n===n);if(ex.length===1)return ex[0];
  const a=ALIAS[n];if(a&&(conCtx||n.split(' ').length>1||/^\s*[A-ZÁÉÍÓÚÑ]/.test(txt))){const t=idx.filter(x=>x.n===a);if(t.length)return t[0]}
  if(conCtx){const tk=n.split(' ').filter(w=>w.length>=4);if(tk.length){const c=idx.filter(x=>tk.every(w=>x.n.split(' ').some(v=>v.startsWith(w.slice(0,Math.max(4,w.length-2))))));if(c.length===1)return c[0]}}
@@ -95,7 +102,9 @@ function corregirConteoRecintos(t,cc){const cambios=[],s=String(t==null?'':t);if
 
 /* ---------- Puntuación ---------- */
 // ".." → "." (sin tocar los puntos suspensivos "..."), ",." → ".", y sin espacios antes de , ; : .
-const puntuacion=t=>String(t==null?'':t).replace(/(?<!\.)\.[ \t]*\.(?!\.)/g,'.').replace(/,[ \t]*\./g,'.').replace(/[ \t]+([,;:]|\.(?!\.|\d))/g,'$1');
+// Un monto con coma en lugar del último punto de miles ("$94.954,027") es error de escritura de la IA: los pesos no llevan decimales.
+const milesMonto=t=>String(t==null?'':t).replace(/(\$\s?\d{1,3}(?:\.\d{3})+),(\d{3})(?!\d|,\d)/g,"$1.$2");
+const puntuacion=t=>milesMonto(t).replace(/(?<!\.)\.[ \t]*\.(?!\.)/g,'.').replace(/,[ \t]*\./g,'.').replace(/[ \t]+([,;:]|\.(?!\.|\d))/g,'$1');
 
 /* ---------- Datos faltantes: se quita la oración completa ---------- */
 // resolver(dato, i): texto → se inserta en lugar del marcador; null → no hay dato y se quita la oración entera; undefined → el marcador queda.
@@ -167,7 +176,7 @@ function problemasTexto(t){const s=String(t||''),p=[];
  VIEJAS.forEach(v=>{if(new RegExp('["“«‘]'+v,'i').test(s))p.push('remisión antigua: '+v)});
  return p}
 
-const API={NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,esProblema,sinPendientes,resolverMarcas,esCortada,sinCortadas,siglas,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
+const API={sinListas,NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,esProblema,sinPendientes,resolverMarcas,esCortada,sinCortadas,siglas,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.PerfilaLimpio=API;
 })(typeof window!=='undefined'?window:globalThis);

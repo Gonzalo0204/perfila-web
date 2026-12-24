@@ -18,4 +18,13 @@ await ok('los antecedentes de la RIS salen con su estado real', async () => {
   const P = nom(sni('cultura'), 'Construcción centro cultural ficticio'), I = G2.risItems(P); assert.ok(I.length > 2); P.g.ris = { [I[0].k]: 'ok', [I[1].k]: 'na' };
   const L = (await word(P)).split('\n').map((x) => x.trim()), est = (x) => L.slice(L.indexOf(x.req.trim()) + 1)[0]; assert.deepEqual([est(I[0]), est(I[1]), est(I[2])], ['Adjunto', 'No aplica', 'Pendiente']);
 });
+await ok('un tramo de edad no se confunde con la población total de la unidad vecinal, y una lista de espera no se resta con la oferta', () => {
+  const A = ctx.PerfilaAg, P = nom(sni('edu-parvularia', { pobObj: 700 }), 'Construcción jardín infantil ficticio');
+  P.claves.uvInfo = [{ c: '9', p: 10000, h: [4800, 5200, 700, 1300, 600, 900, 3500, 1700, 1300] }];
+  assert.match(A.totalUV('Las unidades vecinales del área de influencia suman 700 personas (INE, Censo 2024).', P), /suman 10\.000 habitantes, de los cuales 700 tienen entre 0 y 5 años/);
+  assert.equal(A.benefCenso(P), true);
+  P.g.ofertaActual = 60; P.g.dfu = { modo: 'dato', v: 148, fte: 'Lista de espera de los jardines del sector, 2026', crec: '' };
+  const av = () => ctx.PerfilaFte.avisos(P).map((x) => x.t).join(' ');
+  assert.match(av(), /lista de espera/); P.g.dfu.fte = 'Matrícula y lista de espera, 2026'; assert.ok(!/no tienen cupo/.test(av()));
+});
 fin('SNI');

@@ -11,6 +11,7 @@ Obras municipales de hasta 5.000 UTM, con la UTM del 1 de enero del año presupu
 2. Terreno o bien nacional de uso público acreditado (QA-FRIL-02).
 3. Sin fraccionar por tramos o etapas (QA-FRIL-03) y sin mantenciones (QA-FRIL-04).
 4. Lleva VAC, CAE y costos de operación y mantención.
+5. Alternativa 2 estimada por Perfila: si su costo anual gana por menos de 5 %, se mantiene la obra presupuestada y el Word explica el empate (`EMPATE` y `fraseEmpate` en `app/gen3.js`). Vale también para Circular 33.
 
 ## No mezclar
 - No pasa por el MDSF: no hay RS, RATE ni SEREMI.

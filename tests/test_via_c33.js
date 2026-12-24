@@ -29,4 +29,11 @@ for (const [tip, v] of Object.entries(TIPS)) await ok(`${tip}: Word sin frases r
 });
 await ok('un estudio no lleva obras, terreno ni costo de reposición', async () => sin(await word(via('c33-est', TIPS['c33-est'])), [/costo de reposición/i, /permiso de edificación/i, /Localización y terreno/], 'estudio'));
 await ok('los antecedentes salen con su estado real', () => estados(via('c33-cons', TIPS['c33-cons']), ['oficio', 'planos']));
+await ok('una conservación no promete rebajes ni obras nuevas de accesibilidad, y remite el presupuesto a su capítulo', async () => {
+  const P = via('c33-cons', { cant: 620, montoEst: 186000000, costoRepo: 930000000 }), t = await word(P);
+  assert.ok(!/rebajes, pavimentos táctiles/.test(t)); assert.match(t, /mantienen las condiciones de accesibilidad existentes/);
+  const idx = [{ n: 'descripcion de las obras', full: '5.3. Descripción de las obras' }, { n: 'presupuesto', full: '9. Presupuesto' }];
+  assert.match(ctx.PerfilaCoh.refsTema('El monto de inversión se detalla en la sección "5.3. Descripción de las obras".', idx), /"9\. Presupuesto"/);
+  assert.match(ctx.PerfilaCoh.refsTema('Las obras se describen en "5.3. Descripción de las obras".', idx), /5\.3/);
+});
 fin('Circular 33');
