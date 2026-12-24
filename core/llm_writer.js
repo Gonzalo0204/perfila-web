@@ -1,7 +1,7 @@
 // core/llm_writer.js
 // Arma el contexto normativo y los pedidos por capítulo. Las cifras vienen de calc_engine (vía chapter_runner);
 // el modelo solo redacta. En la web los capítulos se piden en paralelo a /api/claude (ver api/informe.js);
-// generarInformeCompleto es la versión de línea de comandos (tests/test_menor_5000.js).
+// generarInformeCompleto es la versión de línea de comandos (tools/informe.mjs).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
