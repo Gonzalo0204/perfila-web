@@ -138,17 +138,35 @@ function anioOperacion(P){const c=P.crono||{},m=/^(\d{4})-(\d{1,2})/.exec(String
 const FALTAN=new WeakMap();
 const metros=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*6371000};
 function radioCat(P){const ds=((P.ev||{}).cat||[]).filter(r=>r&&r[0]).map(r=>nume(r[3])).filter(x=>x>0);return ds.length?Math.min(1000,Math.max(400,Math.ceil(Math.max(...ds)/100)*100)):500}
+// Dos registros son el mismo recinto si vienen de fuentes distintas y casi coinciden, o si están uno sobre otro. Canchas vecinas de una misma fuente son distintas.
+const mismo=(a,b)=>{if(String(a.id)===String(b.id))return true;if((a.tipo||'')!==(b.tipo||''))return false;const d=metros([+a.lat,+a.lon],[+b.lat,+b.lon]);return d<(String(a.fuente||'')!==String(b.fuente||'')?20:8)};
+const sinRepetir=L=>(L||[]).reduce((o,x)=>{if(!o.some(y=>mismo(x,y)))o.push(x);return o},[]);
+// Decisiones del formulador: claves.catRev guarda ids o "@lat,lon" (filas que quitó de la tabla) y claves.catProy, el recinto del propio proyecto.
+const decidido=(K,x,p)=>(K.catRev||[]).some(v=>{v=String(v);if(v===String(x.id))return true;if(v[0]!=='@')return false;const q=v.slice(1).split(',').map(Number);return metros(q,p)<8})||!!(K.catProy&&String(K.catProy.id)===String(x.id));
 function faltantes(P,base){const K=P.claves||{},PT=typeof PerfilaPuntos!=='undefined'?PerfilaPuntos:null,u=Array.isArray(K.ubic)&&isFinite(+K.ubic[0])&&isFinite(+K.ubic[1])?[+K.ubic[0],+K.ubic[1]]:null;if(!u)return [];
- const cen=PT&&PT.multi(P)?PT.lista(P).filter(p=>p.ubic).map(p=>[+p.ubic[0],+p.ubic[1]]):[u],R=radioCat(P),cat=((P.ev||{}).cat||[]).filter(r=>r&&r[0]),visto=new Set(K.catRev||[]),out=[];
- (base||[]).forEach(x=>{const p=[+x.lat,+x.lon],d=Math.min(...cen.map(c=>metros(c,p)));if(d>R||visto.has(String(x.id)))return;
-  if(cat.some(r=>Array.isArray(r[5])&&metros([+r[5][0],+r[5][1]],p)<20)||(x.nombre&&cat.some(r=>!Array.isArray(r[5])&&norm(r[0])===norm(x.nombre)))||out.some(o=>metros(o.p,p)<20))return;out.push({id:String(x.id),p,d:Math.round(d),n:x.nombre||(x.calle?'recinto en '+x.calle:'recinto sin nombre')})});
+ const cen=PT&&PT.multi(P)?PT.lista(P).filter(p=>p.ubic).map(p=>[+p.ubic[0],+p.ubic[1]]):[u],R=radioCat(P),cat=((P.ev||{}).cat||[]).filter(r=>r&&r[0]),out=[];
+ sinRepetir(base).forEach(x=>{const p=[+x.lat,+x.lon],d=Math.min(...cen.map(c=>metros(c,p)));if(d>R||decidido(K,x,p))return;
+  if(cat.some(r=>Array.isArray(r[5])&&metros([+r[5][0],+r[5][1]],p)<20)||(x.nombre&&cat.some(r=>!Array.isArray(r[5])&&norm(r[0])===norm(x.nombre))))return;const n=x.nombre||(x.calle?'recinto en '+x.calle:'recinto sin nombre');
+  // Si la tabla ya tiene uno con el mismo nombre, se dice cuál y a qué distancia está: suelen ser dos recintos de la misma calle.
+  let ig=null;((P.ev||{}).cat||[]).forEach((r,i)=>{if(!r||!Array.isArray(r[5])||norm(String(r[0]).replace(/\s*\([\d.]+ m\)$/,''))!==norm(n))return;const m=Math.round(metros([+r[5][0],+r[5][1]],p));if(!ig||m<ig.m)ig={fila:i+1,m}});
+  out.push({id:String(x.id),p,d:Math.round(d),n,ig,x})});
  return out.sort((a,b)=>a.d-b.d)}
 const setFaltan=(P,L)=>{FALTAN.set(P,L||[])},getFaltan=P=>FALTAN.get(P)||[];
+// El recinto marcado como propio debe estar donde está el punto del proyecto.
+function proyLejos(P){const K=P.claves||{},x=K.catProy,PT=typeof PerfilaPuntos!=='undefined'?PerfilaPuntos:null;if(!x||!Array.isArray(x.p))return null;
+ const L=(PT&&PT.multi(P)?PT.lista(P).map(p=>p.ubic):[K.ubic]).filter(u=>Array.isArray(u)&&isFinite(+u[0]));if(!L.length)return null;const d=Math.round(Math.min(...L.map(u=>metros([+u[0],+u[1]],x.p))));return d>60?{d,n:x.n}:null}
+// Al mover el punto del proyecto se actualizan las distancias medidas desde el punto anterior; las que escribió el formulador no se tocan.
+function redistancia(P,antes,ahora){let n=0;if(!Array.isArray(antes)||!Array.isArray(ahora))return n;((P.ev||{}).cat||[]).forEach(r=>{if(!r||!Array.isArray(r[5]))return;const p=[+r[5][0],+r[5][1]];if(Math.abs(nume(r[3])-metros([+antes[0],+antes[1]],p))>5)return;r[3]=Math.round(metros([+ahora[0],+ahora[1]],p));n++});return n}
+// Cambia el año base y lo que los textos dicen de él: "año base (2026)" y el horizonte "2027-2036".
+function textoBase(t,b,a,H){let s=String(t==null?'':t);if(!s||b===a)return s;const f=b+H;
+ s=s.replace(new RegExp('(años?\\s+base\\s*(?:\\(|,\\s*|es\\s+(?:el\\s+)?|de\\s+|:\\s*)?)'+b+'(?!\\d)','gi'),'$1'+a);
+ return H?s.replace(new RegExp('(?<!\\d)'+(b+1)+'(\\s*(?:-|–|a|al|y|hasta)\\s*(?:el\\s+)?(?:año\\s+)?)'+f+'(?!\\d)','g'),(m,x)=>(a+1)+x+(a+H)):s}
 // c: capítulo de cada aviso en la vía {oferta, terreno, base}; los que no aplican a la vía se omiten.
 function avisos(P,c){const O=[],F=c.oferta==null?[]:getFaltan(P);
- if(F.length){const n=F.length,l=F.slice(0,6).map(x=>`${x.n} (${milesTxt(x.d)} m)`).join(', ');O.push({cap:c.oferta,nivel:'aviso',fix:'cat',t:`La base de recintos de Perfila tiene ${n===1?'un recinto':n+' recintos'} a menos de ${milesTxt(radioCat(P))} m que no ${n===1?'está':'están'} en el catastro: ${l}${n>6?' y '+(n-6)+' más':''}. Agrégal${n===1?'o':'os'} al catastro, o márcal${n===1?'o':'os'} como revisad${n===1?'o':'os'} si ${n===1?'es':'alguno es'} el recinto del proyecto o no corresponde.`})}
+ if(F.length){const n=F.length,u=n===1;O.push({cap:c.oferta,nivel:'aviso',fix:'cat',t:`${u?'Hay 1 recinto cercano que no está':`Hay ${n} recintos cercanos que no están`} en tu tabla del catastro. Los que ya pusiste están bien: ${u?'este es otro, que aparece':'estos son otros, que aparecen'} en el mapa a menos de ${milesTxt(radioCat(P))} m del proyecto. ${u?'Decide si lo agregas':'Decide si agregas cada uno'} o no corresponde.`})}
+ const pr=c.terreno==null?null:proyLejos(P);if(pr)O.push({cap:c.terreno,nivel:'aviso',t:`El punto del proyecto en el mapa está a ${milesTxt(pr.d)} m de "${pr.n}", que marcaste como el recinto de tu proyecto. Mueve el punto hasta ese recinto: las distancias del catastro se miden desde ahí.`})
  const s=c.terreno==null?null:supExcedida(P);if(s)O.push({cap:c.terreno,nivel:'aviso',t:`La superficie del terreno (${milesTxt(s.sup)} m²) es menor que la partida "${s.t}" (${milesTxt(s.q)} m²). Corrige la superficie o la cubicación: el analista compara ambas.`});
- if(c.base!=null&&P.g){const a=anioOperacion(P),b=nume(P.g.base);if(a&&b&&a>b+1)O.push({cap:c.base,nivel:'aviso',t:`El año base (${b}) no calza con la carta Gantt: el horizonte parte en ${b+1}, pero la operación comienza en ${a}. Usa ${a-1} como año base; el VAC y el CAE no cambian.`})}
+ if(c.base!=null&&P.g){const a=anioOperacion(P),b=nume(P.g.base);if(a&&b&&a>b+1)O.push({cap:c.base,nivel:'aviso',fix:'base',anio:a-1,t:`El año base debería ser ${a-1}, no ${b}. Con ${b}, la evaluación cuenta usuarios desde ${b+1}, pero según tu carta Gantt la obra recién empieza a funcionar en ${a}. Cambiarlo no altera los costos (VAC y CAE).`})}
  return O}
 
 /* ---------- Uso de suelo ---------- */
@@ -157,6 +175,6 @@ const RX_USO=/\b(uso|usos|destino|zonificaci[oó]n)\b.{0,90}\b(plan regulador|PR
 function usoSuelo(t,z){const s=String(t==null?'':t);if(!z||!z.cod||!RX_USO.test(s))return s;const zona=new RegExp('\\bzona\\s+'+String(z.cod).replace(/[^\w]/g,'\\$&')+'(?!\\w)','i');
  return s.split(/(?<=[.!?])(\s+)(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>!RX_USO.test(o)||zona.test(o)?o:z.ok?`El predio se emplaza en la zona ${z.cod} del plan regulador, que admite el uso de ${z.uso}, por lo que el proyecto no requiere modificar la normativa.`:`El predio se emplaza en la zona ${z.cod} del plan regulador, y la compatibilidad de uso se acredita con el Certificado de Informaciones Previas (CIP).`).join('')}
 
-const API={avisos,supExcedida,anioOperacion,faltantes,radioCat,setFaltan,getFaltan,usoSuelo,alinear,positivo,fines,medioDe,medios,proceso,existe,altDef,ALT0,textoProceso,descCorta,clima,iluminacion,sinLuz,refsTema,metodologia,CONTEXTO};
+const API={avisos,sinRepetir,proyLejos,redistancia,textoBase,metros,supExcedida,anioOperacion,faltantes,radioCat,setFaltan,getFaltan,usoSuelo,alinear,positivo,fines,medioDe,medios,proceso,existe,altDef,ALT0,textoProceso,descCorta,clima,iluminacion,sinLuz,refsTema,metodologia,CONTEXTO};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaCoh=API;
 })(typeof window!=='undefined'?window:globalThis);
