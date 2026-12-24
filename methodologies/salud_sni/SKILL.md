@@ -28,6 +28,7 @@ Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.
 SAR (`respaldo(P)` en `app/gen.js`) y CESFAM (`app/aps.js`, sobre las del SNI) piden: perfil epidemiológico, recintos actuales, programa recinto por recinto, dotación y turnos, equipos, obras, consultorías, normas del terreno y Normas Técnicas Básicas (Decreto N° 58/2008). CESFAM agrega la mantención por tarea.
 - Epidemiología y Decreto N° 58/2008 son solo de salud.
 - Los montos copiados del SAR de referencia salen como `[REFERENCIAL PARAMÉTRICO - VALIDAR]` y los textos no los citan. La revisión nombra cada monto que falta en el paso donde se corrige, y no impide seguir.
+- Los agentes estiman solos (`estimar(P)` en `app/gen.js`, sin IA) el personal, los bienes y servicios, el aporte MINSAL y las obras cuando faltan o son de otro proyecto. Fuentes: un convenio SAR 2026 y el costo por m² de dos SAR en construcción, en `sni.json` → `sar.referencias_costos`. `REFC` de `gen.js` lleva los mismos valores: se cambian juntos. Equipos, equipamiento y ambulancia necesitan cotizaciones y siguen avisándose.
 - Una tabla llena con estimaciones se marca con la casilla "Son valores estimados": manda sobre el total, pero el Word la imprime como referencial.
 - Las atenciones del SAPU que se reemplaza se toman de la red de urgencia del DEIS cuando el nombre coincide.
 - Si la zona del Plan Regulador no nombra el equipamiento de salud, la revisión pide el Certificado de Informaciones Previas.

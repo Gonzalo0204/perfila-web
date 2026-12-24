@@ -15,6 +15,7 @@ Obras municipales de hasta 5.000 UTM, con la UTM del 1 de enero del año presupu
 
 ## Tablas de respaldo
 Las declara `respaldo(P)` en `app/viascfg.js`: estado actual por elemento o tramo (solo si la obra interviene algo que ya existe) y mantención por tarea. El presupuesto repartido en líneas globales sale marcado como referencial. No pide programa de recintos, dotación ni epidemiología.
+- Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta.
 
 ## No mezclar
 - No pasa por el MDSF: no hay RS, RATE ni SEREMI.

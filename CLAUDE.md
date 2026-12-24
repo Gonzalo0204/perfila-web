@@ -71,6 +71,7 @@ Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` 
 3. **Carga modular.** Cada proyecto carga solo la metodología de su vía.
 4. **Compuertas.** Primero se cierra la matriz numérica (brecha, costos, evaluación) y después se redacta.
 5. **Dato que falta:** nunca se inventa. En una tabla de respaldo se marca su celda; en un texto se omite la oración completa y el dato va a la hoja de revisión interna.
+   Un costo que falta, o que quedó de otro proyecto, lo estiman los agentes con la función `estimar(P)` de su vía (`gen.js`, `gen2.js` o `gen3.js`), con método, fuente, marca de referencial y aviso. No tocan lo que escribió el formulador. No se estiman cotizaciones, documentos ni topes legales.
 6. **Tabla antes que texto.** Un total, una superficie o una dotación sale de una tabla que el código suma, y el texto va después de ella.
 
 ## 3. Auditoría QA antes de entregar

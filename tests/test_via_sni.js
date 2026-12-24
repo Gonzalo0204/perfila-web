@@ -1,6 +1,6 @@
 // tests/test_via_sni.js — solo SNI sobre 5.000 UTM: textos por tipología, tramo de edad, indicadores y estados (node tests/test_via_sni.js).
 import assert from 'assert/strict';
-import { ctx, G2, sni, word, limpio, sin, ok, fin } from './via_comun.js';
+import { ctx, G2, sni, word, limpio, sin, motor, obs, ok, fin } from './via_comun.js';
 console.log('\n=== SNI sobre 5.000 UTM ===');
 const AJENOS = [/\bFRIL\b/, /Circular N° 33/, /FNDR 8/, /menor a 5\.000 UTM/i, /bases del concurso/i];
 const TIPS = ['cultura', 'edu-parvularia', 'cesfam', 'deporte', 'espacio-publico'].filter((t) => G2.tipo(t));
@@ -26,5 +26,12 @@ await ok('un tramo de edad no se confunde con la población total de la unidad v
   P.g.ofertaActual = 60; P.g.dfu = { modo: 'dato', v: 148, fte: 'Lista de espera de los jardines del sector, 2026', crec: '' };
   const av = () => ctx.PerfilaFte.avisos(P).map((x) => x.t).join(' ');
   assert.match(av(), /lista de espera/); P.g.dfu.fte = 'Matrícula y lista de espera, 2026'; assert.ok(!/no tienen cupo/.test(av()));
+});
+await ok('los agentes estiman los costos que faltan de la alternativa 2, lo avisan y no tocan los del formulador', () => {
+  const P = sni('cultura'), E = motor(P), IT = ['obra', 'eqm', 'eq', 'otros', 'pers', 'bys', 'mant']; IT.forEach((k) => { P.g.alts[1][k] = 0; });
+  assert.ok(ctx.PerfilaAg.criticas(P, E).some((x) => /Falta la inversión/.test(x.t))); const r = ctx.PerfilaAg.corregirTodo(P, E);
+  assert.ok(r.log.some((x) => x.campo === 'g.alts')); assert.ok(!r.quedan.some((x) => /Falta la inversión/.test(x.t))); assert.ok(obs(P).some((o) => /Perfila estimó la inversión y la operación/.test(o.t)));
+  P.g.alts[1].obra = 5e8; assert.equal(E.estimar(P).length, 0); assert.equal(P.g.alts[1].obra, 5e8);
+  const Q = sni('cultura', { invEstimada: 0, opEstimada: 0 }); assert.equal(motor(Q).estimar(Q).length, 0);
 });
 fin('SNI');

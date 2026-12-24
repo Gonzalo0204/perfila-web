@@ -60,6 +60,10 @@ function ejemplo(){const P=nuevo();Object.assign(P.meta,{region:'Metropolitana d
 
 // Guía SAR (MDS, 10-02-2015): el CEA usa el menor valor entre las atenciones del año 10 y la capacidad máxima del dispositivo. Igual que core/modalidades/sni.json → sar.
 const SAR={capMax:65676,pobMin:30000,fuente:'Guía SAR del MDS, 2015'};
+// Referencias públicas con que Perfila estima un costo que falta o que es de otro proyecto. Igual que core/modalidades/sni.json → sar.referencias_costos.
+const REFC={rrhh:623545056,insumos:265526676,otros:75461148,m2:[[3200e6,751],[2586e6,700]],
+ convenio:'convenio SAR 2026 del SAR El Belloto, Quilpué (Servicio de Salud Viña del Mar-Quillota-Petorca; programa aprobado por Res. Ex. MINSAL N° 958 de 2025 y recursos por Res. Ex. N° 150 de 2026)',
+ obras:'promedio por m² del SAR Placilla ($3.200 millones, 751 m²) y del SAR Quebrada Verde ($2.586 millones, 700 m²), Valparaíso, informados en 2026'};
 const nomAlt=(a,i)=>{const n=String((a||{}).nombre||'').trim();return /^A\d$/i.test(n)?n.toUpperCase():n||'A'+(i+1)};
 // ---------- Tablas de respaldo que pide un SAR (las arma y suma respaldo.js) ----------
 const RSP=()=>(typeof PerfilaResp!=='undefined'?PerfilaResp:(typeof require!=='undefined'?require('./respaldo.js'):null));
@@ -71,8 +75,35 @@ const esObra=r=>r.clase==='obra'&&!RE_CONS.test(r.item),esCons=r=>RE_CONS.test(r
 const refSAR=(P,f)=>{if(!P.costosReferencia)return false;const a=num(f(P));return a>0&&Math.abs(a-num(f(ejem())))<1};
 const REFS={obra:P=>invDe(P,esObra),cons:P=>invDe(P,esCons),eq:P=>invDe(P,esEq),eqm:P=>invDe(P,esEqm),veh:P=>invDe(P,esVeh),pers:P=>(P.op||{}).pers,bys:P=>(P.op||{}).bys,pma:P=>((P.proyecto||{}).pma||[]).reduce((a,r)=>a+num(r[1]),0),aporte:P=>(P.fin||{}).minsalPers};
 const refs=P=>{const o={};Object.keys(REFS).forEach(k=>o[k]=refSAR(P,REFS[k]));o.inv=['obra','cons','eq','eqm','veh'].some(k=>o[k]);o.alguno=Object.keys(REFS).some(k=>o[k]);return o};
+// ---------- Lo que los agentes estiman solos cuando un costo falta o es de otro proyecto ----------
+// Queda en P.estAuto el valor puesto: mientras no cambie es una estimación (el Word lo marca y la revisión lo avisa); si el formulador lo cambia, manda lo suyo.
+const EST={'op.pers':['Gastos en personal',10],'op.bys':['Bienes y servicios de consumo',10],'fin.minsalPers':['Aporte MINSAL al personal',12],'fin.minsalBys':['Aporte MINSAL a bienes y servicios',12],'fin.minsalMant':['Aporte MINSAL a mantención',12],obra:['Obras civiles',8],cons:['Diseño e ITO',8]};
+const leeE=(P,k)=>k==='obra'?invDe(P,esObra):k==='cons'?invDe(P,esCons):num(k.split('.').reduce((a,x)=>(a||{})[x],P));
+const esEst=(P,k)=>{const e=(P.estAuto||{})[k];return e!=null&&Math.abs(num(e)-leeE(P,k))<1&&(num(e)>0||k==='fin.minsalMant')};
+const listaE=P=>Object.keys(EST).filter(k=>esEst(P,k)&&leeE(P,k)>0);
+const low=t=>t.charAt(0).toLowerCase()+t.slice(1);
+function estimar(P){const E=ejem(),out=[],$=v=>'$'+fmt(v),tabla=k=>{const R=RSP(),t=R&&R.estado(P).find(x=>x.k===k);return !!(t&&t.completo)};
+ P.op=P.op||{};P.fin=P.fin||{};
+ const deOtro=k=>!!P.costosReferencia&&leeE(P,k)>0&&Math.abs(leeE(P,k)-leeE(E,k))<1;
+ const pon=(k,v,como)=>{v=Math.round(v);const a=leeE(P,k),otro=deOtro(k);if(a===v&&esEst(P,k))return;(P.estAuto=P.estAuto||{})[k]=v;
+  if(k==='obra')ponInv(P,esObra,'Obras civiles','obra',v);else if(k==='cons'){const T=invDe(P,esCons),L=P.inv.filter(esCons);let q=v;P.inv=P.inv.map(r=>{if(!esCons(r))return r;const m=r===L[L.length-1]?q:Math.round(num(r.mercado)/T*v);q-=m;return Object.assign({},r,{mercado:m,social:0})})}else{const [x,y]=k.split('.');P[x][y]=v}
+  out.push({campo:k==='obra'||k==='cons'?'inv':k,titulo:EST[k][0],t:`Estimó ${low(EST[k][0])}: ${$(v)}${k==='obra'||k==='cons'?'':' al año'}${otro?' (antes tenía el valor de otro proyecto)':a?'':' (faltaba)'}. ${como}`})};
+ const falta=k=>!leeE(P,k)||deOtro(k)||esEst(P,k);
+ // Operación: el convenio es por horario de atención y no por habitante; por eso no se escala por población.
+ if(falta('op.pers')&&!tabla('dot'))pon('op.pers',REFC.rrhh,'Fuente: recursos humanos del '+REFC.convenio+'.');
+ if(falta('op.bys')){if(!leeE(P,'op.bys'))P.op.ivaBys=true;pon('op.bys',REFC.insumos+REFC.otros,'Fuente: insumos, medicamentos y otros gastos de operación del '+REFC.convenio+'.')}
+ // El aporte no puede superar el costo que financia.
+ const sinAp=!leeE(P,'fin.minsalPers')&&!leeE(P,'fin.minsalBys');
+ [['fin.minsalPers',Math.min(REFC.rrhh,leeE(P,'op.pers'))],['fin.minsalBys',Math.min(REFC.insumos+REFC.otros,leeE(P,'op.bys'))]].forEach(([k,v])=>{if(sinAp||deOtro(k)||esEst(P,k))pon(k,v,'Fuente: '+REFC.convenio+'.')});
+ if(deOtro('fin.minsalMant'))pon('fin.minsalMant',0,'Ese convenio no trae un monto separado para mantención.');
+ if(['fin.minsalPers','fin.minsalBys'].some(k=>esEst(P,k))&&!String(P.fin.respaldoMinsal||'').trim())P.fin.respaldoMinsal='Estimación de Perfila según el '+REFC.convenio+'. Reemplazar por el convenio o la carta del Servicio de Salud de la comuna.';
+ // Obras: costo por m² de obras públicas recientes por los m² del programa. Los equipos y la ambulancia dependen de cotizaciones: no se estiman.
+ const m2=REFS.pma(P)||REFS.pma(E),um=REFC.m2.reduce((a,x)=>a+x[0]/x[1],0)/REFC.m2.length;
+ if((deOtro('obra')||esEst(P,'obra'))&&!tabla('obra'))pon('obra',um*m2,`${fmt1(m2)} m² del programa por ${$(um)} por m². Fuente: ${REFC.obras}.`);
+ if((deOtro('cons')||esEst(P,'cons'))&&!tabla('cons')){const f=leeE(E,'cons')/leeE(E,'obra');pon('cons',leeE(P,'obra')*f,`${pct(f)} de las obras civiles, la proporción del caso de referencia (IDI ${E.meta.idi}).`)}
+ return out}
 // En el Word también van como referenciales los montos que el formulador llenó como estimados. La revisión los trata aparte: no son de otro proyecto.
-const refsWord=P=>{const o=refs(P),R=RSP(),e=k=>!!(R&&R.estimada(P,k));if(!R)return o;[['obra',['obra']],['cons',['cons']],['eq',['eq','eqm','veh']],['dot',['pers']],['pma',['pma']]].forEach(([k,L])=>{if(e(k)){L.forEach(x=>o[x]=true);o.alguno=true;if(k!=='dot'&&k!=='pma')o.inv=true}});return o};
+const refsWord=P=>{const o=refs(P),R=RSP(),e=k=>!!(R&&R.estimada(P,k));listaE(P).forEach(k=>{const x={'op.pers':'pers','op.bys':'bys','fin.minsalPers':'aporte','fin.minsalBys':'aporteBys'}[k]||k;o[x]=true;o.alguno=true;if(k==='obra'||k==='cons')o.inv=true});if(!R)return o;[['obra',['obra']],['cons',['cons']],['eq',['eq','eqm','veh']],['dot',['pers']],['pma',['pma']]].forEach(([k,L])=>{if(e(k)){L.forEach(x=>o[x]=true);o.alguno=true;if(k!=='dot'&&k!=='pma')o.inv=true}});return o};
 // Un total de tabla reemplaza a los ítems de su grupo. El precio social se vuelve a estimar si el monto cambió.
 function ponInv(P,es,item,clase,total){const L=P.inv,i=L.findIndex(es),v=Math.round(total);if(i<0){if(v)L.push({item,mercado:v,social:0,clase});return}
  const otros=L.filter((r,j)=>j!==i&&es(r));if(!otros.length&&Math.round(num(L[i].mercado))===v)return;if(!otros.length||num(L[i].mercado)!==v){L[i]=Object.assign({},L[i],{mercado:v,social:0})}P.inv=L.filter((r,j)=>j===i||!es(r))}
@@ -170,7 +201,10 @@ function observaciones(P,C){
  // Cada valor copiado del caso de referencia se avisa en el paso donde se corrige. No impide seguir (sigue): el Word lo imprime como referencial.
  {const f=refs(P),OP='son los de otro proyecto (SAR Alejandro del Río). En el Word salen marcados como referenciales.',av=(cap,L,como)=>{const x=L.filter(a=>f[a[0]]).map(a=>a[1]);if(x.length)o.push({cap,nivel:'error',sigue:true,t:`Estos valores ${OP} ${como}: ${x.join(', ')}.`})};
   av(8,[['obra','obras civiles'],['cons','consultorías'],['eq','equipos'],['eqm','equipamiento'],['veh','vehículos']],'Llena sus tablas de respaldo o escribe el monto de tu proyecto');
-  av(10,[['pers','gastos en personal'],['bys','bienes y servicios de consumo']],'Escribe el costo anual de tu proyecto');av(12,[['aporte','aporte del MINSAL al personal']],'Escribe el aporte que confirme el Servicio de Salud')}
+  av(10,[['pers','gastos en personal'],['bys','bienes y servicios de consumo']],'Escribe el costo anual de tu proyecto');av(12,[['aporte','aporte del MINSAL al personal']],'Escribe el aporte que confirme el Servicio de Salud');
+  // Lo que ya estimaron los agentes: se dice con su fuente y qué documento lo reemplaza.
+  const L=listaE(P),de=c=>L.filter(k=>EST[k][1]===c).map(k=>`${low(EST[k][0])} ($${fmt(leeE(P,k))})`);
+  [[8,'costo por m² y proporciones: '+REFC.obras,'el presupuesto por partidas del proyecto'],[10,REFC.convenio,'los costos anuales de la entidad administradora'],[12,REFC.convenio,'el convenio o la carta del Servicio de Salud de la comuna']].forEach(([c,f,r])=>{const x=de(c);if(x.length)add(c,'aviso',`Perfila estimó ${x.join(', ')}. Fuente: ${f}. En el Word van marcados como referenciales. Antes de postular, reemplázalos por ${r}.`)})}
  if(RSP())o.push(...RSP().avisos(P));
  {const z=typeof PerfilaPRC!=='undefined'?PerfilaPRC.aviso(P):'';if(z)add(7,'aviso',z)}
  if(/\[(completar|establecimiento|comuna|hospitales|superficie|número)/i.test(JSON.stringify([P.textos,P.objetivos,P.problema])))add(1,'aviso','Hay textos con marcas [completar] por reemplazar.');
@@ -585,11 +619,11 @@ function buildDoc0(P,D,ctx){
  X.push(...TR_('dot',{h2:false}));X.push(...FU('rrhhcosto'));
  X.push(H2('Costos de Bienes y Servicios de Consumo'));X.push(num(C.COm.bys)?P_(`Corresponden a la compra de bienes de consumo y servicios necesarios para el funcionamiento del SAR${RF.bys?'':`, por ${$(C.COm.bys)} al año`}.`):PEND('bienes y servicios de consumo'));X.push(...FU('bys'));
  X.push(H2('Costos de Operación'));
- X.push(T(['Ítem','Costo anual $'],[[mR(RF.pers,'Recursos humanos'),fmt(C.COm.pers)],[mR(RF.bys,'Bienes y servicios de consumo'),fmt(C.COm.bys)],bold(['Total costo de operación',fmt(C.COm.pers+C.COm.bys)])],[5838,3000]));X.push(CAP('Costos de operación','elaboración propia'));
+ X.push(T(['Ítem','Costo anual $'],[[mR(RF.pers,'Recursos humanos'),fmt(C.COm.pers)],[mR(RF.bys,'Bienes y servicios de consumo'),fmt(C.COm.bys)],bold(['Total costo de operación',fmt(C.COm.pers+C.COm.bys)])],[5838,3000]));X.push(CAP('Costos de operación',listaE(P).some(k=>/^op/.test(k))?'elaboración propia; '+[esEst(P,'op.pers')?'personal':'',esEst(P,'op.bys')?'bienes y servicios':''].filter(Boolean).join(' y ')+' según el '+REFC.convenio:'elaboración propia'));
  X.push(H2('Costos de Mantención'));X.push(P_('Se refiere a los recursos destinados a preservar la óptima operación de la infraestructura física, de los equipos y del equipamiento.'));
  X.push(T(['Ítem','% de la inversión','Costo anual $'],[['Obras civiles',fmt2(num(P.mant.obra))+'%',fmt(C.mM.obra)],['Equipos',fmt2(num(P.mant.eq))+'%',fmt(C.mM.eq)],['Equipamiento',fmt2(num(P.mant.eqm))+'%',fmt(C.mM.eqm)],bold(['Total mantención','',fmt(C.CMm)])],[4238,2300,2300]));X.push(CAP('Costos de mantención','Metodología APS 2025'));X.push(...FU('mant'));
  X.push(P_('Para efecto del financiamiento operacional de esta estrategia, la entidad administradora recibirá un aporte financiero vía convenio, que se redefine anualmente en el programa ministerial. La diferencia es financiada por la entidad administradora.'));
- X.push(T(['Ítem anual','Costo $','Aporte MINSAL $','Aporte local $'],C.finRows.map(r=>[mR(RF.aporte||RF.pers,r[0]),fmt(r[1]),fmt(r[2]),fmt(r[1]-r[2])]).concat([bold(['Total',fmt(C.finTot[0]),fmt(C.finTot[1]),fmt(C.finTot[0]-C.finTot[1])])]),[2838,2000,2000,2000]));X.push(CAP('Financiamiento de la operación','elaboración propia'));X.push(...FU('fin'));
+ X.push(T(['Ítem anual','Costo $','Aporte MINSAL $','Aporte local $'],C.finRows.map((r,i)=>[mR([RF.aporte||RF.pers,false,RF.aporteBys||RF.bys][i],r[0]),fmt(r[1]),fmt(r[2]),fmt(r[1]-r[2])]).concat([bold(['Total',fmt(C.finTot[0]),fmt(C.finTot[1]),fmt(C.finTot[0]-C.finTot[1])])]),[2838,2000,2000,2000]));X.push(CAP('Financiamiento de la operación',listaE(P).some(k=>/^fin/.test(k))?'elaboración propia; aporte estimado con el '+REFC.convenio:'elaboración propia'));X.push(...FU('fin'));
  // ---------- 15. Evaluación Social ----------
  X.push(H1('Evaluación Social'));X.push(...FU('eval'));
  X.push(P_('Una vez estimados los costos del proyecto, interesa conocer el costo unitario de la atención para el establecimiento SAR. Para ello se calcula el Costo Equivalente por Atención (CEA). Los costos estimados se corrigen por precios sociales para dar cuenta del verdadero costo que tiene para la sociedad el uso de esos recursos, y su suma anualizada se divide por el número de atenciones esperadas.'));
@@ -676,12 +710,14 @@ function generar(P,soloVacios){
  if(!P.alts[1]||!P.alts[1].desc)P.alts[1]={nombre:'A2',desc:'Construcción en un terreno alternativo a adquirir en la comuna',terreno:'Compra',valorTerreno:0,cambiaLocalizacion:true};
  put('textos.localizacion',`El SAR se emplazará ${K.terreno==='compra'?'en un terreno a adquirir':'contiguo al '+est0}${K.direccion?', en '+K.direccion:''}, comuna de ${com}.`+(K.supTerreno?` El terreno tiene ${K.supTerreno.toLocaleString('de-DE')} m²`+(K.rol?` y rol ${K.rol}.`:'.'):'')+(K.terreno!=='compra'?' Esta ubicación mantiene la atención de urgencia en el sector al que la población ya está habituada a concurrir.':'')+' [Completar: normativa urbanística según Certificado de Informaciones Previas y obras previas necesarias].');
  if(K.costosRef){const R=ejemplo();if(!P.inv.some(r=>num(r.mercado))||!soloVacios){P.inv=R.inv;P.invOtros=0}
-  if(!num(P.op.pers)||!soloVacios)P.op=R.op;if(!P.proyecto.pma.length||!soloVacios)P.proyecto.pma=R.proyecto.pma;
+  if(!P.proyecto.pma.length||!soloVacios)P.proyecto.pma=R.proyecto.pma;
   put('proyecto.rrhh',R.proyecto.rrhh);if(!soloVacios||P.gantt.length<=4)P.gantt=R.gantt.filter(g=>!/bodega/i.test(g[0]));
-  if(!num(P.fin.minsalPers)||!soloVacios)P.fin={...R.fin,respaldoMinsal:''};P.costosReferencia=true}
+  P.costosReferencia=true;
+  // Operación, aporte y obras parten de referencias públicas con su fuente, nunca de los montos de otro proyecto.
+  if(!soloVacios){P.op=Object.assign(P.op||{},{pers:0,bys:0});P.fin={minsalPers:0,minsalMant:0,minsalBys:0,respaldoMinsal:''}}estimar(P)}
  K.generado=true;return P;
 }
 
-const API={respaldo,refs,flujoDatos,SAR,contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
+const API={respaldo,refs,estimar,estCampos:()=>[...Object.keys(EST).filter(k=>/\./.test(k)),'inv'],flujoDatos,SAR,contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PreinvGen=API;
 })();

@@ -21,6 +21,7 @@ Recupera lo existente: el Word no promete rebajes, pavimentos táctiles ni obras
 
 ## Tablas de respaldo
 Las declara `respaldo(P)` en `app/viascfg.js`. Conservación y emergencia: estado o daño por elemento y mantención por tarea. Activos: estado de los activos actuales (su operación se compara en las cotizaciones). Estudios: ninguna, porque se detallan en su presupuesto.
+- Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta. El costo de reposición y las cotizaciones los entrega el formulador.
 
 ## No mezclar
 - El 30 % no se aplica a compras ni a estudios. Las cotizaciones no se exigen a una conservación.

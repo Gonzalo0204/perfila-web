@@ -406,7 +406,7 @@ function generar(P,soloVacios){
   const pl=Math.max(2,num(v.plazo)||6);
   if(!soloVacios||!(v.actividades||[]).length)v.actividades=[['Lanzamiento y convocatoria',1,'Difusión del proyecto e inscripción de participantes'],['Ejecución de talleres o actividades',2,`Sesiones periódicas entre el mes 2 y el mes ${pl-1}`],[F8?F8.cierre:'Actividad de cierre',pl,'Cierre del proyecto con la presentación de sus resultados'],['Rendición de cuentas',pl,'Rendición técnica y financiera al Gobierno Regional']];
   if(num(v.montoEst)&&T.items&&(!soloVacios||!(v.items||[]).length)){let base=num(v.montoEst);if(num(v.montoMax)&&base-num(v.aporte)>num(v.montoMax))base=num(v.montoMax)+num(v.aporte);const B8=VC()?VC().base8(M.region||K.region,v.tip,base-num(v.aporte)):null;v.items=(B8?VC().items8(T.items,B8):T.items).map(([n,c,w])=>[n,c,1,Math.floor(base*w/100)])}
-  if(!soloVacios||!(P.gantt||[]).length)P.gantt=[['Difusión y convocatoria',1,1],['Ejecución de actividades',2,Math.max(2,pl-1)],['Actividad de cierre',pl,pl],['Rendición de cuentas',pl,pl]];
+  if(!soloVacios||!(P.gantt||[]).length)P.gantt=ganttDe(P);
  }else{
   const inst=conArt(M.institucion)||'la institución',tema=low(lug.replace(/^(de|del|sobre|para)\s+/i,''))||'[tema del estudio]',puntos=/^(luminarias|refugios)$/.test(u);
   const mag=num(v.cant)?`${fmt(num(v.cant))} ${u}`:'';
@@ -428,9 +428,7 @@ function generar(P,soloVacios){
   if(num(v.montoEst)&&T.partidas&&(!soloVacios||!(v.partidas||[]).length)){const gg=k==='estudio'?0:num(v.gg)/100,cd=k==='estudio'?num(v.montoEst):num(v.montoEst)/1.19/(1+gg);v.partidas=T.partidas.map(([n,w])=>[n,'gl',1,Math.round(cd*w/100)]);const sc=v.partidas.reduce((x,r)=>x+r[3],0),L=v.partidas[v.partidas.length-1];if(L)L[3]+=Math.round(cd)-sc}
   if(k==='anf'&&(!(v.cotiz||[]).length))v.cotiz=[['',0,num(v.vida)||T.vida||8,0],['',0,num(v.vida)||T.vida||8,0],['',0,num(v.vida)||T.vida||8,0]];
   const pl=Math.max(1,plazoDe(v,k)||4);
-  if(!soloVacios||!(P.gantt||[]).length)P.gantt=k==='anf'?[['Licitación o compra en Mercado Público',1,2],['Adjudicación y orden de compra',2,2],['Entrega, inventario e inscripción',3,Math.max(3,pl)]]:
-   k==='estudio'?[['Licitación de la consultoría',1,2],['Etapa 1: diagnóstico',3,2+Math.ceil(pl/3)],['Etapa 2: alternativas',3+Math.ceil(pl/3),2+Math.ceil(2*pl/3)],['Etapa 3: propuesta e informe final',3+Math.ceil(2*pl/3),2+pl]]:
-   [['Licitación y adjudicación',1,2],['Entrega de terreno e instalación de faena',3,3],['Ejecución de obras',3,2+pl],['Recepción provisoria',2+pl,2+pl]];
+  if(!soloVacios||!(P.gantt||[]).length)P.gantt=ganttDe(P);
  }
  if(T.id==='c33-alarmas'){const pa=(o,key,val)=>{if(!soloVacios||!String(PRE[key]||'').trim())o[key]=val};const cen=num(v.cant),viv=cen*8,sec=lug||'los sectores beneficiados';
   pa(v,'situacion',`En ${sec}, comuna de ${com}, los vecinos no cuentan con un sistema de alerta comunitaria que les permita avisar en forma inmediata ante un delito o una emergencia. Las encuestas de seguridad muestran una alta percepción de aumento de la delincuencia y de exposición al delito, y los vecinos han solicitado la instalación de alarmas como una de las medidas prioritarias para mejorar la seguridad del barrio.`);
@@ -586,6 +584,14 @@ function doc(E){
   X.push(P_(`Por lo anterior, se solicita al Gobierno Regional ${v.via==='f8'?'adjudicar el financiamiento del proyecto':'financiar la iniciativa'} con cargo ${'al '+V.largo}.`))}
 }
 
-const API={fraseEmpate,factAnf,estadoDocV,plazoDe,opAnualDe,puedeCambiarAlts,intercambiaAlts,altArg,conArt,deInst,VIAS,TIPOS,PROB,DOCS,tipo,tiposDe,esVia,viaDeFondo,docsDe,nuevoV,calc,evalAlts,altDef,altTxt,ACCS,accDe,existeDe,unObj,laObj,deObj,conAlts,observaciones,generar,doc,TSD,utmVig};
+// Cronograma de partida según el plazo del proyecto y el tipo de iniciativa.
+function ganttDe(P){const v=P.v,k=(tipo(v.tip)||{}).kind;if(v.via==='f8'){const pl=Math.max(2,num(v.plazo)||6);return [['Difusión y convocatoria',1,1],['Ejecución de actividades',2,Math.max(2,pl-1)],['Actividad de cierre',pl,pl],['Rendición de cuentas',pl,pl]]}
+ const pl=Math.max(1,plazoDe(v,k)||4);return k==='anf'?[['Licitación o compra en Mercado Público',1,2],['Adjudicación y orden de compra',2,2],['Entrega, inventario e inscripción',3,Math.max(3,pl)]]:
+   k==='estudio'?[['Licitación de la consultoría',1,2],['Etapa 1: diagnóstico',3,2+Math.ceil(pl/3)],['Etapa 2: alternativas',3+Math.ceil(pl/3),2+Math.ceil(2*pl/3)],['Etapa 3: propuesta e informe final',3+Math.ceil(2*pl/3),2+pl]]:
+   [['Licitación y adjudicación',1,2],['Entrega de terreno e instalación de faena',3,3],['Ejecución de obras',3,2+pl],['Recepción provisoria',2+pl,2+pl]]}
+/* Lo que los agentes completan solos en FRIL, Circular 33 y FNDR 8 %: el cronograma, si falta. Cotizaciones, costo de reposición, presupuesto y topes
+   salen de documentos del proyecto o son límites legales: no se estiman. */
+function estimar(P){if(!P.v||(P.gantt||[]).length)return [];P.gantt=ganttDe(P);return [{campo:'gantt',titulo:'Cronograma',t:'Propuso el cronograma según el plazo del proyecto. Ajústalo a las fechas de la postulación.'}]}
+const API={estimar,estCampos:()=>['gantt'],fraseEmpate,factAnf,estadoDocV,plazoDe,opAnualDe,puedeCambiarAlts,intercambiaAlts,altArg,conArt,deInst,VIAS,TIPOS,PROB,DOCS,tipo,tiposDe,esVia,viaDeFondo,docsDe,nuevoV,calc,evalAlts,altDef,altTxt,ACCS,accDe,existeDe,unObj,laObj,deObj,conAlts,observaciones,generar,doc,TSD,utmVig};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaV=API;
 })(typeof window!=='undefined'?window:globalThis);
