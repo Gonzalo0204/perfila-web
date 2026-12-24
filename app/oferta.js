@@ -105,6 +105,8 @@ function reCifras(texto,a,b){let t=String(texto||'');if(!t.trim()||!a||!b)return
  (a.deficit||[]).forEach((x,i)=>{const y=b.deficit[i];if(y!=null&&Math.round(x)!==Math.round(y))M.push(['d',fmt(x),fmt(y)])});
  if(Math.round(a.oferta)!==Math.round(b.oferta))M.push(['o',fmt(a.oferta),fmt(b.oferta)]);if(!M.length)return t;
  return t.split(/(\n)/).map(p=>orac(p).map(o=>o.replace(/(d[ée]ficit|oferta)((?:(?!d[ée]ficit|oferta|demanda)[^\d;]|\(?\b20\d\d\b\)?)*)(\d{1,3}(?:\.\d{3})+|\d+)(?![\d.,]*\d|\s*%)/gi,(m,k,mid,n)=>{const h=M.find(x=>x[0]===(/^d/i.test(k)?'d':'o')&&x[1]===n);return h?k+mid+h[2]:m})).join(' ')).join('')}
-const API={FACTOR,F_SIN,ESTADOS,TIPOS,base,tipoDe,factor,estimar,cap,valor,calc,frase,fraseCero,coherente,info,alinear,reCifras,uvDe,unid,fmt};
+// Aviso en pantalla para la capacidad calculada por Perfila: dice que se puede seguir y cómo confirmarla.
+const avisoEst=O=>`${O.nEst===1?'1 recinto del catastro tiene':O.nEst+' recintos del catastro tienen'} una capacidad estimada por Perfila según su tipo y estado, no medida. Puedes seguir y descargar el Word, que lo declara así. Antes de postular, pregunta a quien administra cada recinto cuántas personas y horas lo usan, y marca "Verificado en terreno".`;
+const API={avisoEst,FACTOR,F_SIN,ESTADOS,TIPOS,base,tipoDe,factor,estimar,cap,valor,calc,frase,fraseCero,coherente,info,alinear,reCifras,uvDe,unid,fmt};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaOferta=API;
 })(typeof window!=='undefined'?window:globalThis);
