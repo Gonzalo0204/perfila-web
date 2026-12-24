@@ -124,6 +124,8 @@ function baseDe(P,k,X,c){c=c||cfg(P)[k]||{};let L=[];try{L=typeof c.base==='func
 function filasWord(P,k,c,cols,E){let L=filas(P,k);const base=!L.length,X=E&&E.X3,B0=()=>baseDe(P,k,X,c);if(base)L=B0();
  // La línea recta y el conteo de establecimientos los completa el código aunque el formulador haya llenado solo el resto.
  else if((k==='tras'||k==='foco')&&X){const b=B0();L=L.map(r=>{const q=b.find(z=>norm(z[0])===norm(r[0]));return q?r.map((v,i)=>vacia(v)&&q[i]!=null?q[i]:v):r})}
+ // Las defunciones del DEIS se imprimen siempre: si el formulador agregó otros indicadores, van después.
+ if(k==='epi'&&!base&&X&&!L.some(r=>/defunciones/i.test(String(r[0]||''))))L=B0().filter(r=>/defunciones/i.test(r[0])&&isFinite(num(r[2]))&&r[2]).concat(L);
  if(k==='sitio'&&E&&E.ZUSO&&E.ZUSO.uso){const u=L.find(r=>/uso de suelo/i.test(String(r[0]||'')));if(u){if(vacia(u[1])){L[L.indexOf(u)]=[u[0],'Zona '+E.ZUSO.cod,vacia(u[2])?E.ZUSO.uso.replace(/^./,x=>x.toUpperCase()):u[2],vacia(u[3])&&E.ZUSO.ok?'Cumple':u[3]]}}}
  return {L:L.map(r=>cols.map((x,i)=>r[i]==null?'':r[i])),base}}
 function word(E,P,ks,o){o=o||{};const C=cfg(P),out=[];(Array.isArray(ks)?ks:[ks]).forEach(k=>{const c=C[k];if(!c)return;out.push(...una(E,P,k,c,o))});return out}
