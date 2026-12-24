@@ -131,5 +131,5 @@ function compat(P){const z=((P||{}).claves||{}).prcZ,u=usoDe(P);if(!z||!z.cod||!
 function aviso(P){const c=compat(P);if(!c||c.estado==='si')return '';return `La zona ${c.cod} del Plan Regulador ${c.estado==='no'?`prohíbe el ${c.uso}`:`no nombra el ${c.uso} entre sus usos permitidos`}. Pide el Certificado de Informaciones Previas a la Dirección de Obras antes de seguir: si el uso no se admite, hay que cambiar de terreno o modificar el plan.`}
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function fechaTxt(s){if(!s)return 'fecha no informada';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`el ${+m[3]} de ${MES[+m[2]-1]} de ${m[1]}`:s}
-root.PerfilaPRC={load,fichasReady,consultar,mapa,resumenHTML,propZona,propRiesgo,colorZona,nomZona,usoDe,compat,aviso,polys,bbox,fechaTxt,vias,etiquetas};
+root.PerfilaPRC={load,fichasReady,consultar,mapa,resumenHTML,propZona,propRiesgo,colorZona,nomZona,usoDe,compat,aviso,polys,bbox,fechaTxt,vias,etiquetas,inGeom};
 })(typeof window!=='undefined'?window:globalThis);

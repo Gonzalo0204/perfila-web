@@ -25,6 +25,9 @@ const TOT=/^(total|subtotal|valor usado|vac\b|cea$|valor total|costo neto|costo 
 
 const CALC=/^(subtotal|total|m² totales|costo mensual|costo anual)( \$)?$/i; // columnas que calcula el código
 
+// Aviso de valores referenciales: vale para todas las tablas, por lo que el Word lo dice una sola vez (la primera).
+const REF='En esta y en las demás tablas, los valores marcados como referenciales deben confirmarse con los del proyecto; al reemplazarlos, las proporciones pueden cambiar.';
+
 /** Lectura cómoda de una tabla impresa: f = filas de datos (sin totales), tot = fila de total. */
 function lee(t,cap){const R=t.r.map(r=>Array.from(r)),f=R.filter(r=>!TOT.test(S(r[0]).trim())&&!r.every(x=>!S(x)&&!(x&&x.__mk))),cel=R.flat(),mk=re=>cel.filter(x=>x&&x.__mk&&re.test(x.__mk)).length;
  const M={cap:String(cap||''),h:t.h.map(S),r:R,f,P:mk(/PENDIENTE/),R:mk(/REFERENCIAL/),N:cel.length,tot:R.filter(r=>/^total/i.test(S(r[0]).trim())).pop()||null,
@@ -38,7 +41,7 @@ function lee(t,cap){const R=t.r.map(r=>Array.from(r)),f=R.filter(r=>!TOT.test(S(
   con:j=>{const o=M.ord(j),T=o.reduce((a,x)=>a+x[1],0);return {o,T,a:o[0]||['',0],b:o[1],z:o[o.length-1]||['',0],p:x=>pc(x,T)}},
   /** Serie en el orden de la tabla: a primero, z último, mx, mn y variación d */
   serie:j=>{const L=f.map(r=>[S(r[0]).trim(),n(r[j])]).filter(x=>isFinite(x[1])),a=L[0],z=L[L.length-1];return {L,a,z,mx:L.reduce((p,x)=>x[1]>p[1]?x:p,a),mn:L.reduce((p,x)=>x[1]<p[1]?x:p,a),d:a&&a[1]?(z[1]-a[1])/Math.abs(a[1]):0}},
-  ref:()=>M.R?' Los valores marcados como referenciales deben confirmarse con los del proyecto, y al reemplazarlos la proporción puede cambiar.':''};return M}
+  ref:()=>M.R?' '+REF:''};return M}
 
 /** A qué parte del diseño y de la operación lleva cada dato, según el sector del proyecto. */
 const SECTOR={
@@ -54,7 +57,7 @@ const SECTOR={
  est:{d:'los objetivos, los productos y el plazo del estudio',n:'actividades de participación para niños y jóvenes',m:'actividades de participación en lugares accesibles',o:'el equipo profesional y la contraparte técnica'},
  f8:{d:'los cupos, el lugar y los horarios de las actividades',n:'horarios fuera de la jornada escolar y adultos responsables',m:'lugares accesibles y horarios de día',o:'las horas de los monitores y la coordinación'},
  otro:{d:'el tamaño, los accesos y el horario del servicio',n:'condiciones de seguridad para la población infantil',m:'accesos sin desniveles y señalización clara',o:'la dotación y los insumos de cada año'}};
-const claseDe=P=>{const V=root.PerfilaV;return ((P.v&&V&&V.tipo(P.v.tip))||{}).kind||'obra'}; // obra, anf (bienes), estudio o f8
+const claseDe=P=>{const V=root.PerfilaV;const k=((P.v&&V&&V.tipo(P.v.tip))||{}).kind;return /^(anf|estudio|f8)$/.test(k)?k:'obra'}; // anf (bienes), estudio, f8 u obra (también conservación, vialidad y emergencia)
 function sectorDe(P,via){if(via==='f8')return 'f8';if(via==='sar')return 'sar';const k=claseDe(P);if(k==='anf')return 'anf';if(k==='estudio')return 'est';const g=String((P.g||{}).tip||(P.v||{}).tip||''),t=(g+' '+((P.meta||{}).nombre||'')).toLowerCase();
  if(/cesfam|cecosf|posta/.test(t))return 'aps';if(/hospital|cosam|salud/.test(t))return 'salud';if(/^edu|jard[ií]n infantil|sala cuna|escuela|liceo|colegio/.test(t))return 'edu';
  if(/deport|cancha|gimnasio|piscina|skate/.test(t))return 'dep';if(/vial|vereda|calzada|paviment|ciclov|camino|puente\b|calle/.test(t))return 'vial';if(/plaza|parque|[aá]reas?[ -]?verde/.test(t))return 'verde';if(/sede|cultura|centro comunitario|biblioteca|patrimonio/.test(t))return 'com';return 'otro'}
@@ -72,6 +75,10 @@ function pendiente(c,M){const m=root.PerfilaAnalisisTablas.FALTA.find(x=>x[0].te
 function general(c,M){const nu=M.h.map((h,i)=>i).filter(i=>i&&M.f.filter(r=>isFinite(n(r[i]))).length>1);if(!nu.length)return [
   `La tabla ordena ${M.f.length===1?'un elemento':M.f.length+' elementos'} según ${yl(M.h.map(lo))}. Presentarlos por separado permite comprobar que cada uno tiene un respaldo y que ninguno queda sin tratar en el estudio.`,
   `Para ${c.pr}, esta información condiciona ${c.V.d}. Los elementos con mayor exigencia se resuelven primero, porque de ellos depende el alcance de los demás.`];
+ // Filas que son indicadores distintos, cada uno con su unidad: no se suman ni se ordenan entre sí. Se compara cada fila entre sus columnas.
+ if(/^(indicador|[ií]ndice|dato|par[aá]metro)/i.test(M.h[0])&&nu.length>1){const [a,b]=nu,L=M.f.map(r=>[S(r[0]).trim(),n(r[a]),n(r[b]),S(r[a]),S(r[b])]).filter(x=>x[1]>0&&x[2]>0).sort((x,y)=>Math.abs(Math.log(y[1]/y[2]))-Math.abs(Math.log(x[1]/x[2])));if(L.length)return [
+  `Cada fila mide algo distinto, por lo que la comparación útil es entre columnas. La mayor diferencia está en ${lo(L[0][0])}: ${L[0][3]} (${lo(M.h[a])}) frente a ${L[0][4]} (${lo(M.h[b])}).${L.length>1?` La menor está en ${lo(L[L.length-1][0])}, con ${L[L.length-1][3]} y ${L[L.length-1][4]}.`:''}${M.ref()}`,
+  `Las diferencias amplias señalan dónde ${c.pr} debe responder de manera específica, y las pequeñas indican que basta una solución común. Para el diseño, este resultado orienta ${c.V.d}.`]}
  const j=nu[nu.length-1],q=M.con(j),cel=x=>S(M.f.find(r=>S(r[0]).trim()===x)[j]);return [
   `En la columna "${M.h[j]}", el valor más alto es el de ${lo(q.a[0])} (${cel(q.a[0])}) y el más bajo el de ${lo(q.z[0])} (${cel(q.z[0])}). ${q.b&&q.T>0&&q.o.length>3?`Los dos primeros reúnen el ${q.p(q.a[1]+q.b[1])} de la suma.`:''}${M.ref()}`,
   q.o.length<4||!q.T?`Para ${c.pr}, esta información condiciona ${c.V.d}. Cada valor debe coincidir con el que se usa en los demás capítulos, porque una diferencia obliga a revisar los cálculos que dependen de él.`:`El promedio de las ${q.o.length} filas es ${f2(q.T/q.o.length)}, y ${q.o.filter(x=>x[1]>q.T/q.o.length).length} lo superan. Las que más se alejan de ese promedio condicionan ${c.V.d}, porque el proyecto debe responder a la situación más exigente y no al valor medio.`]}
@@ -93,9 +100,9 @@ function sinRepetir(t,F){const O=t.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(]
 
 /** Inserta el análisis después de cada tabla (y de las figuras que la acompañan) y de cada figura sin tabla.
     X: elementos del Word; crear: arma un párrafo. Si el capítulo ya explica la tabla con dos párrafos densos, no se repite. */
-function inserta(X,P,C,ctx,crear){const c=contexto(P,C,ctx),out=[],ya=new Set();
+function inserta(X,P,C,ctx,crear){const c=contexto(P,C,ctx),out=[],ya=new Set();let ref=0;
  // j: primer párrafo que ya traía el capítulo después de la tabla. Si repite las cifras del análisis, se le quitan esas oraciones.
- const pon=(L,j)=>{const N=(L||[]).filter(t=>!ya.has(t));N.forEach(t=>{ya.add(t);out.push(crear(t))});if(!N.length)return;const F=new Set(cifras(N.join(' ')));
+ const pon=(L,j)=>{const N=(L||[]).map(t=>!t.includes(REF)||!ref++?t:t.replace(' '+REF,'').trim()).filter(t=>t&&!ya.has(t));N.forEach(t=>{ya.add(t);out.push(crear(t))});if(!N.length)return;const F=new Set(cifras(N.join(' ')));
   for(;j<X.length;j++){const y=X[j];if(!y||y.__vacio)continue;if(y.__h||y.__t||y.__fi||y.__c||!y.__w)break;if(!y.__s||y.__lead)continue;const s=sinRepetir(y.__s,F);if(s===y.__s)continue;if(s)X[j]=crear(s);else{X.splice(j,1);j--}}};
  for(let i=0;i<X.length;i++){const x=X[i];out.push(x);if(!x||x.__vacio||!(x.__c||x.__f))continue;
   let tb=null;if(x.__c){for(let j=i-1;j>=0&&j>i-4&&!tb;j--)if(X[j]&&X[j].__t)tb=X[j].__t;if(!tb)continue}
@@ -106,6 +113,6 @@ function inserta(X,P,C,ctx,crear){const c=contexto(P,C,ctx),out=[],ya=new Set();
   pon(textos(c,lee(tb,x.__c)),j)}
  X.splice(0,X.length,...out);return X}
 
-const API={inserta,contexto,textos,lee,num:n,sectorDe,SECTOR};
+const API={REF,inserta,contexto,textos,lee,num:n,sectorDe,SECTOR};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaAnalisis=API;
 })(typeof window!=='undefined'?window:globalThis);
