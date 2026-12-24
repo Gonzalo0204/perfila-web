@@ -22,6 +22,12 @@ const PRE=[
  ['Dimensiones y estándar','Medidas y estándar que fija la norma del recinto','Levantamiento de arquitectura']];
 const lista=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+(/^h?i(?!e)/i.test(L[L.length-1])?' e ':' y ')+L[L.length-1],low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
 const aspectos=P=>lista(filas(P).map(r=>low(String(r[0]).trim())));
+// Lo que se declara malo tiene que estar en la obra. Solo se revisan los aspectos que dejan una huella clara en las partidas, y solo con presupuesto detallado.
+const OBRA=[[/ilumin|luz/i,/ilumin|luminaria|proyector|reflector|alumbrado|\bfocos?\b|\bled\b|postaci[oó]n|el[eé]ctric/i],[/higi[eé]nic|sanitari|\bba[ñn]os?\b|camar[ií]n/i,/ba[ñn]o|sanitari|artefacto|alcantarill|agua potable|camar[ií]n|ducha|lavamanos|\bWC\b/i],[/accesib/i,/accesib|rampa|podot[aá]ctil|pasamano|baranda|huella|circulaci|acceso|vereda|solera|radier|pavimento/i]];
+function sinObra(P){if(!activa(P))return [];const it=((P.pptoDet||{}).items||[]).map(x=>x&&x[1]).filter(Boolean);if(it.length<5)return [];const s=it.join(' · ');return filas(P).map(r=>String(r[0]).trim()).filter(a=>{const x=OBRA.find(([q])=>q.test(a));return x&&!x[1].test(s)})}
+// Al quitar un aspecto, las oraciones que solo lo declaran como deficiencia salen de los textos que no se vuelven a redactar.
+function sinAspecto(t,asp,otros){const raiz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z]+/).filter(w=>w.length>5&&!/^(estado|usuarios|servicios)$/.test(w)).map(w=>w.slice(0,7)),A=raiz(asp),B=[].concat(...(otros||[]).map(raiz)),pl=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(!A.length)return t;let n=0;
+ const r=String(t||'').split(/\n/).map(p=>{const O=p.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/),Q=O.filter(o=>{const s=pl(o),v=A.some(w=>s.includes(w))&&!B.some(w=>s.includes(w))&&/\b(no|sin|falta|ausencia|carece|deficien\w*|insuficien\w*)\b/.test(s);if(v)n++;return !v});return Q.length===O.length?p:Q.join(' ').replace(/\bEn primer lugar, (\p{L})/u,(m,c)=>c.toUpperCase())}).join('\n');return n?r:t}
 const punto=s=>String(s||'').trim().replace(/[.\s]+$/,'');
 // Explicación para el Word, la pantalla y los agentes. '' si no se eligió justificar por calidad o falta el detalle.
 function frase(P){if(!activa(P)||!filas(P).length)return '';return `La iniciativa se fundamenta ${solo(P)?'en un déficit de calidad':'también en un déficit de calidad'}: lo que existe presta el servicio, pero no alcanza el nivel exigido en ${aspectos(P)}. La Metodología General de Preparación y Evaluación de Proyectos del MDSF (2025) reconoce este déficit cualitativo, que se obtiene al comparar la calidad esperada con la efectiva.`}
@@ -35,9 +41,10 @@ function avisos(P,of){const out=[],a=(nivel,t,decide)=>out.push(decide?{nivel,t,
  if(m==='cal'&&s==='cap')a('aviso',`El nombre dice "${p}", que es para aumentar capacidad, pero elegiste justificar por calidad. Revisa si corresponde "Mejoramiento", "Reposición" o "Normalización".`);
  if(activa(P)){const F=filas(P);if(!F.length)a('error','Falta decir qué está malo o qué no se cumple hoy. Anota al menos un aspecto y cómo está.');
   else{const n=F.filter(r=>!String(r[3]||'').trim()).length;if(n)a('aviso',`${n===1?'Un aspecto de calidad no tiene':n+' aspectos de calidad no tienen'} respaldo. La metodología pide un informe técnico hecho por un profesional competente.`)}
+  sinObra(P).forEach(asp=>out.push({nivel:'aviso',decide:1,fix:'cal',asp,t:`Dijiste que un problema es "${asp}", pero tu presupuesto detallado no trae ninguna partida que lo arregle. El analista lo va a notar: el estudio promete algo que la obra no hace. Agrega esas partidas al presupuesto o, si no son parte de este proyecto, quita "${asp}" de la lista.`}));
   if(solo(P)&&of!==undefined&&!(of>0))a('aviso','La oferta actual está en 0, pero lo que vas a mejorar ya presta servicio. En un proyecto de calidad la oferta no puede ser 0: anota la capacidad de lo que existe hoy.',1)}
  return out}
-const API={es,modo,activa,solo,sugiere,proceso,filas,aspectos,frase,word,avisos,PRE};
+const API={sinObra,sinAspecto,es,modo,activa,solo,sugiere,proceso,filas,aspectos,frase,word,avisos,PRE};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaCal=API;
 
 /* ---------- pantalla ---------- */

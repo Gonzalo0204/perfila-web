@@ -147,7 +147,9 @@ function esProblema(t){const f=fraseProblema(t);return (/^(los|las|unos|unas)\s/
 // y exige que hable del catastro, la oferta o la prestación del servicio, para no tocar el problema ni las causas.
 const NIEGA_RX = /(\bno\s+(se\s+)?(ha(n|bría|brían)?\s+)?(sido\s+)?(identific|registr|observ|encontr|detect|reconoc|catastr|levant|exist|hay\b|cuenta|dispone|presta)\p{L}*\s+(con\s+|de\s+)?((ning[uú]n|otros?|actualmente|hoy|a\s+la\s+fecha)\s+)*|\bcarece(n)?\s+de\s+|\bning[uú]n(a)?\s+)(\p{L}+\s+){0,2}?(recintos?|espacios?\s+(deportivos?|p[uú]blicos?|comunitarios?|recreativos?)|instalaciones|equipamientos?|canchas?|infraestructura\s+(deportiva|comunitaria))\b(?![^.]*\b(en\s+buen\s+estado|habilitad|certificad|adecuad|en\s+condiciones))/iu;
 const NIEGA_CTX = /catastr|oferta|identific|registr|exist|\bhay\b|prest|levant|entorno|[aá]rea de influencia/i;
-const niegaRecintos=t=>{const x=String(t||'');return NIEGA_RX.test(x)&&NIEGA_CTX.test(x)};
+// "registra 5 recintos, todos dentro de la unidad vecinal, por lo que no hay recintos fuera de ella" no niega el catastro: lo afirma.
+const SI_HAY=/recintos?\s+fuera\s+de\s+(ella|la\s+unidad|esa\s+unidad|dicha\s+unidad)/i;
+const niegaRecintos=t=>{const x=String(t||'');return NIEGA_RX.test(x)&&NIEGA_CTX.test(x)&&!SI_HAY.test(x)};
 // Al quitar una oración, la siguiente no puede quedar remitiendo a ella ("Por lo anterior, …"): se le quita el conector.
 const CONECTOR=/^(Por lo anterior|Por ello|Por esto|Por tanto|Por lo tanto|En consecuencia|De este modo|As[ií]|Dado lo anterior|Considerando lo anterior)\s*,\s*/i;
 const sinConector=o=>o.replace(CONECTOR,'').replace(/^\p{Ll}/u,c=>c.toUpperCase());

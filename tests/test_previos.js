@@ -80,4 +80,54 @@ ok('iluminación: sin partidas solo se afirma si el formulador la nombra', () =>
 ok('remisión "Descripción de la demanda" se resuelve al índice', () => {
   assert.equal(L.refsIndice('Se detalla en la sección "Descripción de la demanda".', ['7.1. Oferta actual', '7.2. Demanda']), 'Se detalla en la sección "7.2. Demanda".');
 });
+// ---- Coherencia entre capítulos ----
+const calidad = (P, filas) => { P.cal = { modo: 'cal', filas }; return P; };
+const DET = [['Estado de conservación', 'malo', 'Buen estado', 'Informe'], ['Iluminación', 'no tiene', 'Uso vespertino seguro', 'Medición']];
+ok('proyecto de calidad: ningún texto lo apoya en una falta de oferta', () => {
+  const P = calidad(sni('Mejoramiento multicancha Los Alerces, Comuna Prueba'), DET);
+  assert.equal(CH.pulirDoc('La pertinencia se apoya en la brecha de oferta y el déficit de servicio deportivo de proximidad, cuyo detalle se presenta en las secciones "Descripción de la oferta" y "Descripción de la demanda".', P),
+    'La pertinencia se apoya en el déficit de calidad de la infraestructura existente, cuyo detalle se presenta en la sección "Déficit de calidad".');
+  const no = 'La iniciativa no responde a un déficit de capacidad, porque los recintos existentes cubren la demanda.';
+  assert.equal(CH.pulirDoc(no, P), no);
+  P.cal.modo = 'cap'; const t = 'La pertinencia se apoya en la brecha de oferta del sector, que crece con la población.'; assert.equal(CH.pulirDoc(t, P), t);
+});
+ok('un aspecto declarado malo sin partida en el presupuesto se avisa en todas las vías', () => {
+  const C = ctx.PerfilaCal, items = ['Demolición', 'Carpeta de hormigón', 'Pintura', 'Arcos', 'Malla galvanizada'].map((x, i) => [i, x, 'm2', 10, 1000]);
+  const P = calidad(sni('Mejoramiento multicancha Los Alerces, Comuna Prueba'), DET); P.pptoDet = { items };
+  const o = obs(P).find((x) => x.fix === 'cal'); assert.ok(o && o.decide && o.asp === 'Iluminación');
+  P.pptoDet.items = items.concat([[9, 'Proyector LED 200 W', 'un', 4, 1000]]); assert.ok(!obs(P).some((x) => x.fix === 'cal'));
+  P.pptoDet = { items: items.slice(0, 2) }; assert.ok(!obs(P).some((x) => x.fix === 'cal'), 'sin presupuesto detallado no se afirma nada');
+  const F = ctx.PreinvGen.nuevo(); F.meta = { nombre: 'Mejoramiento cancha, Comuna Prueba', comuna: 'Comuna Prueba', institucion: 'M' }; F.claves = {}; F.v = Object.assign(V.nuevoV('fril-cancha'), { accion: 'Mejoramiento' }); calidad(F, DET); F.pptoDet = { items };
+  assert.ok(V.observaciones(F, V.calc(F)).some((x) => x.fix === 'cal'), 'fril'); assert.deepEqual([...C.sinObra(F)], ['Iluminación']);
+});
+ok('al quitar un aspecto, los demás textos dejan de declararlo', () => {
+  const f = ctx.PerfilaCal.sinAspecto;
+  assert.equal(f('En primer lugar, el estado de conservación es malo. En segundo lugar, la iluminación no existe. El uso es gratuito.', 'Iluminación', ['Estado de conservación']), 'El estado de conservación es malo. El uso es gratuito.');
+  assert.equal(f('El recinto tiene iluminación natural.', 'Iluminación', []), 'El recinto tiene iluminación natural.');
+});
+ok('cifras correctas con el año base anterior: se corrige el año y no la cifra', () => {
+  const pr = [[2027, 13540, -8540], [2028, 13640, -8440], [2029, 13741, -8339], [2037, 14576, -7504]];
+  assert.equal(CH.aniosCifras('La demanda del año base (2026) es de 13.540 usuarios-hora anuales y la de 2027, de 13.640.', pr), 'La demanda del año base (2027) es de 13.540 usuarios-hora anuales y la de 2028, de 13.640.');
+  assert.equal(CH.aniosCifras('El balance es de -8.540 usuarios-hora anuales en 2026, -8.440 en 2027 y -7.504 en 2036.', pr), 'El balance es de -8.540 usuarios-hora anuales en 2027, -8.440 en 2028 y -7.504 en 2037.');
+  for (const t of ['La demanda es de 13.540 usuarios-hora anuales en 2027 y de 13.640 en 2028.', 'La demanda alcanza 13.540 usuarios-hora anuales, según la Encuesta Nacional de 2024.', 'La población llegó a 13.540 usuarios-hora de demanda (INE, 2026) en el sector.'])
+    assert.equal(CH.aniosCifras(t, pr), t);
+});
+ok('punto lejos del recinto propio: se mueve y se actualizan las distancias de la tabla y de los textos', () => {
+  const P = sni('Mejoramiento multicancha Los Alerces, Comuna Prueba'), m = (p) => Math.round(CH.metros([-33.6, -70.6], p));
+  P.ev.cat.forEach((r) => { r[3] = m(r[5]); }); const d0 = P.ev.cat.map((r) => r[3]); P.claves.catProy = { id: 'x', n: 'Cancha en Los Alerces', p: [-33.598, -70.6] };
+  const o = obs(P).find((x) => x.fix === 'mover'); assert.ok(o && o.decide);
+  let t = `Hay canchas a ${d0[0]} m y a ${d0[1]} m. La superficie es de ${d0[0]} m².`; CH.moverPunto(P, [[t, (v) => { t = v; }]]);
+  assert.equal(t, `Hay canchas a ${P.ev.cat[0][3]} m y a ${P.ev.cat[1][3]} m. La superficie es de ${d0[0]} m².`);
+  assert.notEqual(P.ev.cat[0][3], d0[0]); assert.equal(CH.proyLejos(P), null);
+});
+ok('"no hay recintos fuera de ella" no niega el catastro', () => {
+  const t = 'El catastro registra 5 recintos, todos dentro de la unidad vecinal, por lo que no hay recintos fuera de ella.';
+  assert.equal(L.sinNegacionCatastro(t, 5).texto, t); assert.equal(T.contradiceCatastro(t, 5), false); assert.equal(T.contradiceCatastro('No hay recintos en el entorno.', 5), true);
+});
+ok('el analista recibe el terreno, el recinto propio y el desglose de costos que citan los textos', () => {
+  const P = sni('Mejoramiento multicancha Los Alerces, Comuna Prueba'); Object.assign(P.claves, { terreno: 'propio', rol: '100-20', catProy: { id: 'x', n: 'Cancha en Los Alerces', p: [-33.6, -70.6] } });
+  const R = ctx.PerfilaAg.resumen(P, G2.calc(P)); assert.equal(R.terreno.rol, '100-20'); assert.equal(R.recinto_que_interviene.nombre, 'Cancha en Los Alerces');
+  assert.ok(R.alternativas.lista[0].desglose_operacion && R.alternativas.lista[0].vida_util_obras);
+  P.diag.influencia = 'El área es la unidad vecinal X1.'; assert.ok(ctx.PerfilaAg.campos(P).some(([k]) => k === 'diag.influencia'));
+});
 console.log(`test_previos: ${n} OK`);
