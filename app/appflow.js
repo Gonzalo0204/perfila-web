@@ -792,7 +792,7 @@ function refreshLive(){const P=projs[cur];if(!P)return;useP(P);
  if(window.PerfilaRespUI)PerfilaRespUI.vivo(P);
  renderProg()}
 function erroresPaso(P,t){useP(P);const O=G.observaciones(P,G.calc(P));const S=SECS[t]||{caps:[]};
- return kqErr(P,t).map(x=>({t:x})).concat(O.filter(o=>o.nivel==='error'&&(t===0?o.cap===0||S.caps.includes(o.cap):S.caps.includes(o.cap))))}
+ return kqErr(P,t).map(x=>({t:x})).concat(O.filter(o=>o.nivel==='error'&&!o.sigue&&(t===0?o.cap===0||S.caps.includes(o.cap):S.caps.includes(o.cap))))}
 function pasoDe(P){useP(P);const n=SECS.length;if(P.paso==null)P.paso=(P.claves&&P.claves.generado)||!P.claves?n-1:0;if(P.paso>n-1)P.paso=n-1;return P.paso}
 
 // ---------- barra lateral ----------

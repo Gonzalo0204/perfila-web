@@ -197,6 +197,7 @@ function observaciones(P,C){
  else if(R.length&&pend)add(11,'aviso',`${pend===1?'Queda 1 antecedente':`Quedan ${pend} antecedentes`} RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))O.push(...PerfilaS31.observaciones(P));
  if(RSP())O.push(...RSP().avisos(P));
+ {const z=typeof PerfilaPRC!=='undefined'?PerfilaPRC.aviso(P):'';if(z)O.push({cap:7,nivel:'aviso',t:z})}
  if(typeof PerfilaCoh!=='undefined')O.push(...PerfilaCoh.avisos(P,{oferta:6,terreno:7,base:5}));
  if(typeof PerfilaPpto!=='undefined')O.push(...PerfilaPpto.avisos(P,7));
  return O;

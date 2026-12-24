@@ -28,4 +28,17 @@ await ok('las remisiones usan los títulos del Word SAR', () => {
   const r = (x) => L.refsIndice('Se detalla en la sección "' + x + '".', toc);
   assert.match(r('Localización'), /11\.1/); assert.match(r('Situación base optimizada'), /11\. Proyecto/); assert.match(r('Justificación de la alternativa seleccionada'), /15\.4/); assert.match(r('Alcance'), /1\.2/);
 });
+await ok('sin el tipo de dispositivo en el nombre, los textos dicen SAPU, y la producción sale de la red del DEIS', () => {
+  const P = G.nuevo(); Object.assign(P.claves = G.clavesVacias(), { tipo: 'sar', comuna: 'Comuna Ficticia', establecimiento: 'Los Aromos', reemplazaSapu: true, direccion: 'calle Uno 100' }); P.diag.red = [['SAPU Los Aromos', 41200], ['SAPU Centro', 9000]];
+  G.generar(P); assert.equal(P.claves.produccion, 41200); const J = JSON.stringify([P.textos, P.problema, P.alts, P.diag.influencia]);
+  assert.ok(!/(?:el|al|del) Los Aromos/.test(J)); assert.match(J, /contiguo al SAPU Los Aromos/); assert.match(J, /41\.200/);
+});
+await ok('los montos de referencia se avisan en su paso y no impiden seguir', () => {
+  const P = sar(48000), R0 = G.ejemplo(); P.costosReferencia = true; P.inv = R0.inv; P.op.bys = R0.op.bys; P.fin.minsalPers = R0.fin.minsalPers; P.op.pers = 5e8;
+  const O = obs(P).filter((o) => /otro proyecto/.test(o.t)); assert.deepEqual(O.map((o) => o.cap).join(), '8,10,12'); assert.ok(O.every((o) => o.sigue)); assert.ok(!/gastos en personal/.test(O[1].t)); assert.match(O[1].t, /bienes y servicios/);
+});
+await ok('avisa si la zona del Plan Regulador no nombra el uso de salud', () => {
+  const P = sar(48000); P.claves.prcZ = { cod: 'E2', permitidos: 'Equipamiento de educación y social; vivienda.', prohibidos: 'Todos los no incluidos.' }; assert.ok(obs(P).some((o) => /zona E2/.test(o.t) && /no nombra el equipamiento de salud/.test(o.t)));
+  P.claves.prcZ.permitidos = 'Equipamiento de salud.'; assert.ok(!obs(P).some((o) => /Plan Regulador/.test(o.t)));
+});
 fin('SAR');

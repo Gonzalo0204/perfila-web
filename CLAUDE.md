@@ -49,7 +49,7 @@ Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` 
 | Presupuesto (lectura, ortografía de partidas y control de sumas) y planillas | `app/ppto.js`, `planillas.js` |
 | Tablas de respaldo: armar, sumar, marcar e imprimir | `app/respaldo.js`, `respui.js` (tarjetas en los pasos) |
 | Crecimiento de la población entre censos | `app/crecim.js` |
-| Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` |
+| Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` (zona del Plan Regulador y si admite el uso del proyecto) |
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
 | Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` (lo propio de cada vía, en `obsvias.js`) |
 | Cálculo, QA común y redacción | `core/calc_engine.js`, `qa_validator.js`, `chapter_runner.js`, `llm_writer.js`, `agents/editor_agent.js`, `elegibilidad.js` |
@@ -100,7 +100,7 @@ Además:
 ### Estándar de respaldo del preinversional (Gonzalo, 24-dic-2026)
 
 1. **Desglose, no líneas globales:** recintos actuales y propuestos uno por uno, dotación por turno, equipos por recinto, obras por capítulo, consultorías por especialidad y meses de ITO. Cada vía pide solo lo que le corresponde.
-2. **Dos marcas, solo en celdas de tablas:** `[PENDIENTE DATO LOCAL / COTIZACIÓN]` si falta el dato y `[REFERENCIAL PARAMÉTRICO - VALIDAR]` si el valor viene de otro proyecto o de un porcentaje. La tabla se imprime completa aunque esté vacía.
+2. **Dos marcas, solo en celdas de tablas:** `[PENDIENTE DATO LOCAL / COTIZACIÓN]` si falta el dato y `[REFERENCIAL PARAMÉTRICO - VALIDAR]` si el valor viene de otro proyecto, de un porcentaje o de una estimación que el formulador marcó en la casilla de la tabla. La tabla se imprime completa aunque esté vacía.
 3. **La tabla completa manda** sobre el total del estudio. A medio llenar no cambia nada y la revisión avisa.
 4. **Cadena:** diagnóstico, oferta, demanda, déficit, alternativa técnica y evaluación. La misma cifra o argumento no se repite en varios capítulos, y no va historia ni texto decorativo.
 5. **Evaluación recalculable:** precio privado, factor y precio social por ítem, y flujo anual con VAC, CAE y costo por atención o por beneficiario.

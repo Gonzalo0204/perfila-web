@@ -71,6 +71,8 @@ const esObra=r=>r.clase==='obra'&&!RE_CONS.test(r.item),esCons=r=>RE_CONS.test(r
 const refSAR=(P,f)=>{if(!P.costosReferencia)return false;const a=num(f(P));return a>0&&Math.abs(a-num(f(ejem())))<1};
 const REFS={obra:P=>invDe(P,esObra),cons:P=>invDe(P,esCons),eq:P=>invDe(P,esEq),eqm:P=>invDe(P,esEqm),veh:P=>invDe(P,esVeh),pers:P=>(P.op||{}).pers,bys:P=>(P.op||{}).bys,pma:P=>((P.proyecto||{}).pma||[]).reduce((a,r)=>a+num(r[1]),0),aporte:P=>(P.fin||{}).minsalPers};
 const refs=P=>{const o={};Object.keys(REFS).forEach(k=>o[k]=refSAR(P,REFS[k]));o.inv=['obra','cons','eq','eqm','veh'].some(k=>o[k]);o.alguno=Object.keys(REFS).some(k=>o[k]);return o};
+// En el Word también van como referenciales los montos que el formulador llenó como estimados. La revisión los trata aparte: no son de otro proyecto.
+const refsWord=P=>{const o=refs(P),R=RSP(),e=k=>!!(R&&R.estimada(P,k));if(!R)return o;[['obra',['obra']],['cons',['cons']],['eq',['eq','eqm','veh']],['dot',['pers']],['pma',['pma']]].forEach(([k,L])=>{if(e(k)){L.forEach(x=>o[x]=true);o.alguno=true;if(k!=='dot'&&k!=='pma')o.inv=true}});return o};
 // Un total de tabla reemplaza a los ítems de su grupo. El precio social se vuelve a estimar si el monto cambió.
 function ponInv(P,es,item,clase,total){const L=P.inv,i=L.findIndex(es),v=Math.round(total);if(i<0){if(v)L.push({item,mercado:v,social:0,clase});return}
  const otros=L.filter((r,j)=>j!==i&&es(r));if(!otros.length&&Math.round(num(L[i].mercado))===v)return;if(!otros.length||num(L[i].mercado)!==v){L[i]=Object.assign({},L[i],{mercado:v,social:0})}P.inv=L.filter((r,j)=>j===i||!es(r))}
@@ -165,8 +167,12 @@ function observaciones(P,C){
  if(!num(P.diag.pobComuna))add(3,'error','Faltan los datos del Censo 2024 de la comuna: elige la comuna para completarlos.');
  if(!num(P.diag.pobreza))add(3,'aviso','Falta la tasa de pobreza comunal (estimación MDSF).');
  if(!P.diag.red.length)add(3,'aviso','Falta la producción de la red de urgencia comunal por establecimiento.');
- if(refs(P).alguno)add(8,'error','La inversión, la dotación o los costos de operación siguen siendo los de otro proyecto (SAR Alejandro del Río). En el Word salen marcados como referenciales. Llena las tablas de respaldo con los datos de tu proyecto.');
+ // Cada valor copiado del caso de referencia se avisa en el paso donde se corrige. No impide seguir (sigue): el Word lo imprime como referencial.
+ {const f=refs(P),OP='son los de otro proyecto (SAR Alejandro del Río). En el Word salen marcados como referenciales.',av=(cap,L,como)=>{const x=L.filter(a=>f[a[0]]).map(a=>a[1]);if(x.length)o.push({cap,nivel:'error',sigue:true,t:`Estos valores ${OP} ${como}: ${x.join(', ')}.`})};
+  av(8,[['obra','obras civiles'],['cons','consultorías'],['eq','equipos'],['eqm','equipamiento'],['veh','vehículos']],'Llena sus tablas de respaldo o escribe el monto de tu proyecto');
+  av(10,[['pers','gastos en personal'],['bys','bienes y servicios de consumo']],'Escribe el costo anual de tu proyecto');av(12,[['aporte','aporte del MINSAL al personal']],'Escribe el aporte que confirme el Servicio de Salud')}
  if(RSP())o.push(...RSP().avisos(P));
+ {const z=typeof PerfilaPRC!=='undefined'?PerfilaPRC.aviso(P):'';if(z)add(7,'aviso',z)}
  if(/\[(completar|establecimiento|comuna|hospitales|superficie|número)/i.test(JSON.stringify([P.textos,P.objetivos,P.problema])))add(1,'aviso','Hay textos con marcas [completar] por reemplazar.');
  if(P.meta.fuente&&!/31\.02/.test(P.meta.fuente))add(0,'error','La fuente elegida no corresponde a un SAR: la construcción de un SAR va por el SNI (Subtítulo 31.02) con RS del MDSF.');
  if(P.alts.some((a,i)=>i!==C.best&&a.cambiaLocalizacion))add(11,'aviso','Una alternativa cambia la localización: según el Apéndice 3 debería sumar costo usuario, lo que aumenta su CEA.');
@@ -266,8 +272,7 @@ function buildDoc0(P,D,ctx){
  // Conteo único de recintos del catastro (total del entorno y dentro de la UV): corrige cualquier otra cifra en el texto.
  const CC=(()=>{try{const G=typeof PerfilaG2!=='undefined'?PerfilaG2:null,TRc=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null;return G&&TRc&&TRc.catConteo&&((P.ev||{}).cat||[]).length?TRc.catConteo(G.recintosCat(P),P.claves):null}catch(e){return null}})();
  // Uso de suelo del proyecto y zona del plan regulador donde está el terreno (para la sección del PRC y para corregir los textos).
- const KW_USO=(()=>{const tp=P.v&&P.v.tip?String(P.v.tip):'';if(/plaza|luminar|veredas|paradero/.test(tp))return [/áreas? verdes|espacio público|esparcimiento/i,'área verde y espacio público'];if(/cancha|deport/.test(tp))return [/deport/i,'equipamiento deportivo'];if(/sede|social/.test(tp))return [/social/i,'equipamiento social'];
-    const sec=(P.g&&typeof PerfilaG2!=='undefined'&&PerfilaG2.tipo(P.g.tip)||{}).sector||(P.g?'':'Salud');const m={'Salud':[/salud/i,'equipamiento de salud'],'Educación':[/educaci/i,'equipamiento de educación'],'Deporte':[/deport/i,'equipamiento deportivo'],'Cultura y patrimonio':[/cultura/i,'equipamiento de cultura'],'Seguridad pública':[/seguridad/i,'equipamiento de seguridad'],'Justicia':[/seguridad|servicios/i,'equipamiento de servicios'],'Vivienda y Desarrollo urbano':[/áreas? verdes|esparcimiento|espacio público/i,'área verde y espacio público']};return m[sec]||null})();
+ const KW_USO=typeof PerfilaPRC!=='undefined'?PerfilaPRC.usoDe(P):null;
  const ZUSO=(()=>{try{const q=ctx&&ctx.prc&&ctx.prc.q,PR=typeof PerfilaPRC!=='undefined'?PerfilaPRC:null,z=q&&q.zona&&PR&&!q.dist&&PR.propZona(q.zona);return z?{cod:z.cod,uso:KW_USO?KW_USO[1]:'',ok:!!(KW_USO&&z.uperm&&KW_USO[0].test(z.uperm))}:null}catch(e){return null}})();
  // Proyección de demanda de las tablas: un texto escrito con otro año base cita el año que corresponde a cada cifra.
  const PROY=(()=>{try{const G=typeof PerfilaG2!=='undefined'?PerfilaG2:null,x=G&&G.esGen(P)?G.cifrasDemanda(P,G.calc(P)):null;return x&&x.proyeccion}catch(e){return null}})();
@@ -321,7 +326,7 @@ function buildDoc0(P,D,ctx){
  const bold=r=>{r._b=true;return r};
  const ES={H2,P_,T,CAP,LI,bold,PEND,ZUSO};
  // Tablas de respaldo del SAR. RF dice qué valores vienen de otro proyecto: se imprimen con su marca y los textos no los citan como propios.
- const RS=RSP(),TR_=(ks,o)=>RS?RS.word(ES,P,ks,o):[],RF=refs(P),mR=(si,v)=>si&&RS?RS.marca('R',v):v;
+ const RS=RSP(),TR_=(ks,o)=>RS?RS.word(ES,P,ks,o):[],RF=refsWord(P),mR=(si,v)=>si&&RS?RS.marca('R',v):v;
  const FUND=(typeof PerfilaFund!=='undefined'?PerfilaFund:(typeof require!=='undefined'?require('./fund.js'):null));
  const FD=FUND?FUND(P,C,ctx&&ctx.com?ctx:null,{fmt,fmt1,pct,num}):{};
  const FU=k=>(FD[k]||[]).filter(x=>!(typeof x==='string'&&RF.alguno&&/^(ubic|pres|cons|obras|eqs|veh|presres|rrhhcosto|bys|fin|mant)$/.test(k)&&/\$\s?\d|\d m² del programa|concentran el \d/.test(x))).flatMap(x=>typeof x==='string'?[P_(x)]:x&&x.li?x.li.map(LI):x&&x.tbl?[T(x.tbl.head,x.tbl.rows,x.tbl.w,{num:x.tbl.num}),CAP(x.tbl.cap,x.tbl.src)]:[]);
@@ -644,10 +649,13 @@ const PROBLEMAS={
  traslados:{t:'Faltan vehículos para traslados',c:'Baja cobertura de vehículos para traslados, crítica en otoño e invierno.',e:'Traslados por medios propios a hospitales de alta complejidad, con mayor costo en tiempo y movilización para los usuarios.'}
 };
 function clavesVacias(){return {fondo:'',tipo:'',comuna:'',region:'',institucion:'',servicioSalud:'',establecimiento:'',reemplazaSapu:true,produccion:0,supActual:0,hospitales:'',pobObj:0,sectores:'',alcance:'inscrita',zona:[],pctPublico:100,pobArea:0,terreno:'propio',direccion:'',rol:'',supTerreno:0,valorTerreno:0,problemas:['diag','infra','demanda','hospital'],costosRef:true,erd:'',pladeco:'',pladecoAnio:'',catVial:'',anchoLO:'',calzada:'',acera:'',generado:false};}
+// Atenciones del SAPU que se reemplaza, si está en la red de urgencia de la comuna (DEIS). El usuario puede corregirlas.
+function prodRed(P){const K=P.claves||{},n=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^(sapu|sar|sur)\s+/,'').trim(),e=n(K.establecimiento);if(!K.reemplazaSapu||e.length<4)return 0;const r=((P.diag||{}).red||[]).filter(x=>n(x[0])===e);return r.length===1?num(r[0][1]):0}
 function generar(P,soloVacios){
- const K=P.claves,estRaw=K.establecimiento||'[establecimiento]',est=estRaw.replace(/^(SAPU|SAR)\s+/i,''),com=K.comuna||'[comuna]',ss=K.servicioSalud?'Servicio de Salud '+K.servicioSalud.replace(/^servicio de salud\s*/i,''):'el Servicio de Salud correspondiente',hosp=K.hospitales||'[hospitales de referencia]';
+ const K=P.claves,PR0=prodRed(P);if(PR0&&!num(K.produccion))K.produccion=PR0;
+ const estRaw=K.establecimiento||'[establecimiento]',est=estRaw.replace(/^(SAPU|SAR)\s+/i,''),com=K.comuna||'[comuna]',ss=K.servicioSalud?'Servicio de Salud '+K.servicioSalud.replace(/^servicio de salud\s*/i,''):'el Servicio de Salud correspondiente',hosp=K.hospitales||'[hospitales de referencia]';
  const put=(k,v)=>{const cur=k.split('.').reduce((o,x)=>o[x],P);if(soloVacios&&cur&&String(cur).trim()&&cur!==0)return;const ks=k.split('.');let o=P;ks.slice(0,-1).forEach(x=>o=o[x]);o[ks.at(-1)]=v};
- put('meta.nombre',`Construcción Servicio de Atención Primaria de Urgencia de Alta Resolutividad (SAR) ${est}, ${com}`);const est0=estRaw;
+ put('meta.nombre',`Construcción Servicio de Atención Primaria de Urgencia de Alta Resolutividad (SAR) ${est}, ${com}`);const est0=/\b(sapu|sar|sur|ces|cesfam|cecosf|cosam|hospital|posta|consultorio|centro|establecimiento)\b/i.test(estRaw)||/^\[/.test(estRaw)?estRaw:(K.reemplazaSapu?'SAPU ':'establecimiento ')+estRaw;
  put('meta.comuna',K.comuna);put('meta.region',K.region);put('meta.institucion',K.institucion);
  if(K.fondo)P.meta.fuente=K.fondo;
  put('textos.politica',`La visión del Ministerio de Salud es que las personas, familias y comunidades tengan una vida más saludable. En coherencia con ella, la Subsecretaría de Redes Asistenciales busca posicionar la Atención Primaria de Salud (APS) como eje estratégico del sistema público, fortaleciendo su capacidad resolutiva y la integralidad de la atención bajo el modelo de Salud Familiar y Comunitaria.\n\nPese a los avances de la reforma de salud, persisten brechas de dotación, de equipamiento de apoyo diagnóstico y de infraestructura. Para acercar la atención de urgencia a las personas, el Ministerio de Salud definió la estrategia de Servicios de Atención Primaria de Urgencia de Alta Resolutividad (SAR), que continúan la atención de los SAPU, amplían su horario e incorporan apoyo diagnóstico de imagenología, laboratorio y telemedicina.\n\nEn este marco, ${/^el /i.test(ss)?ss:'el '+ss} coordina la red de urgencia en la que se integrará el dispositivo SAR propuesto para la comuna de ${com}. Este documento presenta el estudio preinversional del SAR ${est} para postular a la etapa de ejecución.`);
