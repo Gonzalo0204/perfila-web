@@ -103,7 +103,11 @@ function desdeVia(P, linea) {
   let presupuesto = [];
   if (ACTIVOS_C33.includes(v.tip)) {
     const cot = (v.cotiz || []).filter((c) => num(c[1]) > 0);
-    const elegida = cot.reduce((m, c) => (!m || num(c[1]) < num(m[1]) ? c : m), null);
+    // Misma elección que la app: menor VAC si las vidas útiles son iguales, menor CAE si difieren (tasa social de 5,5 %, precios sociales).
+    const fi = /veh|amb/.test(String(v.tip)) ? 1 / 1.19 / 1.0071 : 0.8318;
+    const costo = (c) => { const n = num(c[2]) || num(v.vida) || 1, a = (1 - 1.055 ** -n) / 0.055, vac = num(c[1]) * fi + (num(c[3]) / 1.19) * a; return { vac, cae: vac / a, n }; };
+    const iguales = cot.every((c) => costo(c).n === costo(cot[0]).n), val = (c) => (iguales ? costo(c).vac : costo(c).cae);
+    const elegida = cot.reduce((m, c) => (!m || val(c) < val(m) ? c : m), null);
     const cant = Math.max(1, num(v.cant) || 1);
     if (elegida) presupuesto = [{ codigo: '1', partida: `Adquisición (${cant} u.)${txt(elegida[0]) ? ' según cotización de ' + txt(elegida[0]) : ''}`, categoria: v.tip === 'c33-mob' ? 'equipamiento' : 'equipos', monto_clp: Math.round(num(elegida[1]) * cant), vida_util_anios: num(elegida[2]) || num(v.vida) || undefined }];
     d.cotizaciones_respaldo = cot.length;

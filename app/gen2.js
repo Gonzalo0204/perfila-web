@@ -64,7 +64,9 @@ function calc(P){
  const g=P.g,T=tipo(g.tip)||{},S31=(typeof PerfilaS31!=='undefined'?PerfilaS31:null),H=(S31&&S31.es(P)&&num(S31.reglas(P).horizonte))||num(T.horizonte)||20,r=TSD,cb=g.enfoque==='CB';
  const pob=num(g.pobObj),cr=num(g.crec)/100,coef=coefDe(P),b0=num(g.base)||2026,cd=FTE()?FTE().crec(P)/100:cr;
  const proy=[];for(let t=0;t<=H;t++){const p=pob*Math.pow(1+cr,t);proy.push([b0+t,p,cd===cr?p*coef:pob*coef*Math.pow(1+cd,t)])}
- const dem1=proy[1]?proy[1][2]:0,demAvg=proy.slice(1).reduce((a,x)=>a+x[2],0)/H||0;
+ const dem1=proy[1]?proy[1][2]:0;let demAvg=proy.slice(1).reduce((a,x)=>a+x[2],0)/H||0;
+ // El indicador por beneficiario usa la demanda promedio que se muestra en la tabla y en las planillas (entera desde 10 unidades).
+ if(demAvg>=10)demAvg=Math.round(demAvg);
  const OF=ofertaCat(P),of=OF&&OF.aplica?OF.v:num(g.ofertaActual),def1=dem1-of;
  const alts=g.alts.map(a=>{
   const inv={obra:num(a.obra),eqm:num(a.eqm),eq:num(a.eq),otros:num(a.otros),ter:num(a.ter)};
@@ -168,6 +170,7 @@ function observaciones(P,C){
  else if(R.length&&pend)add(11,'aviso',`${pend===1?'Queda 1 antecedente':`Quedan ${pend} antecedentes`} RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))O.push(...PerfilaS31.observaciones(P));
  if(typeof PerfilaCoh!=='undefined')O.push(...PerfilaCoh.avisos(P,{oferta:6,terreno:7,base:5}));
+ if(typeof PerfilaPpto!=='undefined')O.push(...PerfilaPpto.avisos(P,7));
  return O;
 }
 // Tipologías que atienden un tramo de edad: la población objetivo es ese tramo, no todos los habitantes del sector.
@@ -309,7 +312,7 @@ function doc(E){
  const K=P.claves||{},tema=PF?PF.temaDe(g.tip,Tp.nombre,Tp.sector):'general';
  const alt2=C.alts.filter((a,i)=>i!==C.best&&a.invM).sort((a,b)=>(cb?b.van-a.van:a.vac-b.vac))[0];
  const PM=PTM(P),S={tema,com,reg,uvInfo:(K&&K.uvInfo)||[],nombre:M.nombre||Tp.nombre,lugar:g.lugar,direccion:K.direccion,terreno:K.terreno,erd:K.erd,pladeco:K.pladeco,pladecoAnio:K.pladecoAnio,pladecoImg:K.pladecoImg,pladecoDoc:K.pladecoDoc,tip:g.tip,erdCat:TR?TR.erdDe(reg||M.region):null,ofe:C.oferta||null,fuentes:TR?TR.ficha(X3,K.uvN?[{dato:'Unidades vecinales de la comuna',valor:String(K.uvN),fuente:TR.UVF,anio:'2026'}]:[]):[],ev:P.ev||{},etapa:g.etapa,uvSel:K.uvInfo||[],uvN:K.uvN||0,equip:(TR&&X3&&X3.uv&&X3.uv.D&&TR.equipUV)?TR.equipUV(X3.c0,X3.uv.D,K.uv||[]):null,catVial:K.catVial,anchoLO:K.anchoLO,calzada:K.calzada,acera:K.acera,
-  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',s31:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s31docs:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?PerfilaS31.docs(P).map(([k,t])=>[t+(n=>n?'. '+n+'.':'')(PM?PM.notaDoc(P,t):''),({ok:'Adjunto',na:'No aplica'})[PerfilaS31.estadoDoc(P,k).st]||'Pendiente']):null,kind:'obra',X3,
+  accion:(String(M.nombre||'').match(/^(\S+)/)||[])[1],objeto:low(String(Tp.nombre||'').split(/[:(]/)[0]),unidad:u,via:'sni',docs:risItems(P).map(x=>[x.req,({ok:'Adjunto',na:'No aplica'})[((P.g||{}).ris||{})[x.k]]||'Pendiente']),s31:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s31docs:typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?PerfilaS31.docs(P).map(([k,t])=>[t+(n=>n?'. '+n+'.':'')(PM?PM.notaDoc(P,t):''),({ok:'Adjunto',na:'No aplica'})[PerfilaS31.estadoDoc(P,k).st]||'Pendiente']):null,kind:'obra',X3,
   pobComuna:X3&&X3.com?X3.com.pob:0,pobAfect:num(g.pobRef),pobObj:num(g.pobObj),benefDir:num(g.pobObj),inst:M.institucion,bip:CH?CH.bip(M.idi):M.idi,fecha:M.fecha,
   mantResp:M.institucion,edad:(edadDe(g.tip)||{}).t||'',temaTxt:g.tip==='edu-parvularia'?'parvularia':'',nadaExiste:!!CH&&!CH.existe(P)&&!(C.of>0),opAnual:A?A.coM:0,alt:an?an.nombre:'',difPct:(A&&alt2)?(cb?null:(A.vac-alt2.vac)/alt2.vac):null,deficit:C.def1>0&&!C.sinDem&&!(CAL()&&CAL().solo(P))?C.def1:0,
   causa:CAL()&&CAL().solo(P)?'el estado y el estándar de la infraestructura existente':'la falta de capacidad y de estándar de la infraestructura',prcZona:(()=>{try{const q=X3&&X3.prc&&X3.prc.q;if(q&&q.zona&&typeof PerfilaPRC!=='undefined'){const z=PerfilaPRC.propZona(q.zona);return z.cod+(z.nom?' ('+z.nom+')':'')}}catch(e){}return K.prcZona||''})()};

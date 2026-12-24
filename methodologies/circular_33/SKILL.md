@@ -1,7 +1,7 @@
 # Circular 33
 
 Son **cuatro líneas con reglas distintas**. Solo comparten el marco (Oficio Circular N° 33 de 2009) y el aviso de Consejo Regional sobre 7.000 UTM.
-**Reglas:** `core/modalidades/circular_33.js` · **Parámetros con su fuente:** `core/modalidades/circular_33.json` · **App:** `app/gen3.js` (Circular 33)
+**Reglas:** `core/modalidades/circular_33.js` · **Parámetros con su fuente:** `core/modalidades/circular_33.json` · **App:** `app/gen3.js` (Circular 33), `app/viascfg.js`, `app/obsvias.js`
 
 | Línea | Esqueleto | Subtítulo | Reglas propias |
 |---|---|---|---|
@@ -13,9 +13,12 @@ Son **cuatro líneas con reglas distintas**. Solo comparten el marco (Oficio Cir
 ## Fuentes
 Oficio Circular N° 33 (13-07-2009), leído completo; NIP 2026 para emergencia; requisitos de admisibilidad del Gobierno de Santiago. Esa planilla es de 2018 y pide tasa de 6 %: se usa la vigente. Lo marcado como Antofagasta o Biobío es referencia, no norma de otra región.
 
+## Compra de activos
+El VAC y el CAE se calculan a precios sociales y por todas las unidades (`calc` en `app/gen3.js`), con las mismas cifras en pantalla, Word y las dos planillas.
+
 ## No mezclar
 - El 30 % no se aplica a compras ni a estudios. Las cotizaciones no se exigen a una conservación.
 - Ninguna de las cuatro lleva RS ni RATE.
 
 ## Prueba
-`node tests/test_modalidades.js` (sección Circular 33)
+`node tests/test_via_c33.js` (app) y `node tests/test_modalidades.js` (sección Circular 33)

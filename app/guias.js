@@ -638,7 +638,7 @@ const FAM=[
  ['oper','Indica quién operará el bien, su combustible, seguros, mantenciones y permisos.','C33','inf'],
  ['doc','Tres cotizaciones comparables o la acreditación de proveedor único.','C33'],
  ['err','La cantidad pedida no se explica con el servicio que se presta.','C33','inf']]},
-{id:'emergencia',n:'Reconstrucción por emergencia',ids:['c33-emerg'],p:[
+{id:'emergencia',n:'Conservación de emergencia',ids:['c33-emerg'],p:[
  ['arbol','Conecta el evento con el daño y con el servicio que dejó de prestarse, con fecha y fuente.','C33','inf'],
  ['oferta','Separa el daño causado por la emergencia del deterioro anterior.','C33','inf'],
  ['doc','Decreto de emergencia o de zona de catástrofe.','C33'],

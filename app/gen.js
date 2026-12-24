@@ -2,7 +2,8 @@
    Funciona en el navegador (window.PreinvGen) y en Node (module.exports). */
 (function(){
 'use strict';
-const FRC={obra:0.06881,eqm:0.09963,eq:0.13267,ter:0.055};
+// Factores de recuperación del capital sin redondear, como los calculan las planillas (0,06881; 0,09963; 0,13267).
+const frcN=n=>0.055/(1-Math.pow(1.055,-n)),FRC={obra:frcN(30),eqm:frcN(15),eq:frcN(10),ter:0.055};
 const CLASES={obra:'Obra, diseño o ITO (30 años)',eqm:'Equipamiento (15 años)',eq:'Equipos o vehículos (10 años)'};
 const FSOC={obra:0.8214,eqm:0.8298,eq:0.8335}; // factor social por defecto si no se informa el valor social
 const fmt=n=>(n===null||n===undefined||isNaN(n))?'–':Math.round(n).toLocaleString('de-DE');
@@ -58,7 +59,7 @@ function ejemplo(){const P=nuevo();Object.assign(P.meta,{region:'Metropolitana d
  return P;}
 
 // Guía SAR (MDS, 10-02-2015): el CEA usa el menor valor entre las atenciones del año 10 y la capacidad máxima del dispositivo. Igual que core/modalidades/sni.json → sar.
-const SAR={capMax:65676,pobMin:30000,fuente:'Guía SAR (MDS, 2015)'};
+const SAR={capMax:65676,pobMin:30000,fuente:'Guía SAR del MDS, 2015'};
 const nomAlt=(a,i)=>{const n=String((a||{}).nombre||'').trim();return /^A\d$/i.test(n)?n.toUpperCase():n||'A'+(i+1)};
 function calc(P){
  const inv=P.inv.map(r=>{const m=num(r.mercado);let s=num(r.social);const est=!s&&m>0;if(est)s=m*(FSOC[r.clase]||0.84);return {...r,mercado:m,social:s,estimado:est,frc:FRC[r.clase],anual:s*FRC[r.clase]}});
@@ -89,7 +90,7 @@ function observaciones(P,C){
  if(num(D.pobObj)&&num(P.diag.pobComuna)&&(!D.alcance||D.alcance==='inscrita'||D.alcance==='comunal')&&num(D.pobObj)>num(P.diag.pobComuna))add(5,'error','La población objetivo supera la población comunal del Censo 2024.');
  if(num(D.pobObj)&&num(D.pobSectores)&&Math.abs(num(D.pobSectores)-num(D.pobObj))/num(D.pobObj)>0.15&&!String(D.respaldo).trim())add(5,'aviso',`Los sectores del área de influencia suman ${fmt(num(D.pobSectores))} habitantes según el Censo, distinto de la población objetivo de ${fmt(num(D.pobObj))}. Respáldala con la población inscrita validada (FONASA) o con el criterio de asignación usado.`);
  if(num(D.pobObj)&&C.proy[10]&&C.proy[10][1]<SAR.pobMin)add(5,'aviso',`La población objetivo llega a ${fmt(C.proy[10][1])} personas en 10 años. La ${SAR.fuente} pide en general 30.000 habitantes: con menos, el Servicio de Salud debe fundar el proyecto por acceso o vulnerabilidad.`);
- if(C.topada)add(5,'aviso',`La demanda del año 10 (${fmt(C.at10)} atenciones) supera la capacidad máxima de un SAR (${fmt(SAR.capMax)} al año, ${SAR.fuente}). El costo por atención se calcula con esa capacidad. Revisa la población objetivo o explica cómo se cubre la demanda restante.`);
+ if(C.topada)add(5,'aviso',`La demanda del año 10 (${fmt(C.at10)} atenciones) supera la capacidad máxima de un SAR (${fmt(SAR.capMax)} al año, según la ${SAR.fuente}). El costo por atención se calcula con esa capacidad. Revisa la población objetivo o explica cómo se cubre la demanda restante.`);
  if(num(D.crec)>2.5)add(5,'aviso',`La tasa de crecimiento de ${String(D.crec).replace('.',',')}% anual es alta: ninguna región creció más de 2% al año entre los censos 2017 y 2024.`);
  if(!String(P.textos.politica).trim()||!String(P.textos.alcance).trim())add(1,'error','Faltan los textos de política sectorial o alcance (responde las preguntas clave para generarlos).');
  if(!lines(P.objetivos.especificos).length)add(2,'error','Faltan los objetivos específicos.');
@@ -539,6 +540,7 @@ function buildDoc0(P,D,ctx){
  {const AG=(typeof PerfilaAg!=='undefined'?PerfilaAg:null);const aj=String((P.textos||{}).altJust||'').trim()||(AG&&AG.altJustSar?AG.altJustSar(P):'');if(aj){X.push(H2('Fundamento de la elección entre alternativas'));aj.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>X.push(P_(x)))}}
  X.push(...FU('estructura'));
  // ---------- Conclusiones ----------
+ {const RI=(P.ris||[]).filter(r=>r&&String(r[0]||'').trim());if(RI.length){const est=e=>!e.trim()||/adjuntar|pendiente/i.test(e)?'Pendiente':/no aplica/i.test(e)?'No aplica':'Adjunto';X.push(H1('Antecedentes de la postulación'));X.push(P_('Los antecedentes que exigen los Requisitos de Información Sectorial (RIS) de Atención Primaria para esta etapa se encuentran en el siguiente estado a la fecha de este documento:'));X.push(T(['Antecedente','Estado'],RI.map(r=>[r[0],est(String(r[1]||''))]),[6838,2000],{num:false}));X.push(CAP('Antecedentes de la postulación y su estado','RIS de Atención Primaria'))}}
  X.push(H1('Conclusiones'));
  X.push(P_(`De acuerdo con los antecedentes presentados en el estudio preinversional, el proyecto busca reducir el déficit de atención de urgencia de la comuna de ${com}, cuya demanda esperada alcanza ${fmt(C.at1)} atenciones al año frente a una producción actual de ${fmt(num(De.produccion))}.`));
  X.push(P_(`Para la evaluación se analizaron ${P.alts.length} alternativas: `+P.alts.map((a,i)=>`${a.nombre}, ${(a.desc||'').replace(/\.$/,'')}, con un CEA de ${$(C.alts[i].cea)}`).join('; ')+'.'));

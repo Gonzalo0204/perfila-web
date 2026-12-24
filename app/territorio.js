@@ -171,7 +171,7 @@ function evSeccion(E,S){const {H2,P_,T:TB,CAP,PEND,FIG}=E,ev=S.ev||{},out=[];con
 /* Pobreza Casen 2024 por grupo y vulnerabilidad socioterritorial (Informe de Desarrollo Social 2026, MDSF). */
 function keyDe(obj,name){if(!obj||!name)return null;const n=norm(String(name).replace('’',"'"));const ks=Object.keys(obj);return ks.find(x=>norm(String(x).replace('’',"'"))===n)||ks.find(x=>{const a=norm(x);return a&&(a.includes(n)||n.includes(a))})||(/metropolitana|santiago/.test(n)?ks.find(x=>/Metropolitana/.test(x)):null)||(/higgins/.test(n)?ks.find(x=>/Higgins/.test(x)):null)||(/aysen/.test(n)?ks.find(x=>/Ays/.test(x)):null)||(/magallanes/.test(n)?ks.find(x=>/Magallanes/.test(x)):null)}
 const IDSF='MDSF, Informe de Desarrollo Social 2026, con base en la Encuesta Casen 2024';
-const SIVF='MDSF, Sistema de Indicadores de Vulnerabilidad Socioterritorial (SIVUST), mayo 2026';
+const SIVF='MDSF, Sistema de Indicadores de Vulnerabilidad Socioterritorial, SIVUST, mayo 2026';
 const DIMS=['Ingresos','Trabajo','Salud','Educación','Vivienda','Accesibilidad','Seguridad'];
 const GRUPOS=[['total','Población total'],['nna','Niños, niñas y adolescentes'],['jovenes','Jóvenes'],['mayores','Personas mayores'],['indigenas','Pueblos indígenas'],['cuidados','Personas con necesidades de cuidados']];
 const pc=v=>v==null?'–':String((+v).toFixed(1)).replace('.',',')+'%';

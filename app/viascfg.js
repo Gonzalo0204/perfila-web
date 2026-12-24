@@ -72,7 +72,7 @@ const cotizMin=(tip,reg)=>esRM(reg)&&tip==='c33-mob'?2:3;
 // ---------- antecedentes que no corresponden al caso ----------
 // La lista de la vía es la misma; el estado inicial pasa a "No aplica" cuando la respuesta del formulario lo descarta.
 function docNA(P,key,x){const v=(P&&P.v)||{};x=x||{};
- if(x.kind==='anf'){if(key==='dotac')return v.tip!=='c33-veh';if(/^(malest|cmarg|baja)$/.test(key))return !x.repo}
+ if(x.kind==='anf'){if(key==='dotac')return v.tip!=='c33-veh';if(key==='cotalt')return !esRM((P.meta||{}).region||(P.claves||{}).region);if(/^(malest|cmarg|baja)$/.test(key))return !x.repo}
  if(key==='dominio')return v.terreno==='bnup';
  if(v.tip==='fril-luminarias'&&(key==='dom'))return true;
  return false}

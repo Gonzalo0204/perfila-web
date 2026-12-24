@@ -5,7 +5,7 @@
 ## SAR (`salud_sar.json`)
 Fuente: Guía SAR (2015) y RIS Atención Primaria 2026.
 1. Postula directo a ejecución, con diseño preestablecido (QA-SAR-01).
-2. Atenciones = población del año 10 × 1,3. El CEA usa ese valor o la capacidad máxima (65.676), el que sea menor (QA-SAR-03).
+2. Atenciones = población del año 10 × 1,3. El CEA usa ese valor o la capacidad máxima (65.676), el que sea menor (QA-SAR-03). La app hace lo mismo (`SAR` en `app/gen.js`).
 3. Bajo 30.000 habitantes, el Servicio de Salud funda acceso o vulnerabilidad (QA-SAR-02).
 4. Visación del Ministerio de Salud (QA-SAR-04).
 5. La guía trae factores al 6 %: se usan los de la tasa vigente.
@@ -21,4 +21,4 @@ Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.
 - Una ambulancia por Circular 33 usa las reglas de Circular 33, no estas.
 
 ## Prueba
-`node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)
+`node tests/test_via_sar.js` (app) y `node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)

@@ -102,12 +102,16 @@ const DOCS={
  c33:{
   cons:[['oficio','Oficio conductor'],['ficha','Ficha IDI'],['dominio','Certificado de dominio vigente o de bien nacional de uso público'],['form','Formulario de conservación (anexo regional)'],['c30','Certificado de que el costo no supera el 30% del costo de reposición del activo'],['ppto','Presupuesto detallado'],['eett','Especificaciones técnicas'],['planos','Planos, si procede'],['cotiz','Tres cotizaciones del equipamiento incluido, si procede'],['fotos','Fotografías, KMZ y presentación'],['vaccae','Planilla oficial de cálculo de indicadores VAC-CAE con dos alternativas']],
   vial:[['oficio','Oficio conductor'],['ficha','Ficha IDI'],['dominio','Certificado de bien nacional de uso público (DOM)'],['form','Formulario de conservación (anexo regional)'],['manvu','Informe MANVU SIMP (vialidad urbana)'],['cubic','Planilla de cubicaciones'],['planos','Planos'],['ppto','Presupuesto detallado'],['eett','Especificaciones técnicas'],['fotos','Fotografías, KMZ y presentación'],['vaccae','Planilla oficial de cálculo de indicadores VAC-CAE con dos alternativas']],
-  anf:[['oficio','Oficio conductor'],['ficha','Ficha IDI'],['anexo1','Ficha resumen del Anexo N° 1 de la Circular N° 33'],['form','Formulario de proyecto ANF (anexo regional)'],['cotiz','Tres cotizaciones o informe de proveedor único firmado por el jefe de servicio o alcalde'],['eett','Especificaciones técnicas del bien'],['eval','Planilla de evaluación económica que compara las cotizaciones y la opción de arrendar (VAC o CAE)'],['dotac','Certificado de dotación de vehículos, si son vehículos'],['malest','Reposición: certificado técnico de mal estado'],['cmarg','Reposición: planilla de costo marginal'],['baja','Reposición: compromiso de baja del activo'],['fotos','Fotografías y presentación']],
+  anf:[['oficio','Oficio conductor'],['ficha','Ficha IDI'],['anexo1','Ficha resumen del Anexo N° 1 de la Circular N° 33'],['form','Formulario de proyecto ANF (anexo regional)'],['cotiz','Tres cotizaciones o informe de proveedor único firmado por el jefe de servicio o alcalde'],['cotalt','Una cotización de la alternativa descartada (Región Metropolitana)'],['eett','Especificaciones técnicas del bien'],['eval','Planilla de evaluación económica que compara las cotizaciones y la opción de arrendar (VAC o CAE)'],['dotac','Certificado de dotación de vehículos, si son vehículos'],['malest','Reposición: certificado técnico de mal estado'],['cmarg','Reposición: planilla de costo marginal'],['baja','Reposición: compromiso de baja del activo'],['fotos','Fotografías y presentación']],
   estudio:[['oficio','Oficio conductor'],['ficha','Ficha IDI'],['anexo1','Ficha resumen del Anexo N° 1 de la Circular N° 33'],['form','Formulario de estudios (anexo regional)'],['tdr','Términos de referencia'],['ppto','Presupuesto detallado'],['fotos','Presentación']],
   emerg:[['oficio','Oficio conductor'],['ficha','Ficha IDI'],['decreto','Decreto de zona afectada por catástrofe, o resolución de SENAPRED o del servicio competente'],['danos','Ficha técnica de daños y oferta de servicios (NIP 2026, Anexo N° 2)'],['c30','Certificado de que el costo es menor al 30% del costo de reposición'],['form','Formulario de conservación (anexo regional)'],['ppto','Presupuesto detallado'],['eett','Especificaciones técnicas'],['fotos','Fotografías de los daños, KMZ y presentación'],['vaccae','Planilla oficial de cálculo de indicadores VAC-CAE con dos alternativas']]},
  f8:[['rut','RUT de la organización'],['ci','Cédula de identidad del representante legal y del tesorero'],['vig','Certificado de vigencia de la personalidad jurídica y del directorio (no más de 60 días)'],['estat','Estatutos con un objeto social acorde a la línea'],['banco','Certificado o libreta de cuenta bancaria de la organización'],['19862','Inscripción en el Registro de Personas Jurídicas Receptoras de Fondos Públicos (Ley 19.862)'],['cotiz','Cotizaciones de los bienes y servicios'],['plan','Plan de trabajo valorizado de los honorarios, si aplica'],['cartas','Cartas de compromiso, permisos o comodatos, si aplica'],['rend','Declaración de no tener rendiciones pendientes con el Gobierno Regional']]};
 function docsDe(P){const v=P.v,T=tipo(v.tip)||{};if(v.via==='c33')return DOCS.c33[T.kind==='obra'?'cons':T.kind]||DOCS.c33.cons;return DOCS[v.via]||[]}
 // Estado de un antecedente: lo que marcó el usuario; si no ha marcado nada, "No aplica" cuando sus respuestas lo descartan, o pendiente.
+/** Antecedentes de la vía con el estado real de cada uno: Adjunto, Pendiente o No aplica. */
+function antecedentes({H1,P_,TB,CAP},P){const D=docsDe(P);if(!D.length)return [];const PM=typeof PerfilaPuntos!=='undefined'?PerfilaPuntos:null,ST={ok:'Adjunto',na:'No aplica'},via=P.v.via;
+ return [H1('Antecedentes de la postulación'),P_(via==='f8'?'La postulación acompaña los siguientes antecedentes de la organización y del proyecto. El estado corresponde a la fecha de este documento.':'La carpeta de postulación reúne los siguientes antecedentes. El estado corresponde a la fecha de este documento.'),
+  TB(['Antecedente','Estado'],D.map(([k,t])=>[t+(n=>n?'. '+n+'.':'')(PM?PM.notaDoc(P,t):''),ST[estadoDocV(P,k)]||'Pendiente']),[6838,2000],{num:false}),CAP('Antecedentes de la postulación',{fril:'requisitos de postulación FRIL',c33:'Oficio Circular N° 33 de 2009 del Ministerio de Hacienda y formularios regionales',f8:'requisitos generales del concurso'}[via]||'elaboración propia')]}
 function estadoDocV(P,k){const v=P.v,T=tipo(v.tip)||{},m=(v.docs||{})[k];if(m)return m;return VC()&&VC().docNA(P,k,{kind:T.kind,repo:accDe(P)==='Reposición'})?'na':'pend'}
 
 function nuevoV(tid){const T=tipo(tid)||{},via=T.via||'fril';
@@ -130,12 +134,16 @@ function utmVig(P){const v=P.v;if(!v||(P.edit||{})['v.utm'])return;const m=utmEn
  if(v.utmMes===m&&num(v.utm)===UTM_SII[m]&&v.utmFuente===UTM_ENERO_FUENTE)return;
  v.utm=UTM_SII[m];v.utmMes=m;v.utmFecha=new Date().toISOString().slice(0,10);v.utmFuente=UTM_ENERO_FUENTE;v.utmErr=''}
 const mesTxt=m=>{const [a,b]=String(m||'').split('-');return b?MESES[+b-1]+' de '+a:''};
+// Compra de activos: precio social de la inversión, el mismo de la planilla oficial (vehículos sin IVA ni arancel; equipos con el factor de la planilla PCPS).
+function factAnf(T){const G2=typeof PerfilaG2!=='undefined'?PerfilaG2:null;return /veh|ambul|cami/i.test((T.nombre||'')+' '+(T.objeto||''))?1/1.19/1.0071:((G2&&G2.FSOC)||{eq:0.8318}).eq}
 function calc(P){
  utmVig(P);const v=P.v,T=tipo(v.tip)||{},k=T.kind,utm=num(v.utm)||1,out={T,via:v.via,kind:k};
  if(k==='anf'){
-  const cot=(v.cotiz||[]).map(c=>{const precio=num(c[1]),vida=num(c[2])||num(v.vida)||1,op=num(c[3]);let vac=precio;for(let t=1;t<=vida;t++)vac+=op/Math.pow(1+TSD,t);return {prov:c[0],precio,vida,op,vac,cae:vac*frc(TSD,vida)}}).filter(c=>c.precio>0);
+  const cant=Math.max(1,num(v.cant)||1),fi=factAnf(T);
+  // VAC y CAE a precios sociales y por todas las unidades: las mismas cifras del Word, la pantalla y las dos planillas.
+  const cot=(v.cotiz||[]).map(c=>{const precio=num(c[1]),vida=num(c[2])||num(v.vida)||1,op=num(c[3]);let vac=precio*cant*fi;for(let t=1;t<=vida;t++)vac+=op*cant/1.19/Math.pow(1+TSD,t);return {prov:c[0],precio,vida,op,vac,cae:vac*frc(TSD,vida)}}).filter(c=>c.precio>0);
   const igual=cot.length&&cot.every(c=>c.vida===cot[0].vida);let best=-1;cot.forEach((c,i)=>{if(best<0||(igual?c.vac<cot[best].vac:c.cae<cot[best].cae))best=i});
-  const unit=best>=0?cot[best].precio:0,cant=Math.max(1,num(v.cant)||1);
+  const unit=best>=0?cot[best].precio:0;
   Object.assign(out,{cot,best,igual,unit,cant,total:unit*cant,neto:unit*cant/1.19,iva:unit*cant-unit*cant/1.19});
  }else if(k==='f8'){
   const it=(v.items||[]).map(r=>({item:r[0],cat:r[1],cant:num(r[2]),pu:num(r[3]),tot:num(r[2])*num(r[3])}));
@@ -343,6 +351,7 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
  if(conAlts(k)&&C.total){const EA=evalAlts(P,C);if(EA){if(EA.best===1){const pc2=puedeCambiarAlts(P);add(3,'aviso',`El presupuesto es de la alternativa 1 (${low(EA.alts[0].nombre)}), pero la alternativa 2 (${low(EA.alts[1].nombre)}) cuesta ${pct(EA.dif)} menos al año para la sociedad, y el informe recomienda la de menor costo. El analista no aceptará un presupuesto distinto de la solución elegida. ${pc2?'Puedes cambiarlas de lugar con el botón: el presupuesto queda con la solución más conveniente.':'Como el presupuesto viene de tu planilla, revisa los costos y la vida útil de la alternativa 2, o sube el presupuesto de esa solución.'}`,1);if(pc2)O[O.length-1].fix='altswap'}if(EA.mantEst)add(4,'aviso','La mantención anual de las alternativas se estimó en 1,5% de la inversión: ingresa el costo real en el paso de operación.')}}
  const D=docsDe(P),pend=D.filter(([key])=>estadoDocV(P,key)==='pend').length;if(pend)add(5,'aviso',`${pend===1?'Queda 1 antecedente':`Quedan ${pend} antecedentes`} por adjuntar.`);
  if(typeof PerfilaCoh!=='undefined'&&['obra','cons','vial'].includes(k))O.push(...PerfilaCoh.avisos(P,{oferta:1,terreno:3}));
+ if(typeof PerfilaPpto!=='undefined')O.push(...PerfilaPpto.avisos(P,3));
  return O}
 
 // Costo anual de operación: el que ingresó el usuario; en una compra, el de la cotización elegida por la cantidad.
@@ -489,11 +498,11 @@ function doc(E){
   if(k!=='anf'&&k!=='estudio'){X.push(H2('Localización y terreno'));X.push(...txt(v.terrenoTxt,'localización y situación del terreno'));if(PTM(P))X.push(...PTM(P).tablaWord(E,P,'Localización y situación de los terrenos'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS())}}
  // 5. Evaluación
  if(k==='anf'){X.push(H1('Evaluación de alternativas de compra'));
-  X.push(P_(`Se comparan las cotizaciones recibidas con el ${C.igual?'Valor Actual de Costos (VAC), porque todas tienen la misma vida útil':'Costo Anual Equivalente (CAE), porque las vidas útiles difieren'}, a la tasa social de descuento de ${pct(TSD)}, considerando el precio de compra y el costo anual de operación y mantención. Se elige la alternativa de menor ${C.igual?'VAC':'CAE'}.`));
+  X.push(P_(`Se comparan las cotizaciones recibidas con el ${C.igual?'Valor Actual de Costos (VAC), porque todas tienen la misma vida útil':'Costo Anual Equivalente (CAE), porque las vidas útiles difieren'}, a la tasa social de descuento de ${pct(TSD)}, considerando el precio de compra y el costo anual de operación y mantención${C.cant>1?` de las ${fmt(C.cant)} unidades`:''}, a precios sociales. Se elige la alternativa de menor ${C.igual?'VAC':'CAE'}.`));
   if(PF)X.push(...PF.indicadores(E,false));
-  if(C.cot.length){X.push(TB(['Proveedor','Precio ($)','Vida útil (años)','Costo anual O&M ($)','VAC ($)','CAE ($)'],C.cot.map((c,i)=>{const r=[(c.prov||'Proveedor '+(i+1))+(i===C.best?' (elegida)':''),fmt(c.precio),String(c.vida),fmt(c.op),fmt(c.vac),fmt(c.cae)];return i===C.best?bold(r):r}),[2238,1400,1100,1400,1350,1350]));X.push(CAP('Evaluación de cotizaciones','cotizaciones de los proveedores'));
-   const ar=num(v.arrAnual),cs=(C.cot[C.best]||{}).cae;
-   if(ar&&cs)X.push(P_(`Además se comparó la compra con el arriendo, como pide la Circular N° 33. Arrendar un bien equivalente cuesta ${$(ar)} al año, frente a un CAE de ${$(cs)} de la alternativa de compra elegida, que incluye su operación y mantención. ${cs<=ar?`Comprar cuesta ${pct((ar-cs)/ar)} menos al año y deja el activo en el patrimonio de la institución, por lo que se opta por la compra.`:'El arriendo tiene un costo anual menor: la compra se justifica por la disponibilidad permanente del bien.'}`))}
+  if(C.cot.length){X.push(TB(['Proveedor','Precio unitario ($)','Vida útil (años)','O&M anual por unidad ($)','VAC social ($)','CAE social ($)'],C.cot.map((c,i)=>{const r=[(c.prov||'Proveedor '+(i+1))+(i===C.best?' (elegida)':''),fmt(c.precio),String(c.vida),fmt(c.op),fmt(c.vac),fmt(c.cae)];return i===C.best?bold(r):r}),[2238,1400,1100,1400,1350,1350]));X.push(CAP('Evaluación de cotizaciones','cotizaciones de los proveedores y elaboración propia'));
+   const ar=num(v.arrAnual)*C.cant/1.19,cs=(C.cot[C.best]||{}).cae;
+   if(ar&&cs)X.push(P_(`Además se comparó la compra con el arriendo, como pide la Circular N° 33. Arrendar ${C.cant>1?`${fmt(C.cant)} unidades equivalentes`:'un bien equivalente'} cuesta ${$(ar)} al año a precio social, frente a un CAE de ${$(cs)} de la alternativa de compra elegida, que incluye su operación y mantención. ${cs<=ar?`Comprar cuesta ${pct((ar-cs)/ar)} menos al año y deja el activo en el patrimonio de la institución, por lo que se opta por la compra.`:'El arriendo tiene un costo anual menor: la compra se justifica por la disponibilidad permanente del bien.'}`))}
   else X.push(PEND('cotizaciones de los proveedores'));
   if(v.provUnico)X.push(P_('Existe un único proveedor del bien, lo que se acredita con el informe firmado por el jefe de servicio o el alcalde.'))}
  if(k==='vial'){X.push(H1('Pertinencia de la conservación'));
@@ -538,6 +547,7 @@ function doc(E){
  // 8. Operación
  if(k!=='f8'&&k!=='estudio'){X.push(H1('Operación y mantención'));X.push(...txt(v.mantTxt,'compromiso de operación y mantención'));const opW=opAnualDe(P,C);if(opW){const pm=C.total?opW/C.total:0,ya=/certificado/i.test(String(v.mantTxt||''));if(ya){if(pm)X.push(P_(`El costo anual estimado equivale al ${fmt1(pm*100)}% de la inversión${pm<=0.03?', un monto compatible con el presupuesto municipal corriente':''}.`))}else X.push(P_(`El costo anual de operación y mantención se estima en ${$(opW)}${pm?`, equivalente al ${fmt1(pm*100)}% de la inversión`:''}. Este monto ${pm&&pm<=0.03?'es acotado y compatible con el presupuesto municipal corriente':'debe quedar comprometido en el presupuesto municipal de cada año'}, y se respalda con el certificado de compromiso de operación y mantención firmado por la autoridad${v.via==='fril'?' y el acuerdo del Concejo Municipal':''}. Sin este financiamiento ${k==='anf'?'los activos perderían su estándar':'la obra perdería estándar'} antes del término de su vida útil, por lo que es condición para su sostenibilidad.`))}}
  // Los antecedentes por adjuntar y los certificados van a la hoja de revisión interna (pedido de Gonzalo, 15-dic): el Word es solo el preinversional.
+ X.push(...antecedentes({H1,P_,TB,CAP},P));
  X.push(H1('Conclusión'));
  const O=observaciones(P,C).filter(o=>o.nivel==='error');
  {const ea=S.ea,b=ea&&ea.alts[ea.best],bd=num(v.benefDir),pc=String((P.problema&&P.problema.central)||'').trim().replace(/\.$/,'');
@@ -550,6 +560,6 @@ function doc(E){
   X.push(P_(`Por lo anterior, se solicita al Gobierno Regional ${v.via==='f8'?'adjudicar el financiamiento del proyecto':'financiar la iniciativa'} con cargo ${'al '+V.largo}.`))}
 }
 
-const API={estadoDocV,plazoDe,opAnualDe,puedeCambiarAlts,intercambiaAlts,altArg,conArt,deInst,VIAS,TIPOS,PROB,DOCS,tipo,tiposDe,esVia,viaDeFondo,docsDe,nuevoV,calc,evalAlts,altDef,altTxt,ACCS,accDe,existeDe,unObj,laObj,deObj,conAlts,observaciones,generar,doc,TSD,utmVig};
+const API={factAnf,estadoDocV,plazoDe,opAnualDe,puedeCambiarAlts,intercambiaAlts,altArg,conArt,deInst,VIAS,TIPOS,PROB,DOCS,tipo,tiposDe,esVia,viaDeFondo,docsDe,nuevoV,calc,evalAlts,altDef,altTxt,ACCS,accDe,existeDe,unObj,laObj,deObj,conAlts,observaciones,generar,doc,TSD,utmVig};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaV=API;
 })(typeof window!=='undefined'?window:globalThis);
