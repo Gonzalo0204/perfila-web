@@ -118,11 +118,23 @@ ok('conservación: 30 % del costo de reposición, superficie y equipamiento', ()
   bloquea('circular_33_conservacion', { costo_reposicion_clp: 299000000 }, 'QA-C33C-02');
   avisa('circular_33_conservacion', { costo_reposicion_clp: undefined }, 'QA-C33C-02');
   bloquea('circular_33_conservacion', { aumento_superficie_m2: 15 }, 'QA-C33C-01');
-  avisa('circular_33_conservacion', { presupuesto: [...obra(70000000), ...obra(20000000, 'Equipamiento')] }, 'QA-C33C-03');
+  bloquea('circular_33_conservacion', { presupuesto: [...obra(70000000), ...obra(14000001, 'Equipamiento')] }, 'QA-C33C-03');
+  assert.ok(qa('circular_33_conservacion', { presupuesto: [...obra(70000000), ...obra(14000000, 'Equipamiento')] }).aprobado, '20 % exacto de las obras civiles');
+});
+ok('conservación de pavimentos y veredas: sin el 30 %, pero sin cambiar la materialidad', () => {
+  const v = { es_pavimento: true, costo_reposicion_clp: 100000000 };
+  assert.ok(qa('circular_33_conservacion', v).aprobado);
+  assert.ok(!qa('circular_33_conservacion', { ...v, costo_reposicion_clp: undefined }).advertencias.some((a) => a.includes('QA-C33C-02')));
+  bloquea('circular_33_conservacion', { ...v, cambia_materialidad: true }, 'QA-C33C-05');
+  const w = proyectoDesdeWeb({ claves: {}, meta: {}, v: { via: 'c33', tip: 'c33-vial', partidas: [['Veredas', 'm²', 1, 1000000]] } });
+  assert.equal(w.proyecto.es_pavimento, true);
 });
 ok('activos: tres cotizaciones o proveedor único, sin obras', () => {
   bloquea('circular_33_activos', { cotizaciones_respaldo: 2 }, 'QA-C33A-02');
   assert.ok(qa('circular_33_activos', { cotizaciones_respaldo: 1, proveedor_unico: true }).aprobado);
+  const dos = { cotizaciones_respaldo: 2, tipo_activo: 'equipamiento' };
+  assert.ok(qa('circular_33_activos', dos).aprobado, 'en la RM el equipamiento pide dos');
+  bloquea('circular_33_activos', { ...dos, region: 'La Araucanía', comuna: 'Temuco' }, 'QA-C33A-02');
   bloquea('circular_33_activos', { incluye_obra_civil: true }, 'QA-C33A-01');
 });
 ok('estudios: sin obras y sin exigir operación y mantención', () => {
