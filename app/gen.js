@@ -130,8 +130,10 @@ function flujoDatos(P,C){const H=10,r=0.055,A=C.alts[C.best],a=P.alts[C.best];if
  for(let t=1;t<=H;t++){const v=t===H?vr:0;F.push([t,Math.min(C.proy[t-1][2],SAR.capMax),0,co,cm,v,co+cm-v,Math.pow(1+r,-t)])}
  const vac=F.reduce((x,f)=>x+f[6]*f[7],0),cae=vac*FRC.eq;return {H,F,vac,cae,cea:C.den?cae/C.den:0,vr}}
 function flujoSAR(P,C,E){const D=flujoDatos(P,C);if(!D)return [];const {H2,P_,T,CAP,bold}=E,n=nomAlt(P.alts[C.best],C.best),o=[H2('Flujo anual y verificación del CEA')];
- o.push(T(['Año','Atenciones','Inversión $','Operación $','Mantención $','Valor residual $','Costo neto $','Factor','Valor actual $'],D.F.map(f=>[String(f[0]),f[0]?fmt(f[1]):'–',fmt(f[2]),fmt(f[3]),fmt(f[4]),fmt(f[5]),fmt(f[6]),f[7].toFixed(5).replace('.',','),fmt(f[6]*f[7])]).concat([bold(['VAC','','','','','','','',fmt(D.vac)])]),[600,950,1250,1100,1000,1100,1138,750,1150]));
- o.push(CAP('Flujo anual a precios sociales de la alternativa '+n,'elaboración propia, tasa social de descuento de 5,5%'));
+ o.push(T(['Año','Atenciones','Inversión $','Operación $','Mantención $','Valor residual $'],D.F.map(f=>[String(f[0]),f[0]?fmt(f[1]):'–',fmt(f[2]),fmt(f[3]),fmt(f[4]),fmt(f[5])]),[838,1300,1800,1700,1500,1700]));
+ o.push(CAP('Producción y costos anuales a precios sociales de la alternativa '+n,'elaboración propia'));
+ o.push(T(['Año','Costo neto $','Factor de descuento','Valor actual $'],D.F.map(f=>[String(f[0]),fmt(f[6]),f[7].toFixed(5).replace('.',','),fmt(f[6]*f[7])]).concat([bold(['VAC','','',fmt(D.vac)])]),[1338,2700,2100,2700]));
+ o.push(CAP('Flujo descontado de la alternativa '+n,'elaboración propia. Costo neto = inversión + operación + mantención − valor residual. Tasa social de descuento de 5,5%'));
  o.push(T(['Paso','Cálculo','Resultado $'],[['1. Valor actual de costos (VAC)','Suma de los valores actuales del flujo',fmt(D.vac)],['2. Costo anual equivalente (CAE)','VAC × '+FRC.eq.toFixed(5).replace('.',',')+' (recuperación del capital a 10 años)',fmt(D.cae)],bold(['3. Costo equivalente por atención (CEA)','CAE ÷ '+fmt(C.den)+' atenciones',fmt(D.cea)])],[3338,3700,1800],{izq:[1]}));
  o.push(CAP('Cálculo del CEA a partir del flujo','elaboración propia'));
  o.push(P_('El valor residual del año 10 es el valor presente de los años de vida útil que le quedan a cada activo, más el terreno. Con ese criterio el flujo entrega el mismo costo equivalente por atención que la fórmula de la metodología.'));return o}
@@ -573,7 +575,7 @@ function buildDoc0(P,D,ctx){
  X.push(H1('Carta Gantt'));X.push(...FU('gantt'));ganttT();
  // ---------- 14. Costos ----------
  X.push(H1('Costos'));X.push(...FU('costos'));
- X.push(H2('Costos de Inversión'));X.push(P_(`Los costos de inversión representan el valor de los recursos empleados en la etapa de ejecución para la adquisición del activo fijo. Para el SAR ${nomSAR||''} el costo total de inversión ${RF.inv?'se presenta en el resumen del presupuesto, con sus montos referenciales por validar':`alcanza la suma de ${$(C.invTotal)}`}.`.replace('SAR  ','SAR ')));
+ X.push(H2('Costos de Inversión'));X.push(P_(`Los costos de inversión representan el valor de los recursos empleados en la etapa de ejecución para la adquisición del activo fijo. Para el SAR ${nomSAR||''} el costo total de inversión ${RF.inv?'se presenta en el resumen del presupuesto, con sus montos referenciales por validar':`es el total del resumen del presupuesto`}.`.replace('SAR  ','SAR ')));
  X.push(H2('Costos Operacionales y de Mantención'));X.push(P_('En este acápite se valorizan el recurso humano y los bienes y servicios de consumo para operar el SAR. Estos costos son solventados en parte por el Ministerio de Salud y la diferencia por la entidad administradora.'));
  X.push(...TR_('dot',{h2:false}));X.push(...FU('rrhhcosto'));
  X.push(H2('Costos de Bienes y Servicios de Consumo'));X.push(num(C.COm.bys)?P_(`Corresponden a la compra de bienes de consumo y servicios necesarios para el funcionamiento del SAR${RF.bys?'':`, por ${$(C.COm.bys)} al año`}.`):PEND('bienes y servicios de consumo'));X.push(...FU('bys'));

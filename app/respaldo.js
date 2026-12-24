@@ -28,7 +28,7 @@ const BLOQUES={
   ayuda:'Incluye las circulaciones y los muros: la suma debe ser la superficie total del proyecto de arquitectura.',fuente:'proyecto de arquitectura'},
  dot:{t:'Grilla de dotación y turnos',cols:[{t:'Estamento',w:200,x:1738},{t:'Turno',w:130,sel:TURNOS,x:1100},{t:'N° actual',n:1,x:750},{t:'N° con proyecto',n:1,x:900},{t:'Horas por semana',n:1,x:850},{t:'Valor hora $',n:1,x:1050}],calc:[[6,'Costo mensual $',1150],[7,'Costo anual $',1300]],
   ayuda:'Una fila por estamento y turno. El valor hora incluye los costos del empleador. Costo anual = personas con proyecto × horas por semana × 52 × valor hora.',fuente:'dotación informada por la institución'},
- eq:{t:'Equipos y equipamiento por recinto',cols:[{t:'Recinto o unidad',w:190,x:1450},{t:'Ítem',w:200,x:1400},{t:'Clase',w:130,sel:CLASES,x:1250},{t:'Cantidad',n:1,x:1000},{t:'Descripción técnica',w:240,x:1388},{t:'Valor unitario con IVA $',n:1,x:1100}],calc:[[6,'Subtotal $',1250]],
+ eq:{t:'Equipos y equipamiento por recinto',cols:[{t:'Recinto o unidad',w:190,x:1450},{t:'Ítem',w:200,x:1400},{t:'Clase',w:130,sel:CLASES,x:1360},{t:'Cantidad',n:1,x:1000},{t:'Descripción técnica',w:240,x:1278},{t:'Valor unitario con IVA $',n:1,x:1100}],calc:[[6,'Subtotal $',1250]],
   ayuda:'Una fila por ítem, con el valor de la cotización.',fuente:'cotizaciones y listado de la institución'},
  obra:{t:'Obras civiles por capítulo y partida',cols:[{t:'Capítulo',w:200,x:1900},{t:'Partida',w:240,x:2438},{t:'Unidad',w:80,x:800},{t:'Cantidad',n:1,x:900},{t:'Precio unitario con IVA $',n:1,x:1300}],calc:[[5,'Total $',1500]],
   ayuda:'Agrega los gastos generales y las utilidades como una fila más. Los valores van con IVA.',fuente:'presupuesto oficial del proyecto'},

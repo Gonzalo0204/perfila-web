@@ -52,7 +52,7 @@ await ok('un cero escrito es un dato y una celda vacía no', () => {
   const P = llena(sar(), ['dot']); assert.equal(R.estado(P).find((e) => e.k === 'dot').completo, true); P.resp.dot[1][2] = ''; assert.equal(R.estado(P).find((e) => e.k === 'dot').faltan, 1);
 });
 await ok('SAR: los montos del caso de referencia salen marcados y dejan de estarlo al cambiarlos', async () => {
-  const P = sar(); let t = await word(P); assert.ok(t.includes(R.MK_R)); assert.ok(!/costo total de inversión alcanza la suma/.test(t)); assert.ok(obs(P).some((o) => o.nivel === 'error' && /otro proyecto/.test(o.t)));
+  const P = sar(); let t = await word(P); assert.ok(t.includes(R.MK_R)); assert.ok(!t.split('\n').some((l) => l.length > 60 && /2\.962\.799\.377|3\.548\.594\.734/.test(l) && !/preliminares/.test(l)), 'un texto cita un monto de otro proyecto'); assert.ok(obs(P).some((o) => o.nivel === 'error' && /otro proyecto/.test(o.t)));
   llena(P); P.op.bys = 300000000; P.fin.minsalPers = 1e8; t = await word(P); assert.ok(!t.includes(R.MK_R)); assert.ok(!obs(P).some((o) => /otro proyecto/.test(o.t)));
 });
 await ok('SAR: el flujo de 10 años entrega el mismo costo por atención que la fórmula', () => {
