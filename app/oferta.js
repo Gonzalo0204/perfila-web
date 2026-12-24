@@ -32,13 +32,15 @@ function base(P){
  if(esVia(P)){const V=existe('PerfilaV'),T=V&&V.tipo?V.tipo(P.v.tip)||{}:{},u=T.unidad||P.v.unidad||'unidades',ok=!T.kind||['obra','cons','vial'].includes(T.kind);
   return {ok:ok&&P.v.via!=='f8',u,est:/^m²$/.test(u)?'m2':'',campo:'v.ofertaBuena',manual:P.v.ofertaBuena}}
  if(esGen(P)){const G=existe('PerfilaG2'),T=G&&G.tipo?G.tipo(P.g.tip)||{}:{},u=T.unidad||'usuarios anuales';
-  return {ok:!/^(cesfam|cecosf|posta)$/.test(P.g.tip),u,est:/hora/i.test(u)?'hora':'',campo:'g.ofertaActual',manual:P.g.ofertaActual}}
+  return {ok:!/^(cesfam|cecosf|posta)$/.test(P.g.tip),u,est:/hora/i.test(u)?'hora':/^(espacio-publico|parque-nuevo|parque-mejora)$/.test(P.g.tip)?'hab':'',campo:'g.ofertaActual',manual:P.g.ofertaActual}}
  return {ok:false,u:'',est:'',campo:'',manual:''}}
 function tipoDe(r){const t=String((r||[])[1]||''),n=String((r||[])[0]||'');return TIPOS.find(x=>x[0].test(t)&&x[1]!=='Otro recinto deportivo')||TIPOS.find(x=>x[0].test(n))||TIPOS.find(x=>x[0].test(t))||null}
 const factor=e=>{e=String(e||'').trim();return e in FACTOR?FACTOR[e]:F_SIN};
 // Estimación referencial de un recinto. est: 'hora' (usuarios × horas × días × factor de estado) o 'm2' (superficie × factor). Sin tipo reconocido: null.
-function estimar(r,est,p){const T=tipoDe(r);if(!est||(!T&&!p))return null;p=(p&&p.length?p:est==='hora'?T.slice(2,5):[T[5]]).map(num);const f=factor(r[2]);
- return {v:Math.round(p.reduce((a,x)=>a*x,1)*f),p,f,tipo:T?T[1]:String(r[1]||'Recinto')}}
+// est 'hab': habitantes que atiende un área verde según el estándar de 10 m² por habitante (RIS Espacios Públicos 2026, pág. 9).
+const M2HAB=10;
+function estimar(r,est,p){const T=tipoDe(r);if(!est||(!T&&!p))return null;if(est==='hab'&&!(p&&p.length)&&!/plaza|[aá]rea verde/i.test(T[1]))return null;p=(p&&p.length?p:est==='hora'?T.slice(2,5):[T[5]]).map(num);const f=factor(r[2]);
+ return {v:Math.round(p.reduce((a,x)=>a*x,1)*f/(est==='hab'?M2HAB:1)),p,f,tipo:T?T[1]:String(r[1]||'Recinto')}}
 const cap=r=>{const c=r&&r[6];return c&&typeof c==='object'&&!Array.isArray(c)&&c.v!==''&&c.v!=null?c:null};
 // Valor vigente de una fila: la estimación automática sigue al estado y al tipo; lo escrito o verificado no se recalcula.
 function valor(r,est){const c=cap(r);if(!c)return null;if(/^no existe$/i.test(String(r[2]||'').trim()))return 0;

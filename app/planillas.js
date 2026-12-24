@@ -77,7 +77,7 @@ function libro(XLSX,P,G2){
  const CS=(ai,r)=>"'Consolidado Precios sociales'!$"+col(3+ai*2)+'$'+r; // filas: OOCC 4, Equipos 5, Equipamiento 6, Terreno 7, Contingencia 8, Vehículos 9, Consultorías 10, Operación 11, Mantención 12
  // 6. Demanda (no está en las planillas del MDSF; el flujo la usa para el CAE por unidad)
  const dem=[['Proyección de población, demanda, oferta y déficit'],['Año','t','Población objetivo','Coeficiente de demanda','Demanda','Oferta actual','Déficit']];
- C.proy.forEach((p,t)=>{const i=dem.length+1;dem.push([p[0],t,t===0?{v:num(g.pobObj),z:Z0}:{f:'C'+(i-1)+'*(1+'+(num(g.crec)/100)+')',z:Z0},{v:num(g.coef)||1,z:'0.000'},{f:'C'+i+'*D'+i,z:Z0},{v:C.of,z:Z0},{f:'E'+i+'-F'+i,z:Z0}])});
+ C.proy.forEach((p,t)=>{const i=dem.length+1;dem.push([p[0],t,t===0?{v:num(g.pobObj),z:Z0}:{f:'C'+(i-1)+'*(1+'+(num(g.crec)/100)+')',z:Z0},{v:G2.coefDe(P),z:'0.0000'},C.crecDem===num(g.crec)||!t?{f:'C'+i+'*D'+i,z:Z0}:{f:'E'+(i-1)+'*(1+'+(C.crecDem/100)+')',z:Z0},{v:C.of,z:Z0},{f:'E'+i+'-F'+i,z:Z0}])});
  const dr=dem.length+2;dem.push([]);dem.push(['Demanda promedio del horizonte (años 1 a '+C.H+')','','','',{f:'AVERAGE(E4:E'+(C.H+3)+')',z:Z0}]);
  ad(dem,[8,5,18,20,14,14,14],'Demanda');
  // 7. VAC-CAE ALT N (formato de la planilla V4 2026)
@@ -87,7 +87,7 @@ function libro(XLSX,P,G2){
   rows[7]=['',cb?'CALCULO VALOR ACTUAL NETO':'CALCULO VALOR ACTUAL DE LOS COSTOS'];rows[8]=['','( VALORES EN $ )','','','','','','','Tasa =',{f:R,z:ZP}];
   rows[9]=['','AÑO','BENEFICIOS IDENTIFICADOS Y VALORADOS','INVERSION TERRENO','INVERSION OOCC','INVERSION EQUIPOS','INVERSIÓN EQUIPAMIENTO','COSTO MANTENCIÓN','COSTO OPERACIÓN',cb?'FLUJO NETO':'FLUJO NETO (COSTOS)','OTRAS INVERSIONES (CONSULTORÍAS Y OTROS)'];
   const vrRow=yrH+14; // fila de la tabla de valores residuales (Obras civiles); Equipos +1, Equipamiento +2
-  const reEq=t=>t>0&&t<H&&A.inv.eq&&t%G2.VIDA.eq===0,reEqm=t=>t>0&&t<H&&A.inv.eqm&&t%G2.VIDA.eqm===0,reOb=t=>t>0&&t<H&&A.inv.obra&&t%G2.VIDA.obra===0;
+  const reEq=t=>t>0&&t<H&&A.inv.eq&&t%G2.VIDA.eq===0,reEqm=t=>t>0&&t<H&&A.inv.eqm&&t%G2.VIDA.eqm===0,reOb=t=>t>0&&t<H&&A.inv.obra&&t%G2.vidaObra(x.a)===0;
   for(let t=0;t<=H;t++){const i=yr0+t,ben=cb&&t?{v:Math.round(A.flujo[t-1][1]),z:Z0}:'';
    const ter=t===0?{f:CS(ai,7),z:Z0}:'';
    const oc=t===0?{f:CS(ai,4),z:Z0}:reOb(t)?{f:CS(ai,4),z:Z0}:t===H?{f:'I'+vrRow,z:Z0}:'';
@@ -102,14 +102,14 @@ function libro(XLSX,P,G2){
    rows[r0+1]=['','VAC =',{f:'J'+(r0+1),z:Z0},'','','','','','CAE =',{f:'C'+(r0+3),z:Z0}];
    rows[r0+2]=['','CAE =',{f:'-PMT(J9,B'+yrH+',C'+(r0+2)+')',z:Z0},'','','','','','BENF =',{f:'D'+(r0+6),z:Z0}];
    rows[r0+3]=['','CALCULO COSTO ANUAL EQUIVALENTE POR BENEFICIARIO','','','','','','','CAE/B =',{f:'D'+(r0+7),z:Z0}];
-   rows[r0+4]=['','CAE / B = CAE / N° Benef.'];rows[r0+5]=['','N° Benef. =','',{f:'Demanda!$E$'+dr,z:Z0},'(demanda promedio del horizonte, hoja Demanda)'];rows[r0+6]=['','CAE / B =','',{f:'C'+(r0+3)+'/D'+(r0+6),z:Z0}]}
+   rows[r0+4]=['','CAE / B = CAE / N° Benef.'];rows[r0+5]=['','N° Benef. =','',{f:'Demanda!$E$'+dr,z:Z0},'(demanda promedio del horizonte, hoja Demanda)'];rows[r0+6]=['','CAE / B =','',{f:'IF(D'+(r0+6)+'=0,0,C'+(r0+3)+'/D'+(r0+6)+')',z:Z0}]}
   // tabla de valores residuales (método MDSF)
   rows[vrRow-3]=['','','CÁLCULO DE VALORES RESIDUALES'];rows[vrRow-2]=['','','Asignacion Pres.','Costo','Vida útil (años)','CAE','CONDICIÓN','AÑOS RESIDUALES','V. RESIDUAL'];
-  [['Obras civiles',4,G2.VIDA.obra],['Equipos',5,G2.VIDA.eq],['Equipamiento',6,G2.VIDA.eqm]].forEach(([n,r,vu],j)=>{const i=vrRow+j;
+  [['Obras civiles',4,G2.vidaObra(x.a)],['Equipos',5,G2.VIDA.eq],['Equipamiento',6,G2.VIDA.eqm]].forEach(([n,r,vu],j)=>{const i=vrRow+j;
    rows[i-1]=['','',n,{f:CS(ai,r),z:Z0},vu,{f:'IF(D'+i+'=0,0,-PMT($J$9,E'+i+',D'+i+'))',z:Z0},{f:'IF(E'+i+'>$B$'+yrH+',"MAYOR","MENOR")'},{f:'IF(G'+i+'="MAYOR",E'+i+'-$B$'+yrH+',IF(MOD($B$'+yrH+',E'+i+')=0,0,E'+i+'-MOD($B$'+yrH+',E'+i+')))'},{f:'IF(D'+i+'=0,0,PV($J$9,H'+i+',-PMT($J$9,E'+i+',D'+i+')))',z:Z0}]});
   rows[vrRow+2]=['','','','','','','V. RESIDUAL TOTAL','',{f:'SUM(I'+vrRow+':I'+(vrRow+2)+')',z:Z0}];
   rows[vrRow+4]=['','','Notas:'];rows[vrRow+5]=['','','El valor residual se calcula como valor actual de los CAE de la asignación (resultado negativo) y se suma en el último año, igual que en la planilla V4. El terreno se recupera completo en el último año.'];
-  rows[vrRow+6]=['','','Reinversiones al cumplirse la vida útil (obras '+G2.VIDA.obra+', equipamiento '+G2.VIDA.eqm+', equipos '+G2.VIDA.eq+' años). Operación y mantención constantes en términos reales (sin el 2% anual de la planilla V4).'];
+  rows[vrRow+6]=['','','Reinversiones al cumplirse la vida útil (obras '+G2.vidaObra(x.a)+', equipamiento '+G2.VIDA.eqm+', equipos '+G2.VIDA.eq+' años). Operación y mantención constantes en términos reales (sin el 2% anual de la planilla V4).'];
   ad(rows,[5,7,18,17,17,16,17,18,15,18,18],'VAC-CAE ALT'+(x.i+1))});
  // 8. Resumen
  const rs=[['Resumen de indicadores'],['Alternativa','Inversión mercado $','Inversión social $','O&M social anual $','Valor residual $',C.cb?'VAN $':'VAC $',C.cb?'TIR':'CAE $',C.cb?'':'CAE por unidad $']];
@@ -205,7 +205,7 @@ function setC(x,ref,val){const re=new RegExp('<c r="'+ref+'"([^>]*?)(/>|>[\\s\\S
 // Cada alternativa: {nombre,H,benef,ben:[t]→$ (beneficios, se anotan negativos como en la planilla),D0,E:{t:$},F:{t:$},mt,op,vr:[[etiqueta,costo,vida]]}
 function evalOficial(P){const W=root,V=W.PerfilaV,G2=W.PerfilaG2,G=W.PreinvGen,r=0.055,IVA=1.19;
  const FS=G2?G2.FSOC:{obra:0.8225,eqm:0.8309,eq:0.8318,otros:1/1.19},VI=G2?G2.VIDA:{obra:30,eqm:15,eq:10};
- const vrStd=(ob,eq,em,ot)=>[['Obras civiles',ob,VI.obra],['Obras civiles B',0,VI.obra],['Equipos',eq,VI.eq],['Equipos B',0,VI.eq],['Equipamiento',em,VI.eqm],['Equipamiento B',0,VI.eqm],['Otros A',ot||0,10],['Otros B',0,10]];
+ const vrStd=(ob,eq,em,ot,vo)=>[['Obras civiles',ob,vo||VI.obra],['Obras civiles B',0,VI.obra],['Equipos',eq,VI.eq],['Equipos B',0,VI.eq],['Equipamiento',em,VI.eqm],['Equipamiento B',0,VI.eqm],['Otros A',ot||0,10],['Otros B',0,10]];
  const reinv=(H,items)=>{const o={};items.forEach(([v,vu])=>{if(!v||!vu)return;for(let t=vu;t<H;t+=vu)o[t]=(o[t]||0)+v});return o};
  if(V&&V.esVia(P)){const v=P.v,C=V.calc(P),T=C.T||{},k=T.kind,nom=(P.meta&&P.meta.nombre)||T.nombre||'Proyecto',benef=num(v.benefDir)||0;
   if(k==='anf'){if(!C.cot.length)return null;const cant=C.cant,veh=/veh|ambul|cami/i.test((T.nombre||'')+' '+(T.objeto||''));
@@ -225,7 +225,7 @@ function evalOficial(P){const W=root,V=W.PerfilaV,G2=W.PerfilaG2,G=W.PreinvGen,r
  if(G2&&G2.esGen(P)){const C=G2.calc(P);if(C.H>20)return null;const g=P.g;
   const alts=g.alts.map((a,ai)=>{const A=C.alts[ai];if(!A||!A.invM)return null;const ob=A.inv.obra*FS.obra,eq=A.inv.eq*FS.eq,em=A.inv.eqm*FS.eqm,ot=A.inv.otros*FS.otros;
    const ben={};if(C.cb)A.flujo.forEach((f,i)=>{ben[i+1]=f[1]});
-   return {nombre:a.nombre||('Alternativa '+(ai+1)),H:C.H,benef:Math.round(C.demAvg),ben,D0:A.inv.ter,E:Object.assign({0:ob+ot},reinv(C.H,[[ob,VI.obra]])),F:Object.assign({0:eq+em},reinv(C.H,[[eq,VI.eq],[em,VI.eqm]])),mt:num(a.mant)/IVA,op:num(a.pers)*0.97+num(a.bys)/IVA,vr:vrStd(ob,eq,em,0)}}).filter(Boolean);
+   return {nombre:a.nombre||('Alternativa '+(ai+1)),H:C.H,benef:Math.round(C.demAvg),ben,D0:A.inv.ter,E:Object.assign({0:ob+ot},reinv(C.H,[[ob,G2.vidaObra(a)]])),F:Object.assign({0:eq+em},reinv(C.H,[[eq,VI.eq],[em,VI.eqm]])),mt:num(a.mant)/IVA,op:num(a.pers)*0.97+num(a.bys)/IVA,vr:vrStd(ob,eq,em,0,G2.vidaObra(a))}}).filter(Boolean);
   return alts.length?{r:C.r,cb:C.cb,nota:C.cb?'Costo-beneficio: los beneficios van con signo negativo, por lo que el VAC de la planilla es igual al VAN social con signo contrario.':'',alts}:null}
  if(G){const C=G.calc(P);if(!C.invM)return null;const H=10,sum=c=>C.inv.filter(x=>x.clase===c).reduce((s,x)=>s+x.social,0),ob=sum('obra'),em=sum('eqm'),eq=sum('eq');
   return {r,nota:'SAR: horizonte de 10 años (proyección de atenciones). N° Benef. = atenciones promedio. La CEA del documento usa la anualidad de cada activo, por lo que puede diferir levemente del CAE/B.',

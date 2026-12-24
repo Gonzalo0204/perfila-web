@@ -128,10 +128,11 @@ export function bloqueDemanda(matriz, projectData) {
   if (D) out.push(
     `=== CIFRAS DE DEMANDA (USA LITERALMENTE ESTOS NÚMEROS; NO RECALCULES, NO MULTIPLIQUES NI RESTES) ===`,
     `- Población objetivo año base: ${f(D.poblacion_objetivo_base)} personas (NO es la demanda)`,
-    `- Coeficiente: ${String(D.coeficiente_demanda).replace('.', ',')} ${u} por persona al año`,
+    projectData.metodo_demanda ? `- Método y fuente de la demanda: ${projectData.metodo_demanda}` : `- Coeficiente: ${String(D.coeficiente_demanda).replace('.', ',')} ${u} por persona al año`,
     `- Demanda año base: ${f(D.demanda_anio_base)} ${u} | Demanda año 1: ${f(D.demanda_anio_1)} ${u}`,
     `- Oferta actual cuantificada: ${f(D.oferta_actual)} ${u}`,
     `- Déficit año base: ${f(D.deficit_anio_base)} ${u} | Déficit año 1: ${f(D.deficit_anio_1)} ${u} | Déficit último año: ${f(D.deficit_ultimo_anio)} ${u}`);
+  if (projectData.deficit_calidad) out.push(`- Justificación por calidad: ${projectData.deficit_calidad} Detalle: ${(projectData.deficit_calidad_detalle || []).map((x) => `${x.aspecto}: ${x.hoy} (se exige: ${x.exigencia})`).join('; ')}. No afirmes que faltan cupos o recintos si el déficit de cantidad es 0.`);
   if (matriz.sexo) out.push(`- Población objetivo por sexo (tabla y texto, mismas cifras): ${f(matriz.sexo.hombres_objetivo)} hombres y ${f(matriz.sexo.mujeres_objetivo)} mujeres`);
   if (Array.isArray(projectData.catastro)) out.push(`- Oferta actual y catastro: ${reglaOfertaCatastro(projectData.catastro, u, null, projectData.oferta_info)}`);
   if (out.length) out.push(`=====================================================================`);

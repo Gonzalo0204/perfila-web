@@ -153,6 +153,7 @@ function desdeS31(P) {
   const OF = globalThis.PerfilaOferta ? globalThis.PerfilaOferta.calc(P) : null;
   const g = P.g, s = P.s31 || {}, ex = s.excl || {}, K = P.claves || {};
   const d = comunes(P, 'fndr_menor_5000');
+  const FT = globalThis.PerfilaFte, CA = globalThis.PerfilaCal;
   const cat = String(s.cat || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   // Alternativa elegida: la de menor CAE la decide la app; aquí se usa la 1 (la del presupuesto) salvo que la app guarde otra.
   const a = (g.alts || [])[num(g.altElegida) || 0] || {};
@@ -181,10 +182,14 @@ function desdeS31(P) {
     es_empresa_publica: ex.empresa === 'si',
     subsidio_redes_electricas_gas: ex.subsidio === 'si',
     poblacion_objetivo: num(g.pobObj) || undefined,
-    coeficiente_demanda: num(g.coef) || undefined,
+    coeficiente_demanda: FT && FT.falta(P) ? null : num(g.coef) || undefined,
+    metodo_demanda: globalThis.PerfilaG2 && globalThis.PerfilaG2.fraseDem ? globalThis.PerfilaG2.fraseDem(P) || undefined : undefined,
+    deficit_calidad: CA ? CA.frase(P) || undefined : undefined,
+    deficit_calidad_detalle: CA && CA.activa(P) ? CA.filas(P).map((r) => ({ aspecto: txt(r[0]), hoy: txt(r[1]), exigencia: txt(r[2]), respaldo: txt(r[3]) })) : undefined,
     oferta_actual: OF && OF.aplica ? OF.v : num(g.ofertaActual) || 0,
     oferta_info: OF && OF.aplica ? globalThis.PerfilaOferta.info(OF) : undefined,
     crecimiento_pct: num(g.crec) || 0,
+    crecimiento_demanda_pct: FT ? FT.crec(P) : undefined,
     unidad_demanda: txt(g.unidad) || undefined,
     hombres_area: (K.uvInfo || []).reduce((a, u) => a + (Array.isArray(u && u.h) ? num(u.h[0]) : 0), 0) || undefined,
     mujeres_area: (K.uvInfo || []).reduce((a, u) => a + (Array.isArray(u && u.h) ? num(u.h[1]) : 0), 0) || undefined,
