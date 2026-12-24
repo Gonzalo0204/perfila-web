@@ -75,4 +75,8 @@ await ok('los agentes reemplazan solos los montos de otro proyecto y los que fal
   P.op.bys = 2e8; P.op.pers = 5e8; G.estimar(P); assert.equal(P.op.bys, 2e8); assert.equal(P.fin.minsalBys, 2e8); assert.equal(P.fin.minsalPers, 5e8); P.fin.minsalPers = 1e8; assert.deepEqual([...G.estimar(P)], []); assert.equal(P.fin.minsalPers, 1e8);
   P.op.bys = 0; assert.equal(G.estimar(P).length, 2); assert.equal(P.op.bys, 340987824);
 });
+await ok('el fundamento calculado sigue a los costos; el que escribió el formulador no cambia', () => {
+  const P = sar(48000), A = ctx.PerfilaAg; P.textos.altJust = A.altJustSar(P); P.edit = { 'textos.altJust': 1 }; const t0 = P.textos.altJust; P.op.bys = 2e8; A.corregirTodo(P, G);
+  assert.notEqual(P.textos.altJust, t0); assert.equal(P.textos.altJust, A.altJustSar(P)); P.textos.altJust = 'Oración propia. ' + t0; A.corregirTodo(P, G); assert.equal(P.textos.altJust, 'Oración propia. ' + A.altJustSar(P)); P.textos.altJust = 'Texto propio con $1.000.'; P.op.bys = 3e8; A.corregirTodo(P, G); assert.equal(P.textos.altJust, 'Texto propio con $1.000.');
+});
 fin('SAR');
