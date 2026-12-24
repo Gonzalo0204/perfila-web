@@ -341,11 +341,11 @@ export function calcularCronograma(cr, totalClp, plazoMaxMeses = 0) {
  * Demanda, oferta y déficit cerrados en un solo punto: el texto y las tablas usan estas mismas cifras.
  * proyección geométrica: demanda_t = round(pob × (1 + crec)^t × coef).
  */
-export function calcularDemanda({ poblacion_objetivo, coeficiente = 1, oferta = 0, crecimiento_pct = 0, horizonte = 10, anio_base } = {}) {
-  const pob = num(poblacion_objetivo), coef = num(coeficiente) || 1, of = num(oferta), r = num(crecimiento_pct) / 100;
-  if (!pob) return null;
+export function calcularDemanda({ poblacion_objetivo, coeficiente = 1, oferta = 0, crecimiento_pct = 0, crecimiento_demanda_pct, horizonte = 10, anio_base } = {}) {
+  const pob = num(poblacion_objetivo), coef = num(coeficiente) || 1, of = num(oferta), r = num(crecimiento_pct) / 100, rd = crecimiento_demanda_pct === undefined ? r : num(crecimiento_demanda_pct) / 100;
+  if (!pob || coeficiente === null) return null; // coeficiente null: falta el dato de demanda, no se inventa
   const proy = [];
-  for (let t = 0; t <= horizonte; t++) { const p = Math.round(pob * Math.pow(1 + r, t)); proy.push({ anio: anio_base ? anio_base + t : t, poblacion: p, demanda: Math.round(p * coef), deficit: Math.max(0, Math.round(p * coef) - of) }); }
+  for (let t = 0; t <= horizonte; t++) { const p = Math.round(pob * Math.pow(1 + r, t)); const d = Math.round(rd === r ? p * coef : pob * coef * Math.pow(1 + rd, t)); proy.push({ anio: anio_base ? anio_base + t : t, poblacion: p, demanda: d, deficit: Math.max(0, d - of) }); }
   const b = proy[0], a1 = proy[1] || b, f = proy[proy.length - 1];
   return {
     poblacion_objetivo_base: pob, coeficiente_demanda: coef, oferta_actual: of,
@@ -401,7 +401,7 @@ export function calcularMatriz(projectData, masterParams) {
     om_anual_clp: omAnual,
     evaluacion: ev,
     cronograma: crono,
-    demanda: calcularDemanda({ poblacion_objetivo: projectData.poblacion_objetivo, coeficiente: projectData.coeficiente_demanda, oferta: projectData.oferta_actual, crecimiento_pct: projectData.crecimiento_pct, horizonte: H, anio_base: num(projectData.anio_base) || undefined }),
+    demanda: calcularDemanda({ poblacion_objetivo: projectData.poblacion_objetivo, coeficiente: projectData.coeficiente_demanda, oferta: projectData.oferta_actual, crecimiento_pct: projectData.crecimiento_pct, crecimiento_demanda_pct: projectData.crecimiento_demanda_pct, horizonte: H, anio_base: num(projectData.anio_base) || undefined }),
     sexo: sexoObjetivo(projectData.poblacion_objetivo, projectData.hombres_area, projectData.mujeres_area),
     evaluacion_sin_desglose: !pres.filas.length,
     pendientes

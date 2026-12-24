@@ -147,6 +147,8 @@ function calc(P){
  out.monto=k==='f8'?out.solicitado:out.total;
  return out}
 
+// Justificación por calidad (calidad.js).
+const CALV=()=>typeof PerfilaCal!=='undefined'?PerfilaCal:null;
 // ---------- Oferta, demanda y déficit (FRIL y Circular 33) ----------
 // Igual que el preinversional municipal de referencia: la población objetivo se proyecta 10 años con la tasa del INE para la comuna,
 // la demanda es la magnitud de la obra (m², ml…) y crece con la población, y la oferta es lo que hoy está en buen estado (constante sin proyecto).
@@ -178,10 +180,11 @@ function ofertaDemanda(E,P,Tp,k){const {H2,P_,T:TB,CAP,PEND,X3}=E,v=P.v,K=P.clav
  out.push(TB(['Año','Población','Demanda ('+u+')'],yrs.map(y=>[String(y),fmt(pob0*fac(y)),fmt(dem0*fac(y))]),[2200,3000,3000]));out.push(CAP('Demanda actual y proyectada','elaboración propia'));
  out.push(H2('Déficit actual y proyectado'));
  const sinDef=dem0-of<=0,defT=x=>x>0||!of?'-'+fmt(x):'+'+fmt(-x);
- if(ofDato){out.push(P_(sinDef&&of?`El déficit es la diferencia entre la oferta y la demanda. En ${anio} la oferta cuantificada (${fmt(of)} ${u}) cubre la demanda (${fmt(dem0)} ${u}), por lo que no hay déficit de cantidad.`:`El déficit es la diferencia entre la oferta en buen estado y la demanda. En ${anio} alcanza ${fmt(dem0-of)} ${u}, y sin proyecto ${r>0.001?'crece cada año, porque la oferta se mantiene y la demanda aumenta con la población':'se mantiene, porque la oferta no aumenta y la demanda sigue a la población'}.`));
+ if(ofDato){out.push(P_(sinDef&&of?`El déficit es la diferencia entre la oferta y la demanda. En ${anio} la oferta cuantificada (${fmt(of)} ${u}) cubre la demanda (${fmt(dem0)} ${u}), por lo que no hay déficit de cantidad.${CALV()&&CALV().frase(P)?' La iniciativa se sustenta en el déficit de calidad que se describe más adelante.':''}`:`El déficit es la diferencia entre la oferta en buen estado y la demanda. En ${anio} alcanza ${fmt(dem0-of)} ${u}, y sin proyecto ${r>0.001?'crece cada año, porque la oferta se mantiene y la demanda aumenta con la población':'se mantiene, porque la oferta no aumenta y la demanda sigue a la población'}.`));
   out.push(TB(['Año','Oferta ('+u+')','Demanda ('+u+')','Déficit ('+u+')'],yrs.map(y=>[String(y),fmt(of),fmt(dem0*fac(y)),defT(dem0*fac(y)-of)]),[1800,2300,2300,2300]));out.push(CAP('Déficit actual y proyectado','elaboración propia'));
   if(dem0*fac(anio+H)-of>0||!of)out.push(P_(`Al final del horizonte (${anio+H}) el déficit llega a ${fmt(dem0*fac(anio+H)-of)} ${u}. El proyecto cubre ese déficit al dejar los ${fmt(dem0)} ${u} en buenas condiciones de uso.`))}
  else out.push(P_('El déficit se calcula al ingresar la oferta actual en buen estado.'));
+ if(CALV())out.push(...CALV().word(E,P));
  return out}
 
 // ---------- dos alternativas (obras, conservación, vial y emergencia) ----------
@@ -281,8 +284,9 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
   if(!C.cats.difusion)add(3,'aviso','Las bases suelen exigir un ítem de difusión con los logos del Gobierno Regional.');
   if(!num(v.montoMax))add(3,'aviso','Ingresa el monto máximo de la línea según las bases de tu región.')}
  if(['obra','cons','vial'].includes(k)&&typeof PerfilaOferta!=='undefined'){const O2=PerfilaOferta.calc(P);if(O2.aplica&&O2.modo!=='man'&&O2.v){
-  if(num(v.cant)&&O2.v>=num(v.cant))add(1,'aviso',`Con los datos de hoy, lo que ya existe en el sector (${fmt(O2.v)} ${T.unidad||''}) es igual o mayor que lo que propone el proyecto (${fmt(num(v.cant))}). No es un error del formulario, pero el analista preguntará por qué se necesita más. Corrige en el catastro los recintos cerrados, en mal estado o que no son de uso público. Si aun así alcanza, justifica el proyecto por la calidad de lo que existe, no por cantidad.`);
+  if(num(v.cant)&&O2.v>=num(v.cant)&&!(CALV()&&CALV().activa(P)))add(1,'aviso',`Con los datos de hoy, lo que ya existe en el sector (${fmt(O2.v)} ${T.unidad||''}) es igual o mayor que lo que propone el proyecto (${fmt(num(v.cant))}). No es un error del formulario, pero el analista preguntará por qué se necesita más. Corrige en el catastro los recintos cerrados, en mal estado o que no son de uso público. Si aun así alcanza y lo que existe está en mal estado, elige "Lo que existe está malo o no cumple" en la pregunta "¿Qué problema resuelve el proyecto?".`);
   if(O2.estimada)add(1,'aviso',PerfilaOferta.avisoEst(O2))}}
+ if(CALV())CALV().avisos(P).forEach(x=>add(1,x.nivel,x.t));
  if(!(P.gantt||[]).length)add(4,'error','Falta el cronograma.');
  if(k!=='f8'&&k!=='estudio'&&!String(v.mantResp||'').trim())add(4,'aviso','Indica quién se hace cargo de la operación y mantención.');
  if(conAlts(k)&&C.total){const EA=evalAlts(P,C);if(EA){if(EA.best===1)add(3,'aviso',`La alternativa 2 (${EA.alts[1].nombre}) tiene menor CAE que la del presupuesto. Ajusta el presupuesto a esa solución o justifica por qué se elige la alternativa 1.`);if(EA.mantEst)add(4,'aviso','La mantención anual de las alternativas se estimó en 1,5% de la inversión: ingresa el costo real en el paso de operación.')}}
