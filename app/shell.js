@@ -184,7 +184,7 @@ function catastro(P,C){P.ev=P.ev||{};if(!Array.isArray(P.ev.cat))P.ev.cat=[];con
  return `<div class="pills num" id="cat-pills">${pillsCat(P,C)}</div>
  <div id="cat-nota">${notaOferta(P,C)}</div>
  <section class="card" aria-label="Catastro de la oferta"><div class="ch"><div><h2>Catastro de la oferta del mismo servicio</h2><p class="sub" style="margin:2px 0 0">${esc(catTxt(P))}</p></div></div>
- <div class="split"><div><div id="cat-map"><p class="st">Cargando el mapa…</p></div></div><div><div id="cat-tab">${tablaCat(P)}</div><button type="button" class="btn ghost sm" style="margin-top:8px" data-add="ev.cat">${ic('plus')} Agregar fila</button></div></div>
+ <div class="split"><div><div id="cat-map"><p class="st">Cargando el mapa…</p></div></div><div><div id="catfal">${typeof catFaltan==='function'?catFaltan(P):''}</div><div id="cat-tab">${tablaCat(P)}</div><button type="button" class="btn ghost sm" style="margin-top:8px" data-add="ev.cat">${ic('plus')} Agregar fila</button></div></div>
  ${busca?`<div class="row" style="margin-top:12px">${busca}</div>`:''}<div id="osmpick">${typeof osmPick==='function'&&OSM_T[tm]?osmPick(P):''}</div>
  <div class="grid" style="margin-top:12px">${F('ev.catFecha','Fecha del catastro',{ph:'Ej.: noviembre de 2026'})}</div></section>`}
 // Aviso del balance: siempre dice qué cifra se está usando, de dónde sale y cómo cambiarla.

@@ -321,14 +321,28 @@ await ok('avisa los recintos de la base que faltan en el catastro', () => {
   const b = (id, lat, lon, nombre) => ({ id, lat, lon, nombre });
   const L = Array.from(CO.faltantes(P, [b('1', -33.6, -70.597, 'Cancha A'), b('2', -33.601, -70.6, 'Cancha B'), b('3', -33.62, -70.6, 'Lejana'), b('4', -33.60101, -70.6, 'Duplicada'), b('5', -33.6, -70.6018, 'Cancha A')]));
   assert.deepEqual(L.map((x) => x.n), ['Cancha B', 'Cancha A'], 'otro recinto con el mismo nombre, en otro lugar, también falta'); L.length = 1;
-  CO.setFaltan(P, L); assert.ok(G2.observaciones(P, G2.calc(P)).some((o) => o.fix === 'cat' && /Cancha B \(111 m\)/.test(o.t)));
-  P.claves.catRev = ['2']; assert.equal(CO.faltantes(P, [b('2', -33.601, -70.6, 'Cancha B')]).length, 0);
+  CO.setFaltan(P, L); assert.ok(G2.observaciones(P, G2.calc(P)).some((o) => o.fix === 'cat' && /Hay 1 recinto cercano que no está en tu tabla/.test(o.t)));
+  // una fila quitada por el formulador y el recinto del propio proyecto tampoco se vuelven a avisar
+  P.claves.catRev = ['@-33.601,-70.6']; assert.equal(CO.faltantes(P, [b('2', -33.601, -70.6, 'Cancha B')]).length, 0); delete P.claves.catRev;
+  P.claves.catProy = { id: '2', n: 'Cancha B', p: [-33.601, -70.6] }; assert.equal(CO.faltantes(P, [b('2', -33.601, -70.6, 'Cancha B')]).length, 0);
+  CO.setFaltan(P, []); assert.ok(G2.observaciones(P, G2.calc(P)).some((o) => /^El punto del proyecto.*111 m de "Cancha B"/.test(o.t)));
+  assert.equal(CO.redistancia(P, [-33.6, -70.6], [-33.601, -70.6]), 0, 'una distancia escrita a mano no se toca');
+  P.ev.cat[0][3] = 278; assert.equal(CO.redistancia(P, [-33.6, -70.6], [-33.601, -70.6]), 1); assert.equal(P.ev.cat[0][3], 299);
+  P.claves.catRev = ['2']; delete P.claves.catProy; assert.equal(CO.faltantes(P, [b('2', -33.601, -70.6, 'Cancha B')]).length, 0);
+});
+await ok('dos recintos distintos a la misma distancia del proyecto no se confunden; el mismo repetido se une', () => {
+  const x = (id, lat, lon, fuente = 'osm') => ({ id, lat, lon, tipo: 'pitch', nombre: '', fuente });
+  assert.deepEqual(Array.from(CO.sinRepetir([x('a', -33.62079, -70.60571), x('b', -33.62079, -70.60527), x('c', -33.6208, -70.60571), x('d', -33.6209, -70.60571, 'ov'), x('b', 0, 0)]), (y) => y.id), ['a', 'b']);
+});
+await ok('cambiar el año base actualiza los textos que lo citan y deja lo demás', () => {
+  assert.equal(CO.textoBase('En el año base (2026) la demanda es 10. El horizonte es 2027-2036. El Censo 2024 y el PLADECO 2026 siguen vigentes.', 2026, 2027, 10),
+    'En el año base (2027) la demanda es 10. El horizonte es 2028-2037. El Censo 2024 y el PLADECO 2026 siguen vigentes.');
 });
 await ok('avisa si el horizonte parte antes de terminar la obra, y cambiar el año base no altera VAC ni CAE', () => {
   const P = menor(); P.gantt = [['Licitación', 1, 3], ['Ejecución de obras', 4, 9], ['Recepción', 10, 11]]; P.crono = { inicio: '2027-03' }; P.g.base = 2026;
   assert.equal(CO.anioOperacion(P), 2028); const c0 = G2.calc(P);
-  assert.ok(G2.observaciones(P, c0).some((o) => /Usa 2027 como año base/.test(o.t)));
-  P.g.base = 2027; const c1 = G2.calc(P); assert.ok(!G2.observaciones(P, c1).some((o) => /como año base/.test(o.t)));
+  assert.ok(G2.observaciones(P, c0).some((o) => /^El año base debería ser 2027, no 2026/.test(o.t) && o.fix === 'base' && o.anio === 2027));
+  P.g.base = 2027; const c1 = G2.calc(P); assert.ok(!G2.observaciones(P, c1).some((o) => /^El año base/.test(o.t)));
   assert.deepEqual(Array.from(c1.alts, (a) => [a.vac, a.cae]), Array.from(c0.alts, (a) => [a.vac, a.cae]));
 });
 await ok('el uso de suelo del texto coincide con la zona del plan regulador', () => {
