@@ -12,8 +12,11 @@
 
 6. El Word trae Descripción del proyecto. No trae terreno, operación y mantención, requisitos transversales de obras (Circular 5) ni finanzas municipales; los agentes tampoco redactan esos campos (`sinWord` y `guiaIA` en `app/viascfg.js`).
 
+## Tablas de respaldo
+La declara `respaldo(P)` en `app/viascfg.js`: solo honorarios por persona (actividad, horas y valor hora). Su suma debe ser igual a la categoría Honorarios del presupuesto.
+
 ## No mezclar
 - Es un concurso: sin VAC, CAE, tasa social, alternativas, operación municipal, RS ni RATE.
 
 ## Prueba
-`node tests/test_via_f8.js` (app) y `node tests/test_modalidades.js` (sección FNDR 8 %)
+`node tests/test_respaldo.js`, `node tests/test_via_f8.js` (app) y `node tests/test_modalidades.js` (sección FNDR 8 %)

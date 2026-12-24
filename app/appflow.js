@@ -773,7 +773,7 @@ function sec(i){const P=projs[cur];useP(P);let body='';const C=G.calc(P);
  if(PerfilaV.esVia(P))body=secVia(i,P,C);else body=secBody(i);
  const rd=i>0&&i<SECS.length-1?`<div class="row" style="justify-content:flex-end;margin:-6px 0 10px"><button class="lnk" type="button" id="reredactar">${ic('refresh')} Volver a redactar este paso con mis respuestas</button></div>`:'';
  if(i===SECS.length-1)return PerfilaShell.final(P,C)+body;
- return obsCard(P,i)+PerfilaShell.antes(P,i,C)+kqCard(P,i)+rd+body+evCard(P,i)}
+ return obsCard(P,i)+PerfilaShell.antes(P,i,C)+kqCard(P,i)+rd+body+(window.PerfilaRespUI?PerfilaRespUI.tarjetas(P,i):'')+evCard(P,i)}
 function asist(P){return sec(tab)}
 function renderProj(){
  const P=projs[cur];useP(P);if(P.claves&&P.claves.tipo){const ch=syncAuto(P);if(ch.length)queueSave(cur,P)}useP(P);
@@ -789,6 +789,7 @@ function refreshLive(){const P=projs[cur];if(!P)return;useP(P);
   const d=$('live-dem');if(d)d.innerHTML=`<div><span class="sub">Atenciones año 1</span><b>${fmt(C.at1)}</b></div><div><span class="sub">Atenciones año 10</span><b>${fmt(C.at10)}</b></div><div><span class="sub">Déficit actual</span><b>${fmt(C.at1-num(P.demanda.produccion))}</b></div>`;
   const c=$('live-cea');if(c)c.innerHTML=P.alts.map((a,i)=>`<div><span class="sub">CEA ${esc(a.nombre)}${i===C.best?' (menor)':''}</span><b>$${fmt(C.alts[i].cea)}</b></div>`).join('')+`<div><span class="sub">Inversión total</span><b>$${fmt(C.invTotal)}</b></div>`;
   const f=$('live-fin');if(f)f.textContent=`Costo anual proyectado $${fmt(C.finTot[0])}; aporte MINSAL $${fmt(C.finTot[1])}; el municipio debe comprometer $${fmt(C.finTot[0]-C.finTot[1])} al año.`}
+ if(window.PerfilaRespUI)PerfilaRespUI.vivo(P);
  renderProg()}
 function erroresPaso(P,t){useP(P);const O=G.observaciones(P,G.calc(P));const S=SECS[t]||{caps:[]};
  return kqErr(P,t).map(x=>({t:x})).concat(O.filter(o=>o.nivel==='error'&&(t===0?o.cap===0||S.caps.includes(o.cap):S.caps.includes(o.cap))))}

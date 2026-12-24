@@ -96,15 +96,6 @@ function fund(P,C,ctx,U){
   {li:['Dominio vigente a nombre de la entidad que postula o de una entidad pública, o compromiso formal de transferencia.','Certificado de Informaciones Previas que permita el uso de suelo de equipamiento de salud.','Factibilidad de agua potable, alcantarillado y suministro eléctrico.','Accesibilidad vehicular y peatonal, con acceso directo para ambulancias.','Ausencia de riesgos naturales o antrópicos que impidan la construcción (inundación, remoción en masa u otros).','Superficie suficiente para el programa médico-arquitectónico y los estacionamientos exigidos.']});
  if(num(K.supTerreno)){const sup=P.proyecto.pma.reduce((a,r)=>a+num(r[1]),0);if(sup)add('ubic',`El terreno de ${fmt(num(K.supTerreno))} m² permite emplazar los ${fmt1(sup)} m² del programa médico-arquitectónico, lo que equivale a una ocupación de ${pct(sup/num(K.supTerreno))} de su superficie, considerando además las áreas de circulación, estacionamientos y accesos.`)}
  add('autsan','La Autorización Sanitaria de instalación y funcionamiento del SAR está sujeta al cumplimiento de los requisitos establecidos en el Decreto N° 58 de 2008 del Ministerio de Salud, que aprueba las Normas Técnicas Básicas para la obtención de autorización sanitaria de los establecimientos asistenciales. Estas normas fijan exigencias para cada recinto en materia de superficie, iluminación, ventilación, terminaciones lavables, lavamanos clínicos, instalaciones eléctricas de respaldo, gases clínicos y manejo de residuos.',
- {tbl:{head:['Recinto o área','Exigencias principales de las Normas Técnicas Básicas'],w:[2838,6000],num:false,cap:'Exigencias de las Normas Técnicas Básicas por recinto (referencial)',src:'Decreto N° 58/2008 MINSAL; elaboración propia',rows:[
-   ['Box de atención y de procedimientos','Superficie suficiente para la camilla y la circulación del equipo clínico, lavamanos clínico, superficies lavables, iluminación adecuada para el examen y conexión a energía de respaldo.'],
-   ['Sala de reanimación','Acceso directo desde el ingreso de ambulancias, oxígeno y aspiración centralizados o portátiles, monitor desfibrilador, carro de paro y energía de respaldo.'],
-   ['Sala de observación','Camillas o sillones con separación entre puestos, visión directa desde la estación de enfermería, oxígeno, aspiración y lavamanos clínico.'],
-   ['Sala de radiología','Blindaje de muros y puertas según cálculo de protección radiológica, señalética de radiación, sala de comando separada y autorización de instalación radiactiva.'],
-   ['Laboratorio o toma de muestras','Mesón con superficie lavable, lavamanos, refrigeración de muestras y manejo de residuos especiales.'],
-   ['Sala de espera y admisión','Dimensionamiento según demanda en horario punta, accesibilidad universal, servicios higiénicos para público y para personas con discapacidad.'],
-   ['Recintos de apoyo','Recinto de aseo, recinto de material sucio y limpio, bodega de fármacos e insumos, sala de residuos REAS y residencia o estar del personal de turno.'],
-   ['Instalaciones generales','Grupo electrógeno, estanque de agua potable de reserva, red de gases clínicos, climatización y sistema de seguridad contra incendios.']]}},
   'Adicionalmente, la sala de radiología requiere autorización de instalación radiactiva según el Decreto Supremo N° 133 de 1984 del Ministerio de Salud y debe cumplir las normas de protección radiológica, y el manejo de los residuos generados en la atención debe ajustarse al Decreto N° 6 de 2009 del Ministerio de Salud, Reglamento sobre Manejo de Residuos de Establecimientos de Atención de Salud (REAS).',
   `Se contempla la coordinación con el Departamento de Calidad del ${SS} y con la Secretaría Regional Ministerial de Salud para revisar la aplicación de las normas técnicas sobre el proyecto de arquitectura antes de su aprobación, de modo de asegurar la obtención de la autorización al término de las obras.`);
 
@@ -148,12 +139,11 @@ function fund(P,C,ctx,U){
   add('estructura',`En la alternativa seleccionada, la inversión anualizada representa el ${pct(inv/t)} del costo anual equivalente y la operación y mantención el ${pct((c.co+c.cm)/t)}. Esta estructura muestra que el costo por atención depende principalmente de los costos de operación, por lo que la eficiencia del dispositivo se juega en la gestión de su dotación y de su nivel de producción.`)}}
 
  // ===== Conclusiones =====
- {const A=C.alts[C.best],an=P.alts[C.best]||{};
-  add('concl',{li:[
+ // El CEA y la inversión ya se dicen en el párrafo anterior del Word: aquí no se repiten.
+ {add('concl',{li:[
    `El problema central ${(t=>typeof PerfilaLimpio!=='undefined'?PerfilaLimpio.esProblema(t):'es '+t.replace(/^./,c=>c.toLowerCase()))(String(P.problema.central||'el déficit de atención de urgencia de atención primaria').replace(/\.$/,''))}, con una brecha de ${fmt(Math.max(0,C.at1-num(De.produccion)))} atenciones al año en el año base.`,
    X?`La comuna de ${com} tiene ${fmt(X.com.pob)} habitantes (Censo 2024), un índice de dependencia de ${fmt1(X.com.idep)} y un índice de vejez de ${fmt1(X.com.ivej)}, factores que sostienen una demanda de urgencia creciente y de mayor complejidad.`:'',
    `La población objetivo es de ${fmt(num(De.pobObj))} personas y ${num(De.crec)<0?'disminuirá':'crecerá'} a una tasa de ${f2(Math.abs(num(De.crec)))}% anual.`,
-   A?`La alternativa ${an.nombre||''} ${C.alts.length>1&&C.alts.every(x=>Math.abs(x.cea-A.cea)/A.cea<0.001)?'tiene un':'presenta el menor'} costo equivalente por atención${C.alts.length>1&&C.alts.every(x=>Math.abs(x.cea-A.cea)/A.cea<0.001)?' de':','} ${$(A.cea)}, con una inversión total de ${$(C.invTotal)}.`:'',
    `El proyecto se formula conforme a la normativa sectorial y a los requisitos de información de la RIS de Atención Primaria. ${C.finTot[0]-C.finTot[1]>0?'Su operación se financia con el aporte del Ministerio de Salud vía convenio y con recursos de la entidad administradora.':'Su operación se financia con el aporte del Ministerio de Salud vía convenio.'}`].filter(Boolean)});}
  return O;
 }

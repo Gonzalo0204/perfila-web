@@ -13,7 +13,7 @@ const ok = async (nombre, fn) => { await fn(); n++; console.log('  ✓', nombre)
 function contexto(conGuia) {
   const ctx = { console, TextEncoder, TextDecoder, setTimeout, clearTimeout, Buffer, Blob, URL, structuredClone, queueMicrotask, PERFILA_WEB: true };
   ctx.window = ctx; ctx.self = ctx; ctx.PerfilaTxt = T; vm.createContext(ctx);
-  for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', conGuia && 'guias.js', 'agentes.js', 'figs.js', 'obsvias.js', 'observaciones.js'].filter(Boolean))
+  for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', conGuia && 'guias.js', 'agentes.js', 'figs.js', 'obsvias.js', 'observaciones.js'].filter(Boolean))
     vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
   ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
   return ctx;

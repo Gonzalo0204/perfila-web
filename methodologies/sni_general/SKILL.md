@@ -13,10 +13,13 @@ Tipologías del SNI sin esqueleto propio. Si existe `methodologies/<sector>_sni/
 4. Los antecedentes cambian entre diseño y ejecución (NIP 2026, Tabla N° 12).
 5. Demanda desde una lista de espera: quienes esperan no tienen cupo, así que se suma a la matrícula; si solo se resta la oferta, la app lo marca (`app/demfte.js`).
 
+## Tablas de respaldo
+Las declara `respaldo(P)` en `app/gen2.js`. Edificios: recintos actuales, programa, normas del terreno, normativa, equipos, obras, consultorías, dotación y mantención. Obras lineales y espacio público: estado por tramo, equipos, obras, consultorías y mantención. Si hay presupuesto por partida, ese manda y la tabla de obras no aparece.
+
 ## No mezclar
 - Las observaciones se responden en 60 días hábiles (NIP 2026, pág. 42).
 - Sin las 7 exclusiones ni el plazo de 120 días de la vía menor a 5.000 UTM.
 - El límite de CAE, la población y el horizonte de cada tipología viven en su propia carpeta.
 
 ## Prueba
-`node tests/test_via_sni.js` (app) y `node tests/test_modalidades.js` (sección SNI)
+`node tests/test_respaldo.js`, `node tests/test_via_sni.js` (app) y `node tests/test_modalidades.js` (sección SNI)

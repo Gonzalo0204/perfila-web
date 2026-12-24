@@ -14,6 +14,9 @@ Obras de menos de 5.000 UTM (5.000 exactas ya no entran), exentas del informe de
 5. CAE a 10 años con la tasa social vigente.
 6. Las reglas por tipología (calzadas, veredas, deporte, áreas verdes) son del instructivo de la RM.
 
+## Tablas de respaldo
+Parte de las del SNI (`respaldo(P)` en `app/gen2.js`) y las ajusta `app/s31.js`: la grilla de dotación se pide solo si el proyecto tiene personal.
+
 ## No mezclar
 - No hay RS, RATE ni SEREMI. El límite de comunas rurales es del FRIL, no de esta vía.
 

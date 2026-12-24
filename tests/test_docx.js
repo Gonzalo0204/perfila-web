@@ -21,7 +21,7 @@ const ok = async (nombre, fn) => { await fn(); n++; console.log('  ✓', nombre)
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map, Uint8Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, setTimeout, clearTimeout, Promise, Error, TypeError, Symbol, Buffer, atob, btoa, Blob, URL, structuredClone, queueMicrotask, Intl, isFinite, isNaN, parseFloat, parseInt };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'puntos.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js', 's31.js'])
+for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'puntos.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js', 's31.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 const G = ctx.PreinvGen, G2 = ctx.PerfilaG2, L = ctx.PerfilaLimpio;
@@ -93,9 +93,11 @@ await ok('las cajas de los árboles (problemas y objetivos) no reciben notas edi
   assert.equal(ctx.PerfilaFigs.lin(P.problema.causas).length, 2);
 });
 await ok('sin marcadores [DATO PENDIENTE] ni remisiones con nombres antiguos', () => {
-  assert.ok(!/\[(DATO PENDIENTE|Completar|PENDIENTE)/i.test(txt));
+  // Las tablas de respaldo sí marcan sus celdas sin dato (respaldo.js). Los textos siguen sin marcadores.
+  const R = ctx.PerfilaResp, sinCeldas = txt.split(R.MK_P).join('').split(R.MK_R).join('');
+  assert.ok(!/\[(DATO PENDIENTE|Completar|PENDIENTE)/i.test(sinCeldas));
   assert.ok(!/["“«]\s*(Marco de política|Descripción de la oferta|Alcance|Terreno)\s*["”»]/i.test(txt), 'quedó una remisión antigua');
-  assert.deepEqual(Array.from(L.problemasTexto(txt)), []);
+  assert.deepEqual(Array.from(L.problemasTexto(sinCeldas)), []);
 });
 await ok('las remisiones usan el título exacto del índice', () => {
   for (const t of ['Oferta actual', 'Política sectorial', 'Alcance de la iniciativa', 'Localización y terreno', 'Modelo de gestión']) {

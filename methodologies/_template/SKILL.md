@@ -16,6 +16,9 @@
 ## Reglas propias
 1. [Regla, con su código QA y su fuente.]
 
+## Tablas de respaldo
+[Tablas que pide la vía, en su función `respaldo(P)`. Las arma, suma y marca `app/respaldo.js`.]
+
 ## No mezclar
 - [Qué regla de otra vía se confunde con esta.]
 

@@ -136,7 +136,11 @@ function utmVig(P){const v=P.v;if(!v||(P.edit||{})['v.utm'])return;const m=utmEn
 const mesTxt=m=>{const [a,b]=String(m||'').split('-');return b?MESES[+b-1]+' de '+a:''};
 // Compra de activos: precio social de la inversión, el mismo de la planilla oficial (vehículos sin IVA ni arancel; equipos con el factor de la planilla PCPS).
 function factAnf(T){const G2=typeof PerfilaG2!=='undefined'?PerfilaG2:null;return /veh|ambul|cami/i.test((T.nombre||'')+' '+(T.objeto||''))?1/1.19/1.0071:((G2&&G2.FSOC)||{eq:0.8318}).eq}
+const RSP=()=>(typeof PerfilaResp!=='undefined'?PerfilaResp:(typeof require!=='undefined'?require('./respaldo.js'):null));
+// Presupuesto repartido por Perfila a partir de un monto total: líneas globales sin cantidades. Es referencial hasta que se suba el detalle.
+const pptoGlobal=P=>{const v=P.v||{},T=tipo(v.tip)||{};return ['obra','cons','vial','emerg'].includes(T.kind)&&(v.partidas||[]).some(r=>r&&num(r[3]))&&puedeCambiarAlts(P)};
 function calc(P){
+ if(RSP())RSP().aplica(P);
  utmVig(P);const v=P.v,T=tipo(v.tip)||{},k=T.kind,utm=num(v.utm)||1,out={T,via:v.via,kind:k};
  if(k==='anf'){
   const cant=Math.max(1,num(v.cant)||1),fi=factAnf(T);
@@ -321,6 +325,8 @@ function completarA(P,CX,EX){const ed=P.edit||{};const L=x=>String(x||'').split(
 const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
 function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(cap,nivel,t,decide)=>O.push(decide?{cap,nivel,t,decide:1}:{cap,nivel,t});
  if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
+ if(RSP())O.push(...RSP().avisos(P));
+ if(pptoGlobal(P))add(3,'aviso','El presupuesto está repartido en líneas globales, sin cantidades. Sube el Excel del presupuesto o escribe cada partida con su unidad, cantidad y precio. Mientras tanto el Word marca el total como referencial.');
  if(!M.comuna)add(0,'error','Falta la comuna.');
  if(v.via==='f8'){if(!String(v.org.nombre||'').trim())add(0,'error','Falta el nombre de la organización que postula.');if(!String(v.org.rut||'').trim())add(0,'aviso','Falta el RUT de la organización.')}
  else if(!M.institucion)add(0,'error','Falta la institución que postula.');
@@ -470,6 +476,8 @@ function doc(E){
  X.push(new Paragraph({pageBreakBefore:true,spacing:{after:240},border:{bottom:{style:BorderStyle.SINGLE,size:8,color:AZ,space:4}},children:[R('ÍNDICE',{bold:true})]}));
  X.push(new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2'}));
  X.push(new Paragraph({pageBreakBefore:true,children:[]}));
+ // Tablas de respaldo de la vía (las declara viascfg.js)
+ const RS=RSP(),TR_=(ks,o)=>RS?RS.word(Object.assign({},E,{T:TB,bold}),P,ks,o):[];
  // 1. Identificación
  X.push(H1('Identificación de la iniciativa'));
  const idRows=[['Nombre',M.nombre||'[por definir]'],['Fuente de financiamiento',V.largo],['Categoría',Tp.nombre||''],['Comuna y región',com+(reg?', Región '+reg:'')],
@@ -488,7 +496,7 @@ function doc(E){
  X.push(H1('Diagnóstico'));
  // Los textos que hablan de la oferta siguen el modo de cálculo activo y el origen del dato (oferta.js).
  const ofe=(t,aclara)=>S.ofe&&S.ofe.definida?PerfilaOferta.coherente(t,S.ofe,aclara):t;
- X.push(H2('Situación actual'));X.push(...txt(ofe(v.situacion),'situación actual'));
+ X.push(H2('Situación actual'));X.push(...txt(ofe(v.situacion),'situación actual'));X.push(...TR_('exist'));
  X.push(H2('Problema'));X.push(...txt(P.problema.central,'problema central'));
  {const DT=P.problema.det||{},Ls=x=>String(x||'').split('\n').map(z=>z.trim()).filter(Boolean),LC=campo=>Ls(P.problema[campo]).filter(l=>!(campo==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>{const z=l.replace(/^[-•*]\s*/,'').replace(/([^.])\.$/,'$1').replace(/^(efectos?|causas?)\s+(directos?|indirectos?|directas?|indirectas?)\s*:\s*/i,'');return z.charAt(0).toUpperCase()+z.slice(1)}),CE=(campo,tc,lbl)=>{const ls=LC(campo),hay=ls.some(l=>(DT[tc]||[]).some(x=>PerfilaLimpio.mismaLinea(x.t,l)));if(!hay)return LIS(ls.join('\n'),lbl);return ls.map(l=>{const dd=(DT[tc]||[]).find(x=>PerfilaLimpio.mismaLinea(x.t,l));return dd?P_([R(l.replace(/\.+$/,'')+'. ',{bold:true}),ofe(String(dd.d||''))]):P_([R(l,{bold:true})])})};
  X.push(P_(LC('causas').some(l=>(DT.c||[]).some(x=>PerfilaLimpio.mismaLinea(x.t,l)))?'El problema se origina en las siguientes causas, que se describen con los antecedentes que las respaldan:':'Sus principales causas son:'));X.push(...CE('causas','c','causas del problema'));
@@ -554,15 +562,15 @@ function doc(E){
  X.push(H1('Presupuesto'));
  if(k==='f8'){const nom={equip:'Equipamiento',gestion:'Gestión y producción',honor:'Honorarios',difusion:'Difusión'};
   X.push(C.it.length?TB(['Ítem','Categoría','Cantidad','Precio unitario ($)','Total ($)'],C.it.map(r=>[r.item,nom[r.cat]||r.cat,fmt(r.cant),fmt(r.pu),fmt(r.tot)]).concat([bold(['Total','','','',fmt(C.total)])]),[3338,1700,900,1450,1450]):PEND('presupuesto por ítem'));X.push(CAP('Presupuesto detallado',(v.docs||{}).cotiz==='ok'?'cotizaciones adjuntas':'elaboración propia'));
-  X.push(TB(['Categoría','Monto ($)','%'],Object.entries(C.cats).map(([c,m])=>[nom[c]||c,fmt(m),C.total?pct(m/C.total):'–']).concat([['Aporte propio',fmt(C.aporte),''],bold(['Monto solicitado al GORE',fmt(C.solicitado),''])]),[4838,2400,1600]));X.push(CAP('Resumen por categoría','elaboración propia'))}
+  X.push(TB(['Categoría','Monto ($)','%'],Object.entries(C.cats).map(([c,m])=>[nom[c]||c,fmt(m),C.total?pct(m/C.total):'–']).concat([['Aporte propio',fmt(C.aporte),''],bold(['Monto solicitado al GORE',fmt(C.solicitado),''])]),[4838,2400,1600]));X.push(CAP('Resumen por categoría','elaboración propia'));X.push(...TR_('hon'))}
  else if(k==='anf'){X.push(TB(['Concepto','Valor'],[['Precio unitario de la alternativa elegida (IVA incluido)',$(C.unit)],['Cantidad',fmt(C.cant)],['Neto',$(C.neto)],['IVA',$(C.iva)],bold(['Total',$(C.total)]),['Total en UTM',fmt1(C.totUTM)+' UTM (UTM de '+utmTxt+')']],[5838,3000]));X.push(CAP('Presupuesto de la adquisición','elaboración propia'))}
- else{X.push(C.pa.length?TB(['Partida','Unidad','Cantidad','Precio unitario ($)','Total ($)'],C.pa.map(r=>[String(r.item||'').replace(/\s*\(hasta (el )?\d+ ?%[^)]*\)/i,''),r.unidad,fmt(r.cant),fmt(r.pu),fmt(r.tot)]).concat(k==='estudio'?[bold(['Total','','','',fmt(C.total)])]:[bold(['Costo neto','','','',fmt(C.cd)]),['Gastos generales y utilidades '+String(num(v.gg)).replace('.',',')+'%','','','',fmt(C.ggM)],bold(['Subtotal','','','',fmt(C.neto)]),['IVA 19%','','','',fmt(Math.round(C.total)-Math.round(C.neto))],bold(['Valor total','','','',fmt(C.total)])]),[3638,800,1000,1700,1700]):PEND('presupuesto detallado por partida'));
+ else{X.push(C.pa.length?TB(['Partida','Unidad','Cantidad','Precio unitario ($)','Total ($)'],C.pa.map(r=>[String(r.item||'').replace(/\s*\(hasta (el )?\d+ ?%[^)]*\)/i,''),r.unidad,fmt(r.cant),fmt(r.pu),fmt(r.tot)]).concat(k==='estudio'?[bold(['Total','','','',fmt(C.total)])]:[bold(['Costo neto','','','',fmt(C.cd)]),['Gastos generales y utilidades '+String(num(v.gg)).replace('.',',')+'%','','','',fmt(C.ggM)],bold(['Subtotal','','','',fmt(C.neto)]),['IVA 19%','','','',fmt(Math.round(C.total)-Math.round(C.neto))],bold([RS&&pptoGlobal(P)?RS.marca('R','Valor total'):'Valor total','','','',fmt(C.total)])]),[3638,800,1000,1700,1700]):PEND('presupuesto detallado por partida'));
   X.push(CAP('Presupuesto detallado','elaboración propia'));
   X.push(P_(`El costo total asciende a ${$(C.total)}, equivalente a ${fmt1(C.totUTM)} UTM (UTM de ${utmTxt}).`+(v.via==='fril'?' '+(VC()?VC().topeFril(M.region||K.region||reg,num(v.umbralUTM),num(v.umbralUTM)*C.utm,fmt):`El máximo FRIL es de ${fmt(num(v.umbralUTM))} UTM.`):'')))}
  // 7. Cronograma
  X.push(H1('Cronograma'));{const pt=Math.max(0,...(P.gantt||[]).map(g=>num(g[2])||0)),pl=plazoDe(v,k),lbl=k==='f8'?'de ejecución del proyecto':k==='estudio'?'de desarrollo del estudio':k==='anf'?'de la adquisición':'de ejecución física de las obras';X.push(P_(pl?`El plazo ${lbl} es de ${pl} meses.`+(pt>pl?` El plazo total de la iniciativa, que incluye ${k==='anf'?'la compra, la adjudicación y la entrega':k==='estudio'?'la licitación de la consultoría':'la licitación, la entrega de terreno y la recepción provisoria'}, es de ${pt} meses, como muestra la carta Gantt.`:''):`El plazo ${lbl} es de [DATO PENDIENTE: plazo en meses].`))}if((P.gantt||[]).length)ganttT(C.total);else X.push(PEND('carta Gantt'));
  // 8. Operación
- if(k!=='f8'&&k!=='estudio'){X.push(H1('Operación y mantención'));X.push(...txt(v.mantTxt,'compromiso de operación y mantención'));const opW=opAnualDe(P,C);if(opW){const pm=C.total?opW/C.total:0,ya=/certificado/i.test(String(v.mantTxt||''));if(ya){if(pm)X.push(P_(`El costo anual estimado equivale al ${fmt1(pm*100)}% de la inversión${pm<=0.03?', un monto compatible con el presupuesto municipal corriente':''}.`))}else X.push(P_(`El costo anual de operación y mantención se estima en ${$(opW)}${pm?`, equivalente al ${fmt1(pm*100)}% de la inversión`:''}. Este monto ${pm&&pm<=0.03?'es acotado y compatible con el presupuesto municipal corriente':'debe quedar comprometido en el presupuesto municipal de cada año'}, y se respalda con el certificado de compromiso de operación y mantención firmado por la autoridad${v.via==='fril'?' y el acuerdo del Concejo Municipal':''}. Sin este financiamiento ${k==='anf'?'los activos perderían su estándar':'la obra perdería estándar'} antes del término de su vida útil, por lo que es condición para su sostenibilidad.`))}}
+ if(k!=='f8'&&k!=='estudio'){X.push(H1('Operación y mantención'));X.push(...TR_('mant',{h2:false}));X.push(...txt(v.mantTxt,'compromiso de operación y mantención'));const opW=opAnualDe(P,C);if(opW){const pm=C.total?opW/C.total:0,ya=/certificado/i.test(String(v.mantTxt||''));if(ya){if(pm)X.push(P_(`El costo anual estimado equivale al ${fmt1(pm*100)}% de la inversión${pm<=0.03?', un monto compatible con el presupuesto municipal corriente':''}.`))}else X.push(P_(`El costo anual de operación y mantención se estima en ${$(opW)}${pm?`, equivalente al ${fmt1(pm*100)}% de la inversión`:''}. Este monto ${pm&&pm<=0.03?'es acotado y compatible con el presupuesto municipal corriente':'debe quedar comprometido en el presupuesto municipal de cada año'}, y se respalda con el certificado de compromiso de operación y mantención firmado por la autoridad${v.via==='fril'?' y el acuerdo del Concejo Municipal':''}. Sin este financiamiento ${k==='anf'?'los activos perderían su estándar':'la obra perdería estándar'} antes del término de su vida útil, por lo que es condición para su sostenibilidad.`))}}
  // Los antecedentes por adjuntar y los certificados van a la hoja de revisión interna (pedido de Gonzalo, 15-dic): el Word es solo el preinversional.
  X.push(...antecedentes({H1,P_,TB,CAP},P));
  X.push(H1('Conclusión'));

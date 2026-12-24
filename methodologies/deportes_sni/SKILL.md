@@ -9,6 +9,9 @@
 3. CAE máximo referencial por deportista: 0,075 UTM; alta competencia, 0,12 (QA-DEP-01).
 4. Desde escala mayor, deportistas y espectadores se evalúan por separado (QA-DEP-03).
 
+## Tablas de respaldo
+Las del SNI general (`respaldo(P)` en `app/gen2.js`). Los recintos cerrados (gimnasio, piscina, estadio) llevan además programa de recintos, normas del terreno y normativa. Las canchas al aire libre llevan el estado por elemento.
+
 ## No mezclar
 - Una cancha de menos de 5.000 UTM usa `sni_menor_5000`: horizonte de 10 años y regla del 50 % deportivo.
 
