@@ -107,6 +107,7 @@ function desdeVia(P, linea) {
     const cant = Math.max(1, num(v.cant) || 1);
     if (elegida) presupuesto = [{ codigo: '1', partida: `Adquisición (${cant} u.)${txt(elegida[0]) ? ' según cotización de ' + txt(elegida[0]) : ''}`, categoria: v.tip === 'c33-mob' ? 'equipamiento' : 'equipos', monto_clp: Math.round(num(elegida[1]) * cant), vida_util_anios: num(elegida[2]) || num(v.vida) || undefined }];
     d.cotizaciones_respaldo = cot.length;
+    d.tipo_activo = v.tip === 'c33-mob' ? 'equipamiento' : 'equipos';
     d.proveedor_unico = Boolean(v.provUnico);
     d.incluye_obra_civil = false;
   } else {
@@ -120,6 +121,7 @@ function desdeVia(P, linea) {
     presupuesto = prorratear(pa.map((r, i) => ({ codigo: String(i + 1), partida: r.partida, categoria: categoriaPartida(r.partida), base: r.base })), total)
       .map((r) => (vida && r.categoria === 'obras_civiles' ? { ...r, vida_util_anios: vida } : r));
     if (v.via === 'c33') d.costo_reposicion_clp = num(v.costoRepo) || undefined;
+    if (v.tip === 'c33-vial') d.es_pavimento = true;
     if (v.tip === 'c33-emerg' && (v.docs || {}).decreto === 'ok') d.acto_emergencia = 'Decreto o resolución adjunta';
     if (gg) d.gastos_generales_pct = num(v.gg);
     d.nota_presupuesto = gg ? `Cada partida incluye su parte de los gastos generales y utilidades (${num(v.gg)} %) y del IVA (19 %).` : 'Cada partida incluye su parte del IVA (19 %).';

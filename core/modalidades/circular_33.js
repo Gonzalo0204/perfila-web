@@ -1,5 +1,6 @@
 // core/modalidades/circular_33.js — Circular 33. Son cuatro líneas con reglas distintas: conservación, activos, estudios y
 // emergencia. Parámetros y fuentes en circular_33.json.
+import { esRM } from '../elegibilidad.js';
 import { leer, num, pesos, pct, lista, hay } from './util.js';
 
 const CFG = leer('./circular_33.json');
@@ -25,18 +26,23 @@ function topeReposicion({ projectData, matriz, errors, warnings }, codigo, T, sa
   if (T.estricto ? r >= T.valor : r > T.valor) errors.push(`[${codigo}] El costo (${pesos(matriz.monto_clp)}) es el ${pct(r * 100)} del costo de reposición (${pesos(repo)}) y el límite es 30 %. ${salida}`);
 }
 
+/** Tres cotizaciones; en la RM, el mobiliario y equipamiento (juegos, mobiliario urbano) pide dos. */
+export const cotizacionesMin = (p) => (p.tipo_activo === 'equipamiento' && hay(p.region) && esRM(p.region) ? CFG.circular_33_activos.cotizaciones_min_rm.equipamiento : CFG.circular_33_activos.cotizaciones_min.valor);
+
 const QA = {
   circular_33_conservacion(x) {
     const { projectData, matriz, errors, warnings } = x, C = CFG.circular_33_conservacion;
     const m2 = num(projectData.aumento_superficie_m2);
     if (m2 > 0) errors.push(`[QA-C33C-01 SUPERFICIE] Una Conservación por Circular 33 no puede aumentar superficie (se detectó: ${m2} m²).`);
-    topeReposicion(x, 'QA-C33C-02 COSTO DE REPOSICIÓN', C.max_costo_reposicion, 'Postúlala como proyecto al SNI.');
+    if (!projectData.es_pavimento) topeReposicion(x, 'QA-C33C-02 COSTO DE REPOSICIÓN', C.max_costo_reposicion, 'Postúlala como proyecto al SNI.');
+    if (projectData.es_pavimento && projectData.cambia_materialidad) errors.push('[QA-C33C-05 PAVIMENTOS] La conservación de pavimentos y veredas no puede cambiar la materialidad ni la capacidad de la vía (Oficio Circular N° 33, 4 letra b).');
     const eq = matriz.presupuesto.por_categoria.filter((c) => c.categoria === 'equipamiento' || c.categoria === 'equipos').reduce((a, c) => a + c.monto_clp, 0);
-    if (matriz.monto_clp && eq / matriz.monto_clp > C.max_equipamiento.valor) warnings.push(`[QA-C33C-03 EQUIPAMIENTO] El equipamiento es el ${pct((eq / matriz.monto_clp) * 100)} del total; las guías regionales admiten hasta 20 %. Confírmalo con el instructivo de tu región.`);
+    const obras = matriz.presupuesto.por_categoria.filter((c) => c.categoria === 'obras_civiles').reduce((a, c) => a + c.monto_clp, 0);
+    if (eq > obras * C.max_equipamiento.valor) errors.push(`[QA-C33C-03 EQUIPAMIENTO] El equipamiento (${pesos(eq)}) supera el 20 % de las obras civiles (${pesos(obras)}). Esos activos van al Subtítulo 29 (Oficio Circular N° 33, 4).`);
     if (/^dise/i.test(projectData.etapa || '')) warnings.push('[QA-C33C-04 ETAPA] La conservación se postula solo a ejecución (GORE Biobío). Confírmalo con el instructivo de tu región.');
   },
   circular_33_activos({ projectData, errors }) {
-    const min = CFG.circular_33_activos.cotizaciones_min.valor, n = num(projectData.cotizaciones_respaldo);
+    const min = cotizacionesMin(projectData), n = num(projectData.cotizaciones_respaldo);
     if (projectData.incluye_obra_civil) errors.push('[QA-C33A-01 TIPO GASTO] La adquisición de activos por Circular 33 (Subt. 29) no puede incluir obras civiles.');
     if (n < min && !projectData.proveedor_unico) errors.push(`[QA-C33A-02 COTIZACIONES] Se requieren al menos ${min} cotizaciones de respaldo, o acreditar proveedor único (se detectaron: ${n}).`);
   },
@@ -58,7 +64,7 @@ export function qa(x) {
 
 export function contexto({ projectData }) {
   const l = lineaDe(projectData), C = CFG[l];
-  const limites = Object.values({ a: C.max_costo_reposicion && `Costo total ${C.max_costo_reposicion.estricto ? 'menor al' : 'hasta el'} 30 % del costo de reposición (${C.max_costo_reposicion.fuente})`, b: C.max_equipamiento && `Equipamiento hasta 20 % (${C.max_equipamiento.fuente})`, c: C.cotizaciones_min && `Al menos ${C.cotizaciones_min.valor} cotizaciones, o proveedor único acreditado (${C.cotizaciones_min.fuente})`, d: C.imputacion && `Imputación: ${C.imputacion.valor} (${C.imputacion.fuente})` }).filter(Boolean);
+  const limites = Object.values({ a: C.max_costo_reposicion && !projectData.es_pavimento && `Costo total ${C.max_costo_reposicion.estricto ? 'menor al' : 'hasta el'} 30 % del costo de reposición (${C.max_costo_reposicion.fuente})`, p: projectData.es_pavimento && C.pavimentos && `${C.pavimentos.regla} (${C.pavimentos.fuente})`, b: C.max_equipamiento && `Equipamiento hasta 20 % de las obras civiles (${C.max_equipamiento.fuente})`, c: C.cotizaciones_min && `Al menos ${cotizacionesMin(projectData)} cotizaciones, o proveedor único acreditado (${C.cotizaciones_min.fuente})`, d: C.imputacion && `Imputación: ${C.imputacion.valor} (${C.imputacion.fuente})` }).filter(Boolean);
   return `
 === PARÁMETROS CIRCULAR 33: ${C.nombre.toUpperCase()} (USO OBLIGATORIO) ===
 - Marco: ${CFG.comun.marco}

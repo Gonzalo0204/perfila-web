@@ -5,13 +5,13 @@ Son **cuatro líneas con reglas distintas**. Solo comparten el marco (Oficio Cir
 
 | Línea | Esqueleto | Subtítulo | Reglas propias |
 |---|---|---|---|
-| `circular_33_conservacion` | `conservacion_subt31.json` | 31 | Sin aumentar superficie; hasta 30 % del costo de reposición; equipamiento hasta 20 % (aviso); solo ejecución (aviso) |
-| `circular_33_activos` | `activos_subt29.json` | 29 | Tres cotizaciones o proveedor único; sin obras civiles; VAC y CAE por vida útil del bien |
+| `circular_33_conservacion` | `conservacion_subt31.json` | 31 | Sin aumentar superficie; hasta 30 % del costo de reposición; equipamiento hasta 20 % de las obras civiles; solo ejecución (aviso). **Pavimentos y veredas:** sin el 30 %, pero sin cambiar materialidad ni capacidad |
+| `circular_33_activos` | `activos_subt29.json` | 29 | Tres cotizaciones (dos para equipamiento en la RM) o proveedor único; comparar comprar y arrendar; sin obras civiles; VAC y CAE por vida útil del bien |
 | `circular_33_estudios` | `estudios_subt22.json` | 22 | Términos de referencia; sin obras; no lleva VAC, CAE ni operación y mantención |
 | `circular_33_emergencia` | `emergencia_subt31.json` | 31 | Acto administrativo de la emergencia; menos del 30 % del costo de reposición (desde ahí va al SNI) |
 
-## Límite de las fuentes
-La circular original está escaneada y no se pudo leer. El 30 % y el 20 % vienen de las guías de Antofagasta y Biobío: confírmalos con el instructivo de la región que financia y no los presentes como norma de otra.
+## Fuentes
+Oficio Circular N° 33 (13-07-2009), leído completo; NIP 2026 para emergencia; requisitos de admisibilidad del Gobierno de Santiago. Esa planilla es de 2018 y pide tasa de 6 %: se usa la vigente. Lo marcado como Antofagasta o Biobío es referencia, no norma de otra región.
 
 ## No mezclar
 - El 30 % no se aplica a compras ni a estudios. Las cotizaciones no se exigen a una conservación.
