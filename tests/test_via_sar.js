@@ -41,4 +41,10 @@ await ok('avisa si la zona del Plan Regulador no nombra el uso de salud', () => 
   const P = sar(48000); P.claves.prcZ = { cod: 'E2', permitidos: 'Equipamiento de educación y social; vivienda.', prohibidos: 'Todos los no incluidos.' }; assert.ok(obs(P).some((o) => /zona E2/.test(o.t) && /no nombra el equipamiento de salud/.test(o.t)));
   P.claves.prcZ.permitidos = 'Equipamiento de salud.'; assert.ok(!obs(P).some((o) => /Plan Regulador/.test(o.t)));
 });
+await ok('sin superficie ni producción no quedan huecos, el singular concuerda y el sector se nombra bien', async () => {
+  const P = sar(48000); P.claves.supActual = 0; P.claves.sectores = 'toda la comuna'; P.problema.central = 'La población del sector recibe atención de urgencia con resolutividad insuficiente'; G.generar(P); P.problema.central = 'La población del sector recibe atención de urgencia con resolutividad insuficiente';
+  P.demanda.sectores = 'toda la comuna'; P.demanda.alcance = 'inscrita'; P.diag.red = [['SAPU Ficticio', 20000]];
+  const viejo = JSON.parse(JSON.stringify(P)); viejo.textos.oferta = 'La atención se entrega en el SAPU Ficticio, que funciona en [superficie] m² y registró 20.000 atenciones en el último año. No cuenta con laboratorio.';
+  for (const Q of [P, viejo]) { const t = await word(Q); assert.ok(!/\[superficie\]|\[número\]/.test(t)); assert.match(t, /que registró 20\.000 atenciones/); assert.ok(!/\b1 dispositivos|los 1 |los sectores toda/.test(t)); assert.ok(!/aprovechar recintos/.test(t)); assert.match(t, /El problema central es que la población del sector recibe/); }
+});
 fin('SAR');
