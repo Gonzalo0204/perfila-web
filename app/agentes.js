@@ -47,8 +47,12 @@ const escrito=(P,k)=>{const e=(P.edit||{})[k];return !!e&&!(e>1e12)&&!(P.redacta
 const usr=(P,k)=>!!(P.edit||{})[k]&&!(P.redactado||{})[k];
 const fmtN=x=>Math.round(x).toLocaleString('es-CL');
 /* Arreglos sin IA que se aplican apenas se abre la revisión: cifras de beneficiarios distintas a la demanda y exceso de marcadores. */
-// Un costo que falta o que es de otro proyecto lo estima el motor de la vía (eng.estimar) con su método y su fuente, sin IA. P.estLog guarda qué estimó.
-function estimarDatos(P,eng){if(!eng||!eng.estimar)return [];const r=eng.estimar(P)||[];if(r.length){const n=new Set(r.map(x=>x.titulo));P.estLog=(P.estLog||[]).filter(x=>!n.has(x.titulo)).concat(r.map(x=>({titulo:x.titulo,t:x.t})))}return r}
+// Un costo que falta o que es de otro proyecto lo estima el motor de la vía (eng.estimar) con su método y su fuente, sin IA.
+function estimarDatos(P,eng){const r=eng&&eng.estimar?eng.estimar(P)||[]:[];try{refrescaAlt(P)}catch(e){}return r}
+// Las oraciones del fundamento que vienen del cálculo se actualizan si cambiaron los costos. Se reconocen porque solo difieren en los números: lo que redactó el formulador no se toca.
+function refrescaAlt(P){const [k,f]=altKey(P),t=txt(get(P,k));if(!t.trim()||!f)return;const m=x=>x.replace(/\d[\d.,]*/g,'#').replace(/\s+/g,' ').replace(/[.\s]+$/,'').trim(),corta=x=>x.split(/((?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ]))/),
+ N={};corta(String(f(P)||'')).forEach((o,i)=>{if(i%2===0&&/\d/.test(o))(N[m(o)]=N[m(o)]||[]).push(o)});
+ const n=corta(t).map((o,i)=>{const L=i%2===0&&N[m(o)];return L&&L.length?L.shift():o}).join('');if(n!==t)setp(P,k,n)}
 function arreglosRapidos(P,eng,onEdit){const hechos=[];try{const C=eng&&eng.calc?eng.calc(P):{},V=vista(P,C),ed=P.edit||{};
  if(V.benef>0)benefMalos(P,V).forEach(m=>{if(usr(P,m.k))return;const t=txt(get(P,m.k));const nuevo=m.raw.replace(/^[\d.]+/,fmtN(V.benef));if(t.includes(m.raw)){const c=t.split(m.raw).join(nuevo);setp(P,m.k,Array.isArray(get(P,m.k))?c.split('\n'):c);hechos.push(`Beneficiarios: "${m.raw}" → "${nuevo}" en ${m.l}`);onEdit&&onEdit(m.k)}});
  // marcadores: respuestas ya dadas por el formulador y tope de 2 por sección (el problema y su árbol cuentan como una sola sección)
@@ -580,7 +584,7 @@ async function orquestar(sample,P,eng,opts){const o=opts||{},step=m=>{o.onStep&&
  pasos.push({agente:'Normativo',estado:nor.some(x=>/^Pendiente/.test(x))?'aviso':'ok',items:nor.length?nor:['Sin anexos que revisar para esta vía.']});
  // 3. Cálculo
  const V=vista(P,C0),obsE=(eng.observaciones?eng.observaciones(P,C0):[]).filter(x=>x.nivel==='error');
- pasos.push({agente:'Motor de cálculo',estado:obsE.length?'error':'ok',items:[`Beneficiarios directos: ${V.benef?fmt(V.benef):'sin dato'}.`,`Monto total: ${V.monto?'$'+fmt(V.monto):'sin dato'}${V.totUTM?' ('+fmt(V.totUTM)+' UTM)':''}.`].concat(est.map(x=>x.t),obsE.map(x=>'Falta: '+x.t))});
+ pasos.push({agente:'Motor de cálculo',estado:obsE.length?'error':'ok',items:[`Beneficiarios directos: ${V.benef?fmt(V.benef):'sin dato'}.`,`Monto total: ${V.monto?'$'+fmt(V.monto):'sin dato'}${V.totUTM?' ('+fmt(V.totUTM)+' UTM)':''}.`].concat(est.length?est.map(x=>x.t):eng.observaciones(P,C0).filter(x=>/^Perfila estimó/.test(x.t)).map(x=>x.t),obsE.map(x=>'Falta: '+x.t))});
  // 3a. Limpieza determinística de los textos ya redactados (marcadores sobrantes, números de tabla, ficha IDI en vías)
  try{const ed0=P.edit||{};campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&!usr(P,k)).forEach(k=>{const t=txt(get(P,k));if(!t)return;const c=pulir(t,P,k);if(c&&c!==t){setp(P,k,c);o.onEdit&&o.onEdit(k)}});
   ['causas','efectos'].forEach(c=>{if(usr(P,'problema.'+c)||!P.problema||typeof P.problema[c]!=='string')return;const t=P.problema[c],n=t.split('\n').map(l=>l.trim()).filter(l=>l&&!esMetaL(l)&&!(c==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>pulir(l,P,'problema.'+c)).join('\n');if(n!==t){P.problema[c]=n;o.onEdit&&o.onEdit('problema.'+c)}});const DT=P.problema&&P.problema.det;if(DT&&!usr(P,'problema.det'))['c','e'].forEach(z=>(DT[z]||[]).forEach(x=>{if(x&&x.d)x.d=pulir(x.d,P,'problema.det')}))}catch(e){}
