@@ -5,7 +5,7 @@
    Celda vacía = dato que falta ('' o null). Un cero escrito por el usuario se guarda como '0' y es un dato.
    Navegador (window.PerfilaResp) y Node (globalThis.PerfilaResp). */
 (function(root){
-const MK_P='[PENDIENTE DATO LOCAL / COTIZACIÓN]',MK_R='[REFERENCIAL PARAMÉTRICO - VALIDAR]';
+const MK_P='[PENDIENTE DATO LOCAL / COTIZACIÓN]',MK_R='[REFERENCIAL PARAMÉTRICO - VALIDAR]',MK_M='[PENDIENTE DATO LOCAL / MEDIR EN TERRENO]';
 const vacia=v=>v===''||v==null||(typeof v==='number'&&!isFinite(v))||(typeof v==='string'&&!v.trim());
 const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;let s=String(v==null?'':v).replace(/[$\s]/g,'');if(!s)return 0;
  if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d+,\d+$/.test(s))s=s.replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0};
@@ -19,9 +19,14 @@ const CLASES=[['eq','Equipo'],['eqm','Equipamiento'],['veh','Vehículo']];
 const nomClase=c=>(CLASES.find(x=>x[0]===c)||CLASES[0])[1];
 
 // Columnas: t título, n numérica, sel opciones, op opcional (no cuenta como dato faltante), w ancho en pantalla, x ancho en el Word.
+// m: el dato que falta se mide en terreno y lleva esa marca.
 const BLOQUES={
+ tras:{t:'Distancia y tiempo de traslado en la red',cols:[{t:'Destino',w:230,x:2238},{t:'Relación con el proyecto',w:200,x:1700},{t:'Línea recta (km)',n:1,x:900},{t:'Por calles (km)',n:1,m:1,x:1100},{t:'Minutos en hora valle',n:1,m:1,x:1150},{t:'Minutos en hora punta',n:1,m:1,x:1150},{t:'Cómo se midió',w:170,op:1,x:600}],
+  ayuda:'Perfila calcula la línea recta. Mide la ruta y los minutos en ambulancia o con un navegador, un día hábil a las 8:00 y otro a las 11:00.',fuente:'coordenadas del DEIS para la línea recta; medición en terreno para la ruta y los minutos'},
+ foco:{t:'Focos de demanda en el entorno del proyecto',cols:[{t:'Foco',w:260,x:4038},{t:'Hasta 500 m',n:1,m:1,x:1500},{t:'Hasta 1 km',n:1,m:1,x:1500},{t:'Hasta 2 km',n:1,m:1,x:1800}],
+  ayuda:'Cantidad acumulada a cada distancia. Perfila cuenta los colegios y los centros de salud; el resto se levanta en la visita.',fuente:'MINEDUC y DEIS, directorios oficiales, distancia en línea recta; visita a terreno para los demás focos'},
  epi:{t:'Perfil epidemiológico por tramo de edad y servicio que lo atiende',cols:[{t:'Indicador',w:220,x:1900},{t:'Tramo de edad',w:170,x:1500},{t:'Hombres',n:1,x:1000},{t:'Mujeres',n:1,x:1000},{t:'Causa principal',w:200,x:1638},{t:'Recinto o servicio del proyecto que lo atiende',w:220,x:1800}],
-  ayuda:'Datos del DEIS o del Servicio de Salud. Cada dato se une al recinto que lo atiende: si no justifica nada del proyecto, no lo agregues.',fuente:'DEIS y registros del establecimiento'},
+  ayuda:'Perfila llena las defunciones por edad y sexo con datos del DEIS. Falta el PSCV, que informa el establecimiento (REM P4). Cada dato se une al recinto que lo atiende: si no justifica nada del proyecto, no lo agregues.',fuente:'MINSAL-DEIS, defunciones 2024 y 2025; PSCV, registros del establecimiento (REM P4)'},
  exist:{t:'Situación actual recinto por recinto',cols:[{t:'Recinto',w:220,x:2338},{t:'Cantidad',n:1,x:900},{t:'m² por recinto',n:1,x:1100},{t:'Estado',w:120,sel:ESTADOS,x:1300},{t:'Brecha frente a la norma',w:240,x:2200}],calc:[[3,'m² totales',1000]],
   ayuda:'Una fila por recinto que existe hoy, con su superficie, su estado y qué le falta para cumplir la norma.',fuente:'levantamiento del establecimiento'},
  pma:{t:'Programa arquitectónico recinto por recinto',cols:[{t:'Área',w:170,x:2000},{t:'Recinto',w:240,x:3338},{t:'Cantidad',n:1,x:1000},{t:'m² por recinto',n:1,x:1250}],calc:[[4,'m² totales',1250]],
@@ -86,8 +91,8 @@ function aplica(P){if(!P||!P.resp)return;const T=totales(P),C=cfg(P),ok=(k,t)=>C
 
 // ---------- celdas marcadas ----------
 /** Celda del Word con marca. v: valor o texto que va antes de la marca. La función T de gen.js la imprime sin limpiarla. */
-function marca(tipo,v){const t=tipo==='R'?MK_R:MK_P,o=new String((vacia(v)?'':v+' ')+t);o.__mk=t;o.v=vacia(v)?'':String(v);return o}
-const celda=(c,v)=>vacia(v)?(c.op?'–':marca('P')):c.n?dec(v):String(v);
+function marca(tipo,v){const t=tipo==='R'?MK_R:tipo==='M'?MK_M:MK_P,o=new String((vacia(v)?'':v+' ')+t);o.__mk=t;o.v=vacia(v)?'':String(v);return o}
+const celda=(c,v)=>vacia(v)?(c.op?'–':marca(c.m?'M':'P')):c.n?dec(v):String(v);
 
 // ---------- estado y avisos ----------
 const total=(P,c)=>{try{return c&&c.total?num(c.total(P)):0}catch(e){return 0}};
@@ -100,7 +105,8 @@ const igual=(a,b,tol)=>Math.abs(a-b)<=Math.max(tol||1,Math.abs(b)*0.0005);
 const UNI=k=>k==='pma'||k==='exist'?v=>dec(v)+' m²':v=>'$'+fmt(v);
 function avisos(P){const O=[],E=estado(P),add=(cap,nivel,t,k)=>O.push({cap,nivel,t,resp:k});
  E.forEach(e=>{const cap=e.c.cap||0,f=UNI(e.k),NUMK=NUMS[e.k]&&!(e.k==='exist'&&e.c.lineal);
-  if(!e.n)add(cap,'aviso',`Falta llenar la tabla "${e.t}".${e.ref?` Hoy el estudio usa ${f(e.usado)}, que es un valor de referencia y no del proyecto.`:e.usado&&NUMK?` Hoy el estudio usa ${f(e.usado)} sin su desglose.`:''} Mientras tanto sale en el Word con sus celdas marcadas como pendientes.`,e.k);
+  if(!e.n&&typeof e.c.base==='function')add(cap,'aviso',`La tabla "${e.t}" sale con los datos oficiales que Perfila tiene de la comuna. Lo que falta sale marcado: complétalo con ${BLOQUES[e.k].fuente.split('; ').pop()}.`,e.k);
+  else if(!e.n)add(cap,'aviso',`Falta llenar la tabla "${e.t}".${e.ref?` Hoy el estudio usa ${f(e.usado)}, que es un valor de referencia y no del proyecto.`:e.usado&&NUMK?` Hoy el estudio usa ${f(e.usado)} sin su desglose.`:''} Mientras tanto sale en el Word con sus celdas marcadas como pendientes.`,e.k);
   else if(e.faltan)add(cap,'aviso',`A la tabla "${e.t}" ${e.faltan===1?'le falta 1 dato':`le faltan ${e.faltan} datos`}. ${e.faltan===1?'Sale marcado':'Salen marcados'} en el Word.`,e.k);
   if(e.est)add(cap,'aviso',`La tabla "${e.t}" tiene valores estimados por ti. Reemplázalos por los definitivos (${e.c.fuente||BLOQUES[e.k].fuente}) y desmarca la casilla.`,e.k);
   // La tabla está completa, pero el estudio usa otra cifra (por ejemplo, la del presupuesto que se subió).
@@ -110,9 +116,14 @@ function avisos(P){const O=[],E=estado(P),add=(cap,nivel,t,k)=>O.push({cap,nivel
   while((m=re.exec(J)))if(!igual(num(m[1]),T.pma.total,1)){add(cfg(P).pma.cap||0,'error',`Un texto dice que la superficie del proyecto es ${m[1]} m², pero el programa arquitectónico suma ${dec(T.pma.total)} m².`,'pma');break}}
  return O}
 
+/** Filas de partida de una tabla. X: datos de la comuna (contexto), para las que se llenan con datos oficiales. */
+function baseDe(P,k,X,c){c=c||cfg(P)[k]||{};let L=[];try{L=typeof c.base==='function'?c.base(P,X||null):c.base||[]}catch(e){L=[]}return L.map(r=>r.slice())}
+
 // ---------- Word ----------
 /** Filas para imprimir: las del usuario o, si no hay, las de partida de la vía con sus celdas marcadas. */
-function filasWord(P,k,c,cols,E){let L=filas(P,k);const base=!L.length;if(base)L=(typeof c.base==='function'?c.base(P):c.base||[]).map(r=>r.slice());
+function filasWord(P,k,c,cols,E){let L=filas(P,k);const base=!L.length,X=E&&E.X3,B0=()=>baseDe(P,k,X,c);if(base)L=B0();
+ // La línea recta y el conteo de establecimientos los completa el código aunque el formulador haya llenado solo el resto.
+ else if((k==='tras'||k==='foco')&&X){const b=B0();L=L.map(r=>{const q=b.find(z=>norm(z[0])===norm(r[0]));return q?r.map((v,i)=>vacia(v)&&q[i]!=null?q[i]:v):r})}
  if(k==='sitio'&&E&&E.ZUSO&&E.ZUSO.uso){const u=L.find(r=>/uso de suelo/i.test(String(r[0]||'')));if(u){if(vacia(u[1])){L[L.indexOf(u)]=[u[0],'Zona '+E.ZUSO.cod,vacia(u[2])?E.ZUSO.uso.replace(/^./,x=>x.toUpperCase()):u[2],vacia(u[3])&&E.ZUSO.ok?'Cumple':u[3]]}}}
  return {L:L.map(r=>cols.map((x,i)=>r[i]==null?'':r[i])),base}}
 function word(E,P,ks,o){o=o||{};const C=cfg(P),out=[];(Array.isArray(ks)?ks:[ks]).forEach(k=>{const c=C[k];if(!c)return;out.push(...una(E,P,k,c,o))});return out}
@@ -138,14 +149,16 @@ function una(E,P,k,c,o){const B=BLOQUES[k],cols=colsDe(P,k,c),cal=calcDe(k,c),{L
   if(s.completo){const ex=k==='dot'?{[plan.findIndex(p=>p.i===3)]:dec(TT.per),[plan.findIndex(p=>p.cal&&/mensual/.test(p.cal[1]))]:fmt(tt/12)}:null;if(ex&&TT.perAct!=null)ex[plan.findIndex(p=>p.i===2)]=dec(TT.perAct);rows.push(cierra(eti?marca('R','Total'):'Total',fv(tt),ex))}
   else if(uso)rows.push(cierra(ref?marca('R','Valor usado en la evaluación'):'Total informado, sin su desglose',fv(uso)));
   else rows.push(cierra('Total',marca('P')))}
- out.push(E.T(heads,rows,w,{izq}));out.push(E.CAP(tit,eti?'estimación del formulador, por validar con: '+(c.fuente||B.fuente):c.fuente||B.fuente));
- const f=rows.reduce((a,r)=>a+r.filter(x=>x&&x.__mk===MK_P).length,0);if(f)E.PEND(`${f} ${f===1?'celda':'celdas'} de la tabla "${tit}"`);if(eti)E.PEND(`respaldo de los valores estimados de la tabla "${tit}"`);if(ref&&!suma(P,k).completo)E.PEND(`valor de referencia por validar en la tabla "${tit}"`);
- // El texto va después de la tabla y solo cita su suma.
- if(sumable&&suma(P,k).completo&&o.cierre!==false){const s=k==='eq'?null:TT[k].total,x=({dot:()=>`La dotación con proyecto es de ${dec(TT.per)} ${TT.per===1?'persona':'personas'}${TT.perAct!=null?`, frente a ${dec(TT.perAct)} en la situación actual`:''}. Su costo de $${fmt(s)} al año es el que usa la evaluación.${TT.dotAct!=null&&TT.dotAct<s?` El mayor gasto respecto de la dotación actual es de $${fmt(s-TT.dotAct)} al año.`:''}`,
-   pma:()=>`Los recintos suman ${dec(s)} m², superficie que se usa en todo el estudio${TT.exist.completo&&cfg(P).exist&&!cfg(P).exist.lineal?`. Hoy existen ${dec(TT.exist.total)} m², por lo que el proyecto ${s>=TT.exist.total?'agrega':'reduce'} ${dec(Math.abs(s-TT.exist.total))} m²`:''}.`,
-   exist:()=>{const m=filas(P,k).filter(r=>/malo|no existe/i.test(r[3])).length;return m?`De los ${filas(P,k).length} recintos registrados, ${m===1?'uno está':m+' están'} en mal estado o no ${m===1?'existe':'existen'}.`:''},
-   mant:()=>`La suma de las tareas, $${fmt(s)} al año, es la mantención que usa la evaluación.`})[k];const t=x&&x();if(t)out.push(E.P_(t))}
+ out.push(Object.assign(E.T(heads,rows,w,{izq}),{__rk:k}));out.push(E.CAP(tit,eti?'estimación del formulador, por validar con: '+(c.fuente||B.fuente):c.fuente||B.fuente));
+ const f=rows.reduce((a,r)=>a+r.filter(x=>x&&(x.__mk===MK_P||x.__mk===MK_M)).length,0);if(f)E.PEND(`${f} ${f===1?'celda':'celdas'} de la tabla "${tit}"`);if(eti)E.PEND(`respaldo de los valores estimados de la tabla "${tit}"`);if(ref&&!suma(P,k).completo)E.PEND(`valor de referencia por validar en la tabla "${tit}"`);
+ if(k==='dot'&&!base)out.push(...incremental(E,P,eti));
  return out}
+
+/** Gasto actual, con proyecto e incremental por estamento: la misma grilla, separada como la pide la evaluación. */
+function incremental(E,P,eti){const G=[];filas(P,'dot').forEach(r=>{let g=G.find(x=>x.a===r[0]);if(!g)G.push(g={a:r[0],r:[]});g.r.push(r)});if(!G.length)return [];
+ const c=(r,i)=>vacia(r[i])||vacia(r[4])||vacia(r[5])?null:num(r[i])*num(r[4])*SEM*num(r[5]),s=(g,i)=>{const v=g.r.map(r=>c(r,i));return v.every(x=>x!=null)?v.reduce((a,x)=>a+x,0):null},f=x=>x==null?marca('P'):fmt(x);
+ const L=G.map(g=>[g.a,s(g,2),s(g,3)]),t=i=>L.every(r=>r[i]!=null)?L.reduce((a,r)=>a+r[i],0):null,fila=r=>[r[0],f(r[1]),f(r[2]),f(r[1]==null||r[2]==null?null:r[2]-r[1])];
+ return [E.T(['Estamento','Gasto actual $ al año','Con proyecto $ al año','Incremental $ al año'],L.map(fila).concat([E.bold(fila([eti?marca('R','Total'):'Total',t(1),t(2)]))]),[3138,1900,1900,1900]),E.CAP('Gasto en personal actual, con proyecto e incremental',eti?'estimación del formulador, por validar':'grilla de dotación y turnos')]}
 
 // ---------- resumen para la IA ----------
 /** Lo que el redactor puede citar: solo totales de tablas completas. */
@@ -164,6 +177,6 @@ function pegar(P,k,txt){const cols=colsDe(P,k),M=String(txt||'').replace(/\r/g,'
    else f[i]=v});if(k==='eq'&&!f[2])f[2]='eq';return f}).filter(f=>conDato(f)&&!/^(sub)?total\b/i.test(String(f.find(x=>!vacia(x)))))}
 const nueva=(P,k)=>colsDe(P,k).map((c,i)=>k==='eq'&&i===2?'eq':'');
 
-const API={MK_P,MK_R,SEM,BLOQUES,ORDEN,cfg,asegura,filas,ESTIMABLES,estimada,colsDe,calcDe,subtotal,suma,totales,aplica,marca,estado,avisos,word,datos,pegar,nueva,num,vacia,claseEq,nomClase};
+const API={MK_P,MK_R,MK_M,baseDe,norm,SEM,BLOQUES,ORDEN,cfg,asegura,filas,ESTIMABLES,estimada,colsDe,calcDe,subtotal,suma,totales,aplica,marca,estado,avisos,word,datos,pegar,nueva,num,vacia,claseEq,nomClase};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaResp=API;
 })(typeof window!=='undefined'?window:globalThis);

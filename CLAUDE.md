@@ -40,6 +40,8 @@ Las reglas y textos de la app que valen solo para FRIL, Circular 33 o FNDR 8 % (
 
 Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` de su archivo: `gen.js` (SAR), `aps.js` (CESFAM), `gen2.js` (SNI y deporte), `s31.js` (menor a 5.000 UTM) y `viascfg.js` (FRIL, Circular 33 y FNDR 8 %).
 
+Los anexos, la unidad responsable de cada dato y su impacto los declara la función `cierre(P)`, en los mismos archivos que `respaldo(P)`.
+
 ### Core compartido
 
 | Parte | Archivos |
@@ -48,6 +50,8 @@ Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` 
 | Limpieza y coherencia de textos | `app/limpieza.js`, `coheren.js`, `core/textos.js`, `core/prompts_campos.js` |
 | Presupuesto (lectura, ortografía de partidas y control de sumas) y planillas | `app/ppto.js`, `planillas.js` |
 | Tablas de respaldo: armar, sumar, marcar e imprimir | `app/respaldo.js`, `respui.js` (tarjetas en los pasos) |
+| Análisis después de cada tabla y figura, sin IA | `app/analisis.js` (motor y vocabulario por sector), `analistab.js` (textos por tabla) |
+| Índice de anexos y hoja de ruta de cierre de brechas | `app/cierre.js` (lo propio de cada vía, en su `cierre(P)`) |
 | Crecimiento de la población entre censos | `app/crecim.js` |
 | Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` (zona del Plan Regulador y si admite el uso del proyecto) |
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
@@ -99,14 +103,16 @@ Además:
 - El Word es firme: las dudas van a la hoja de revisión interna.
 - Prueba el cambio en la aplicación antes de darlo por terminado e informa el resultado real, también lo que falló.
 
-### Estándar de respaldo del preinversional (Gonzalo, 24-dic-2026)
+### Estándar nacional de formulación preinversional (Gonzalo, 24-dic-2026)
 
 1. **Desglose, no líneas globales:** recintos actuales y propuestos uno por uno, dotación por turno, equipos por recinto, obras por capítulo, consultorías por especialidad y meses de ITO. Cada vía pide solo lo que le corresponde.
-2. **Dos marcas, solo en celdas de tablas:** `[PENDIENTE DATO LOCAL / COTIZACIÓN]` si falta el dato y `[REFERENCIAL PARAMÉTRICO - VALIDAR]` si el valor viene de otro proyecto, de un porcentaje o de una estimación que el formulador marcó en la casilla de la tabla. La tabla se imprime completa aunque esté vacía.
+2. **Marcas, solo en celdas de tablas:** `[PENDIENTE DATO LOCAL / COTIZACIÓN]` si falta el dato, `[PENDIENTE DATO LOCAL / MEDIR EN TERRENO]` si es una distancia, un tiempo o un foco que se mide en el lugar, y `[REFERENCIAL PARAMÉTRICO - VALIDAR]` si el valor viene de otro proyecto, de un porcentaje o de una estimación que el formulador marcó en la casilla de la tabla. La tabla se imprime completa aunque esté vacía.
 3. **La tabla completa manda** sobre el total del estudio. A medio llenar no cambia nada y la revisión avisa.
 4. **Cadena:** diagnóstico, oferta, demanda, déficit, alternativa técnica y evaluación. La misma cifra o argumento no se repite en varios capítulos, y no va historia ni texto decorativo.
 5. **Evaluación recalculable:** precio privado, factor y precio social por ítem, y flujo anual con VAC, CAE y costo por atención o por beneficiario.
 6. **Cuadraturas:** programa con superficie citada, dotación con costo de operación, y equipos, obras y consultorías con la inversión total.
+7. **Cada tabla, matriz y gráfico lleva un análisis desarrollado** de 2 a 3 párrafos: interpreta tendencias, brechas y extremos; compara con la norma, la región, el Servicio de Salud o las comunas vecinas; y dice qué decide en el diseño, la dotación, el presupuesto o la evaluación. Sin resumen ejecutivo ni viñetas de una línea. Lo escribe el código con las cifras de la tabla. Si la tabla está casi vacía, el análisis dice qué falta y quién lo entrega, sin relleno. Una tabla nueva necesita su entrada en `analistab.js`, y si un párrafo anterior repite sus cifras, `analisis.js` quita esa oración.
+8. **Cierre del Word:** Índice de Anexos Técnicos y, solo si hay celdas marcadas, Hoja de Ruta de Cierre de Brechas (dato, tabla que actualiza, unidad responsable e impacto).
 
 ## 5. Pruebas
 
@@ -133,6 +139,7 @@ node tests/test_prc.js               # Plan Regulador
 node tests/test_crecimiento.js       # tasa de crecimiento entre censos y su fuente
 node tests/test_remisiones.js        # remisiones, enumeraciones y campos que imprime cada vía
 node tests/test_respaldo.js           # tablas de respaldo: qué pide cada vía, sumas, marcas y planilla
+node tests/test_analisis.js          # análisis de cada tabla, anexos y hoja de ruta, en todas las vías
 node tests/test_partidas.js          # partidas del Excel: ortografía y descuadres, en todas las vías
 node tests/test_via_fril.js          # app: solo FRIL
 node tests/test_via_c33.js           # app: solo Circular 33

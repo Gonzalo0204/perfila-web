@@ -123,8 +123,14 @@ function word(E,P){const {H2,P_,T:TB,CAP}=E,out=[],C=calc(P),R=C.R,s=P.s31||{};
 
 /* Tablas de respaldo del menor a 5.000 UTM. Parte de las del SNI (gen2.js) y ajusta lo propio de la vía: la dotación solo se pide si el
    proyecto tiene personal, y la mantención se apoya en el compromiso que firma la institución (Res. Ex. N° 453/2026, GORE Metropolitano). */
+// Anexos y responsables de la vía (cierre.js). No lleva ficha del MDSF: la revisión es del Gobierno Regional.
+function cierre(){return {anexos:[['Terreno y visita','Fotografías y mediciones de la visita, y certificado de dominio, comodato o bien nacional de uso público',['exist','sitio']],
+  ['Presupuesto y cotizaciones','Presupuesto por partida en pesos y en UTM, y cotizaciones de equipos y equipamiento',['eq','obra','cons',/^Presupuesto (de inversión|detallado)/]],
+  ['Diseño','Planos y especificaciones técnicas del proyecto',[/^Marco normativo/,'norma','pma']],
+  ['Memoria de cálculo','Planilla con la demanda, los costos anuales y el costo anual equivalente',[/^(Costos por alternativa|Costos de las alternativas|Indicadores|Flujo)/]]],
+ impacto:{obra:'Recalcula la inversión, el CAE y el límite de 5.000 UTM',cons:'Recalcula la inversión y el límite de 5.000 UTM',eq:'Recalcula la inversión y el límite de 5.000 UTM',mant:'Recalcula el CAE y el monto del compromiso de mantención'}}}
 function respaldo(P,c){const r=Object.assign({},c||{}),a=((P.g||{}).alts||[])[0]||{};if(!num(a.pers)&&!(((P.resp||{}).dot)||[]).length)delete r.dot;
  if(r.mant)r.mant=Object.assign({},r.mant,{fuente:'información de la institución que se compromete a mantener la obra'});return r}
-const API={respaldo,FONDO,CATS_RM,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,noAplica,estadoDoc,marcarDoc,word,monto};
+const API={respaldo,cierre,FONDO,CATS_RM,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,noAplica,estadoDoc,marcarDoc,word,monto};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaS31=API;
 })(typeof window!=='undefined'?window:this);

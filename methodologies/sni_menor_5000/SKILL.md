@@ -17,6 +17,9 @@ Obras de menos de 5.000 UTM (5.000 exactas ya no entran), exentas del informe de
 ## Tablas de respaldo
 Parte de las del SNI (`respaldo(P)` en `app/gen2.js`) y las ajusta `app/s31.js`: la grilla de dotación se pide solo si el proyecto tiene personal.
 
+## Análisis y cierre del Word
+Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anexos y la hoja de ruta. Lo propio de esta vía está en `cierre(P)` de `app/s31.js`: el impacto se mide contra el CAE y el límite de 5.000 UTM.
+
 ## No mezclar
 - No hay RS, RATE ni SEREMI. El límite de comunas rurales es del FRIL, no de esta vía.
 

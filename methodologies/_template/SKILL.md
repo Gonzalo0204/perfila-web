@@ -19,6 +19,9 @@
 ## Tablas de respaldo
 [Tablas que pide la vía, en su función `respaldo(P)`. Las arma, suma y marca `app/respaldo.js`.]
 
+## Análisis y cierre del Word
+[Anexos, unidades responsables e impacto, en su función `cierre(P)`. Una tabla nueva lleva su análisis en `app/analistab.js`.]
+
 ## No mezclar
 - [Qué regla de otra vía se confunde con esta.]
 

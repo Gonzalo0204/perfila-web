@@ -17,9 +17,12 @@ Obras municipales de hasta 5.000 UTM, con la UTM del 1 de enero del año presupu
 Las declara `respaldo(P)` en `app/viascfg.js`: estado actual por elemento o tramo (solo si la obra interviene algo que ya existe) y mantención por tarea. El presupuesto repartido en líneas globales sale marcado como referencial. No pide programa de recintos, dotación ni epidemiología.
 - Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta.
 
+## Análisis y cierre del Word
+Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anexos y la hoja de ruta. Lo propio de esta vía está en `cierre(P)` de `app/viascfg.js`.
+
 ## No mezclar
 - No pasa por el MDSF: no hay RS, RATE ni SEREMI.
 - La regla del 50 % deportivo y las 7 exclusiones son de menor a 5.000 UTM, no del FRIL.
 
 ## Prueba
-`node tests/test_respaldo.js`, `node tests/test_via_fril.js` (app), `node tests/test_modalidades.js` y `node tests/test_generar_informe.js`
+`node tests/test_respaldo.js`, `node tests/test_analisis.js`, `node tests/test_via_fril.js` (app), `node tests/test_modalidades.js` y `node tests/test_generar_informe.js`

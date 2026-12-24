@@ -26,7 +26,7 @@ function vivo(P){document.querySelectorAll('[data-rpp]').forEach(e=>{e.textConte
 const pinta=()=>{touch();pintaSec(document.getElementById('sec'))};
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.rpd;if(!k||!cur)return;abiertas[e.target.open?'add':'delete'](cur+k)},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rpbase],[data-rppega]');if(!b||!cur)return;const P=projs[cur],k=b.dataset.rpbase||b.dataset.rppega;R.asegura(P);abiertas.add(cur+k);
- if(b.dataset.rpbase){const c=R.cfg(P)[k]||{},w=R.nueva(P,k);P.resp[k]=(c.base||[]).map(r=>w.map((x,i)=>r[i]==null?x:r[i]));if(!P.resp[k].length)P.resp[k]=[w];pinta();return}
+ if(b.dataset.rpbase){const c=R.cfg(P)[k]||{},w=R.nueva(P,k);let X=null;try{X=typeof DCDATA!=='undefined'&&DCDATA?PreinvGen.contexto(P,DCDATA):null}catch(e){}P.resp[k]=R.baseDe(P,k,X,c).map(r=>w.map((x,i)=>r[i]==null?x:r[i]));if(!P.resp[k].length)P.resp[k]=[w];pinta();return}
  const t=document.getElementById('rpx-'+k),L=R.pegar(P,k,t.value);if(!L.length){t.focus();return}
  P.resp[k]=R.filas(P,k).concat(L);pinta()});
 // Casilla de valores estimados: el Word los imprime como referenciales.

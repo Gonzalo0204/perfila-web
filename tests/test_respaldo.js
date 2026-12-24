@@ -12,6 +12,7 @@ const CASOS = { SAR: sar, CESFAM: () => sni('cesfam'), 'SNI edificio': () => sni
 // Filas de ejemplo, todas ficticias. Los totales se calculan a mano aquí para comparar.
 const FILAS = {
   epi: [['Mortalidad', 'Adultos (20 a 64 años)', 12, 9, 'Sistema circulatorio', 'Sala de reanimación']],
+  tras: [['Hospital Ficticio', 'Deriva', 6.2, 8.1, 14, 25, '']], foco: [['Feria Ficticia', 0, 1, 1]],
   exist: [['Recinto uno', 2, 15, 'Regular', 'Sin lavamanos'], ['Recinto dos', 1, 40, 'Malo', 'Superficie menor a la exigida']],
   pma: [['Clínicos', 'Recinto A', 3, 20], ['Clínicos', 'Recinto B', 1, 35.5], ['Servicios', 'Recinto C', 2, 10]],
   dot: [['Profesional', 'Diurno', 1, 2, 44, 12000], ['Auxiliar', 'Nocturno', '0', 3, 22, 6000]],
