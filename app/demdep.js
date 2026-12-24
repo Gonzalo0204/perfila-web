@@ -28,8 +28,9 @@ function frase(P){if(coef(P)==null)return '';const d=P.g.dep;
  return `El cálculo sigue la estructura de la Metodología de Infraestructura Deportiva del MDSF (2016): deportistas potenciales por duración y veces por semana. Se considera deportista potencial al ${dec(d.pot)}% de la población objetivo${p0?', proporción nacional que indica esa metodología':', supuesto de la unidad formuladora'}, y que el ${dec(d.usa)}% de ellos usa este tipo de recinto${u0?', proporción de la población de 5 años y más que declara usar canchas deportivas en la Encuesta Nacional de Actividad Física y Deporte 2024 del Ministerio del Deporte':', supuesto de la unidad formuladora'}. Son ${fmt(deportistas(P))} personas, con ${dec(d.vec)} ${num(d.vec)===1?'vez':'veces'} por semana, ${dec(d.dur)} ${num(d.dur)===1?'hora':'horas'} por sesión y ${dec(d.sem)} semanas al año, frecuencia y duración que son supuestos del estudio.`}
 // Cambia en los textos las cifras de demanda y déficit anteriores por las vigentes. a y b: PerfilaG2.cifrasDemanda antes y después.
 function reCifras(t,a,b){t=String(t||'');if(!t||!a||!b)return t;const M=new Map();
+ const vig=new Set((b.validas||[]).map(v=>Math.abs(Math.round(v))));
  ['demanda_anio_base','demanda_anio_1','demanda_ultimo_anio','demanda_promedio','deficit_anio_base','deficit_anio_1','deficit_ultimo_anio'].forEach(k=>{const x=Math.round(a[k]),y=Math.round(b[k]);
-  if(!x||x===y||x<0!==y<0||Math.abs(x)<1000||Math.abs(x)===Math.round(a.poblacion_objetivo_base)||Math.abs(x)===Math.round(a.oferta_actual))return;M.set(fmt(Math.abs(x)),fmt(Math.abs(y)))});
+  if(!x||isNaN(y)||vig.has(Math.abs(x))||x===y||x<0!==y<0||Math.abs(x)<1000||Math.abs(x)===Math.round(a.poblacion_objetivo_base)||Math.abs(x)===Math.round(a.oferta_actual))return;M.set(fmt(Math.abs(x)),fmt(Math.abs(y)))});
  if(!M.size)return t;
  return t.split(/(?<=[.!?])(?=\s+[A-ZÁÉÍÓÚÑ¿¡(])|(?=\n)/).map(o=>/demanda|d[ée]ficit|brecha|super[áa]vit|usuarios-hora/i.test(o)?o.replace(/(?<![\d.,$])\d{1,3}(?:\.\d{3})+(?![\d]|[.,]\d)/g,n=>M.get(n)||n):o).join('')}
 const API={BASE,es,activa,activar,coef,sync,frase,filas,anualOrg,deportistas,reCifras,dec,fmt};

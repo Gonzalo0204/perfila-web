@@ -96,6 +96,7 @@ function cifrasDemanda(P,C){C=C||calc(P);const g=P.g||{},pr=C.proy||[];if(!pr.le
  return {unidad:(C.T&&C.T.unidad)||'',poblacion_objetivo_base:num(g.pobObj),coeficiente_demanda:Math.round(coefDe(P)*1e4)/1e4,metodo:fraseDem(P),oferta_actual:R0(C.of),
   demanda_anio_base:R0(b[2]),deficit_anio_base:R0(b[2]-C.of),anio_base:b[0],demanda_anio_1:R0(a1[2]),deficit_anio_1:R0(a1[2]-C.of),anio_1:a1[0],
   demanda_ultimo_anio:R0(f[2]),deficit_ultimo_anio:R0(f[2]-C.of),anio_final:f[0],demanda_promedio:R0(C.demAvg||0),
+  proyeccion:pr.map(r=>[r[0],R0(r[2]),R0(r[2]-C.of)]),
   validas:pr.flatMap(r=>[R0(r[2]),R0(r[2]-C.of)]).concat([R0(C.demAvg||0),R0(C.of)],C.oferta?C.oferta.filas.filter(f=>f.v).map(f=>R0(f.v)):[]),
   oferta:C.oferta&&C.oferta.aplica?PerfilaOferta.info(C.oferta):null}}
 // Recintos del catastro (oferta del mismo servicio) marcados por el usuario.
@@ -155,7 +156,7 @@ function observaciones(P,C){
   // Demanda escrita en el texto = la de las tablas (p. ej. no confundir la población objetivo con la demanda).
   if(CF)[['demandaDesc',6,'La descripción de la demanda'],['ofertaDesc',6,'La oferta actual'],['situacionBase',7,'La situación base'],['altJust',8,'La justificación de la alternativa'],['gestion',10,'El modelo de gestión']].forEach(([k,n,l])=>{const e=TX.revisarCifrasDemanda(g[k],CF,u);if(e.length){add(n,'error',avisoCifra(l,e,CF));O[O.length-1].fix='cifras'}});
   [['textos','alcance',5,'El alcance'],['textos','politica',1,'El marco de política']].forEach(([o,k,n,l])=>{const e=TX.revisarCifrasDemanda((P[o]||{})[k],CF||{},u);if(CF&&e.length){add(n,'error',avisoCifra(l,e,CF));O[O.length-1].fix='cifras'}});
-  const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr)){add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Usa "Corregir cifras del texto": nombra los recintos y ${C.of?'usa la oferta calculada desde el catastro':'deja la oferta efectiva en 0 hasta verificarla en terreno'}.`);O[O.length-1].fix='cifras'}}}
+  const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr)){add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Aprieta el botón: Perfila nombra los recintos y ${C.of?'usa la oferta calculada desde el catastro':'deja la oferta efectiva en 0 hasta verificarla en terreno'}.`);O[O.length-1].fix='cifras'}}}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;[['ofertaDesc',6,'La oferta actual'],['gestion',10,'El modelo de gestión'],['finOp',10,'El financiamiento de la operación']].forEach(([k,n,l])=>{const v=String(g[k]||'').trim();if(!v)return;const b=TX?TX.textoBorrador(v):v.length<40?'muy corto':'';if(b)add(n,'aviso',`${l} parece un borrador (${b}): "${v.slice(0,60)}". Redáctalo o usa "Redactar con IA".`)})}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX){[['problema','centralCorto',4,'del árbol de problemas'],['objetivos','generalCorto',2,'del árbol de objetivos']].forEach(([o,k,n,l])=>{const v=String((P[o]||{})[k]||'').trim();if(v&&TX.palabras(v).length>TX.MAX_PALABRAS_NODO)add(n,'aviso',`La frase central ${l} tiene ${TX.palabras(v).length} palabras: máximo ${TX.MAX_PALABRAS_NODO}.`)})}}
  if(!String(g.finOp||'').trim())add(10,'aviso','Falta indicar quién financia la operación y mantención (compromiso firmado).');
