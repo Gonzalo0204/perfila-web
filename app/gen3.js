@@ -281,8 +281,8 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
   if(!C.cats.difusion)add(3,'aviso','Las bases suelen exigir un ítem de difusión con los logos del Gobierno Regional.');
   if(!num(v.montoMax))add(3,'aviso','Ingresa el monto máximo de la línea según las bases de tu región.')}
  if(['obra','cons','vial'].includes(k)&&typeof PerfilaOferta!=='undefined'){const O2=PerfilaOferta.calc(P);if(O2.aplica&&O2.modo!=='man'&&O2.v){
-  if(num(v.cant)&&O2.v>=num(v.cant))add(1,'aviso','La oferta actual cubre toda la magnitud del proyecto: revisa la capacidad de los recintos del catastro, porque sin brecha el proyecto no se justifica.');
-  if(O2.estimada)add(1,'aviso',`La oferta actual incluye ${O2.nEst} recinto${O2.nEst===1?'':'s'} con capacidad estimada, no medida. Confírmala con fichas de terreno.`)}}
+  if(num(v.cant)&&O2.v>=num(v.cant))add(1,'aviso',`Con los datos de hoy, lo que ya existe en el sector (${fmt(O2.v)} ${T.unidad||''}) es igual o mayor que lo que propone el proyecto (${fmt(num(v.cant))}). No es un error del formulario, pero el analista preguntará por qué se necesita más. Corrige en el catastro los recintos cerrados, en mal estado o que no son de uso público. Si aun así alcanza, justifica el proyecto por la calidad de lo que existe, no por cantidad.`);
+  if(O2.estimada)add(1,'aviso',PerfilaOferta.avisoEst(O2))}}
  if(!(P.gantt||[]).length)add(4,'error','Falta el cronograma.');
  if(k!=='f8'&&k!=='estudio'&&!String(v.mantResp||'').trim())add(4,'aviso','Indica quién se hace cargo de la operación y mantención.');
  if(conAlts(k)&&C.total){const EA=evalAlts(P,C);if(EA){if(EA.best===1)add(3,'aviso',`La alternativa 2 (${EA.alts[1].nombre}) tiene menor CAE que la del presupuesto. Ajusta el presupuesto a esa solución o justifica por qué se elige la alternativa 1.`);if(EA.mantEst)add(4,'aviso','La mantención anual de las alternativas se estimó en 1,5% de la inversión: ingresa el costo real en el paso de operación.')}}

@@ -90,6 +90,8 @@ export function revisarCifrasDemanda(texto, cifras, unidad) {
   if (!pal) return [];
   const ok = new Set((cifras.validas || []).map((x) => Math.round(x)));
   ['demanda_anio_base', 'demanda_anio_1', 'deficit_anio_base', 'deficit_anio_1', 'oferta_actual', 'demanda_ultimo_anio', 'deficit_ultimo_anio'].forEach((k) => { if (cifras[k] != null) ok.add(Math.round(cifras[k])); });
+  // Un superávit es un déficit negativo y se escribe sin signo: "el superávit es de 40.608" es correcto.
+  [...ok].forEach((x) => { if (x < 0) ok.add(-x); });
   const esc = pal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp('(\\d{1,3}(?:\\.\\d{3})+|\\d+)\\s+' + esc, 'gi');
   const out = [];
