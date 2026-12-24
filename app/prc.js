@@ -123,7 +123,13 @@ function resumenHTML(D,q,esc){esc=esc||(s=>String(s));const f=D&&D.ficha;let h='
  else if(q)h+=`<p class="st">El punto no cae en una zona del PRC digital${q.lu===false?' y está fuera del límite urbano':''}.</p>`;
  if(q&&q.riesgo&&q.riesgo.length)h+=`<p style="color:var(--bad)"><b>Área de riesgo:</b> ${q.riesgo.map(r=>{const x=propRiesgo(r);return esc(x.nom||x.cod)}).join('; ')}</p>`;
  return h}
+// Uso de suelo que necesita el proyecto según su tipología o sector: [cómo se busca en los usos de la zona, cómo se nombra].
+function usoDe(P){if(!P)return null;const tp=P.v&&P.v.tip?String(P.v.tip):'';if(/plaza|luminar|veredas|paradero/.test(tp))return [/áreas? verdes|espacio público|esparcimiento/i,'área verde y espacio público'];if(/cancha|deport/.test(tp))return [/deport/i,'equipamiento deportivo'];if(/sede|social/.test(tp))return [/social/i,'equipamiento social'];
+    const sec=(P.g&&typeof PerfilaG2!=='undefined'&&PerfilaG2.tipo(P.g.tip)||{}).sector||(P.g?'':'Salud');const m={'Salud':[/salud/i,'equipamiento de salud'],'Educación':[/educaci/i,'equipamiento de educación'],'Deporte':[/deport/i,'equipamiento deportivo'],'Cultura y patrimonio':[/cultura/i,'equipamiento de cultura'],'Seguridad pública':[/seguridad/i,'equipamiento de seguridad'],'Justicia':[/seguridad|servicios/i,'equipamiento de servicios'],'Vivienda y Desarrollo urbano':[/áreas? verdes|esparcimiento|espacio público/i,'área verde y espacio público']};return m[sec]||null}
+/** Compatibilidad del proyecto con la zona marcada en el mapa: 'si', 'no' (figura como prohibido) o 'sin' (la zona no lo nombra). null si no hay zona o usos. */
+function compat(P){const z=((P||{}).claves||{}).prcZ,u=usoDe(P);if(!z||!z.cod||!z.permitidos||!u)return null;return {cod:z.cod,uso:u[1],estado:u[0].test(z.permitidos)?'si':u[0].test(z.prohibidos||'')?'no':'sin'}}
+function aviso(P){const c=compat(P);if(!c||c.estado==='si')return '';return `La zona ${c.cod} del Plan Regulador ${c.estado==='no'?`prohíbe el ${c.uso}`:`no nombra el ${c.uso} entre sus usos permitidos`}. Pide el Certificado de Informaciones Previas a la Dirección de Obras antes de seguir: si el uso no se admite, hay que cambiar de terreno o modificar el plan.`}
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function fechaTxt(s){if(!s)return 'fecha no informada';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`el ${+m[3]} de ${MES[+m[2]-1]} de ${m[1]}`:s}
-root.PerfilaPRC={load,fichasReady,consultar,mapa,resumenHTML,propZona,propRiesgo,colorZona,nomZona,polys,bbox,fechaTxt,vias,etiquetas};
+root.PerfilaPRC={load,fichasReady,consultar,mapa,resumenHTML,propZona,propRiesgo,colorZona,nomZona,usoDe,compat,aviso,polys,bbox,fechaTxt,vias,etiquetas};
 })(typeof window!=='undefined'?window:globalThis);

@@ -12,11 +12,12 @@ function pie(P,k){const e=R.estado(P).find(x=>x.k===k);if(!e)return '';const con
  else{if(con)t.push(`Suma: ${uni(k,e.suma)}.`);if(e.faltan)t.push(e.faltan===1?'Falta 1 dato.':`Faltan ${e.faltan} datos.`);
   if(con&&e.completo)t.push(e.usado&&Math.abs(e.usado-e.suma)>2?`El estudio usa ${uni(k,e.usado)}: las dos cifras deben ser iguales.`:'El estudio usa esta suma.')}
  return t.join(' ')}
-const est=(P,k)=>{const e=R.estado(P).find(x=>x.k===k);return !e||!e.n?['Pendiente','w']:e.faltan?[`Faltan ${e.faltan}`,'w']:['Completa','ok']};
+const est=(P,k)=>{const e=R.estado(P).find(x=>x.k===k);return !e||!e.n?['Pendiente','w']:e.faltan?[`Faltan ${e.faltan}`,'w']:e.est?['Estimada','w']:['Completa','ok']};
 function una(P,k){const c=R.cfg(P)[k],B=R.BLOQUES[k],n=((P.resp||{})[k]||[]).length,[et,cl]=est(P,k),cols=R.colsDe(P,k,c);
  return `<details class="rpt" data-rpd="${k}"${abiertas.has(cur+k)?' open':''}><summary><b>${esc(c.titulo||B.t)}</b><span class="tag ${cl==='ok'?'ok':'n'}" data-rpe="${k}">${et}</span></summary>
  <p class="sub">${esc(B.ayuda)}</p>${n?TB('resp.'+k,cols):`<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-rpbase="${k}">Empezar con las filas sugeridas</button><button type="button" class="btn ghost sm" data-add="resp.${k}">+ Agregar fila</button></div>`}
  <p class="sub num" data-rpp="${k}" style="margin:10px 0">${esc(pie(P,k))}</p>
+ ${n&&R.ESTIMABLES.includes(k)?`<label class="ck" style="margin:0 0 10px"><input type="checkbox" data-rpest="${k}"${R.estimada(P,k)?' checked':''}> Son valores estimados: todavía no tengo el plano, la cotización o el dato oficial</label>`:''}
  <div class="f wide"><label for="rpx-${k}">Pegar desde Excel</label><textarea id="rpx-${k}" rows="2" placeholder="Copia las celdas en Excel y pégalas aquí. Orden de las columnas: ${esc(cols.map(x=>x.t).join(', '))}"></textarea></div>
  <button type="button" class="btn ghost sm" style="margin:8px 0" data-rppega="${k}">Agregar las filas pegadas</button></details>`}
 function tarjetas(P,i){R.asegura(P);R.ORDEN.forEach(k=>{NEWROW['resp.'+k]=()=>R.nueva(projs[cur],k)});const L=bloques(P,i);if(!L.length)return '';
@@ -28,6 +29,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rpbase],[d
  if(b.dataset.rpbase){const c=R.cfg(P)[k]||{},w=R.nueva(P,k);P.resp[k]=(c.base||[]).map(r=>w.map((x,i)=>r[i]==null?x:r[i]));if(!P.resp[k].length)P.resp[k]=[w];pinta();return}
  const t=document.getElementById('rpx-'+k),L=R.pegar(P,k,t.value);if(!L.length){t.focus();return}
  P.resp[k]=R.filas(P,k).concat(L);pinta()});
+// Casilla de valores estimados: el Word los imprime como referenciales.
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.rpest;if(!k||!cur)return;const P=projs[cur];R.asegura(P);P.resp.est=Object.assign({},P.resp.est,{[k]:e.target.checked?1:0});touch();vivo(P)});
 // Al salir de una celda se repinta: si la tabla quedó completa, los demás campos del paso muestran la cifra nueva.
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.tk;if(!k||!k.startsWith('resp.')||!cur)return;
  if(e.target.tagName==='SELECT'){const [c,i,j]=k.split('|');get(projs[cur],c)[+i][+j]=e.target.value;touch()}

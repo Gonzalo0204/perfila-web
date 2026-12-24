@@ -67,6 +67,12 @@ await ok('pegar desde Excel: con y sin títulos, sin la fila de total', () => {
   assert.equal(f.length, 1); assert.deepEqual(L(f[0]), ['Obra gruesa', 'Hormigón', 'm3', 1250.5, 98000]);
   f = R.pegar(P, 'dot', 'Médico\tNocturno\t0\t2\t44\t25.000'); assert.deepEqual(L(f[0]), ['Médico', 'Nocturno', '0', 2, 44, 25000]);
 });
+await ok('una tabla llena con valores estimados manda sobre el total, pero sale como referencial', async () => {
+  for (const [n, f] of Object.entries(CASOS)) { const P = llena(f()), k = R.ESTIMABLES.find((x) => R.cfg(P)[x] && TOT[x]); motor(P).calc(P); assert.ok(!/estimación del formulador/.test(await word(P)), n);
+    P.resp.est = { [k]: 1 }; const t = await word(P); assert.ok(t.includes(R.MK_R), n); assert.ok(/estimación del formulador, por validar/.test(t), n); assert.ok(obs(P).some((o) => /valores estimados por ti/.test(o.t)), n); assert.ok(!obs(P).some((o) => /otro proyecto/.test(o.t) && !P.costosReferencia), n);
+    assert.equal(R.estado(P).find((e) => e.k === k).suma, TOT[k], n); assert.ok(R.datos(P).tablas.some((x) => /estimados por validar/.test(x.estado) && x.total), n); }
+  const S = llena(sar()); S.op.bys = 3e8; S.fin.minsalPers = 1e8; S.resp.est = { obra: 1 }; assert.ok(!obs(S).some((o) => /otro proyecto/.test(o.t))); assert.ok(/REFERENCIAL/.test((await word(S)).split('Resumen del presupuesto')[0]));
+});
 await ok('la planilla trae la hoja Respaldo con los mismos totales', () => {
   for (const [n, f] of Object.entries(CASOS)) { const P = llena(f()); motor(P).calc(P); const wb = ctx.PerfilaXL.cachear(ctx.PerfilaXL.libroDe(ctx.XLSX, P)), h = wb.Sheets.Respaldo; assert.ok(h, n);
     const vals = Object.entries(h).filter(([k]) => k[0] !== '!').map(([, c]) => c.v); for (const k of Object.keys(R.cfg(P))) if (TOT[k]) assert.ok(vals.some((v) => Math.abs(v - TOT[k]) < 0.01), `${n}/${k}`); }

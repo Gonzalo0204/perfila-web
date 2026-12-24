@@ -53,6 +53,10 @@ function cfg(P){const W=root,f=x=>{try{return x&&x.respaldo?x.respaldo(P)||{}:{}
  if(P.g){let c=f(W.PerfilaG2);if(W.PerfilaAPS&&W.PerfilaAPS.es(P))c=Object.assign({},c,f(W.PerfilaAPS));if(W.PerfilaS31&&W.PerfilaS31.es(P)&&W.PerfilaS31.respaldo)c=W.PerfilaS31.respaldo(P,c);return c}
  return f(W.PreinvGen)}
 function asegura(P){if(!P)return {};const R=P.resp=P.resp&&typeof P.resp==='object'?P.resp:{};ORDEN.forEach(k=>{if(!Array.isArray(R[k]))R[k]=[]});return R}
+/* Tabla llena con valores que el formulador estimó, sin plano ni cotización todavía (P.resp.est[tabla]). La tabla manda igual sobre el total,
+   pero el Word la imprime como referencial y la revisión pide el respaldo. */
+const ESTIMABLES=['exist','pma','dot','eq','obra','cons','mant','hon'];
+const estimada=(P,k)=>ESTIMABLES.includes(k)&&!!((((P||{}).resp||{}).est||{})[k])&&filas(P,k).length>0;
 const conDato=r=>Array.isArray(r)&&r.some(x=>!vacia(x));
 const filas=(P,k)=>(((P||{}).resp||{})[k]||[]).filter(conDato);
 const colsDe=(P,k,c)=>{const B=BLOQUES[k];c=c||cfg(P)[k]||{};let L=B.cols;
@@ -91,13 +95,14 @@ const esRef=(P,c)=>{try{return !!(c&&c.ref&&c.ref(P))}catch(e){return false}};
 /** Estado de cada tabla que pide la vía: n filas, faltan (celdas vacías), completo, total de la tabla y total que usa el estudio. */
 function estado(P){const C=cfg(P),T=totales(P);return ORDEN.filter(k=>C[k]).map(k=>{const c=C[k],L=filas(P,k),cols=colsDe(P,k,c),f=L.reduce((a,r)=>a+cols.filter((x,i)=>!x.op&&vacia(r[i])).length,0);
   const s=k==='eq'?T.eq.total+T.eqm.total+T.veh.total:T[k]?T[k].total:0,u=total(P,c);
-  return {k,c,t:c.titulo||BLOQUES[k].t,n:L.length,faltan:f,completo:L.length>0&&!f,suma:s,usado:u,ref:esRef(P,c)}})}
+  return {k,c,t:c.titulo||BLOQUES[k].t,n:L.length,faltan:f,completo:L.length>0&&!f,suma:s,usado:u,ref:esRef(P,c),est:estimada(P,k)}})}
 const igual=(a,b,tol)=>Math.abs(a-b)<=Math.max(tol||1,Math.abs(b)*0.0005);
 const UNI=k=>k==='pma'||k==='exist'?v=>dec(v)+' m²':v=>'$'+fmt(v);
 function avisos(P){const O=[],E=estado(P),add=(cap,nivel,t,k)=>O.push({cap,nivel,t,resp:k});
  E.forEach(e=>{const cap=e.c.cap||0,f=UNI(e.k),NUMK=NUMS[e.k]&&!(e.k==='exist'&&e.c.lineal);
   if(!e.n)add(cap,'aviso',`Falta llenar la tabla "${e.t}".${e.ref?` Hoy el estudio usa ${f(e.usado)}, que es un valor de referencia y no del proyecto.`:e.usado&&NUMK?` Hoy el estudio usa ${f(e.usado)} sin su desglose.`:''} Mientras tanto sale en el Word con sus celdas marcadas como pendientes.`,e.k);
   else if(e.faltan)add(cap,'aviso',`A la tabla "${e.t}" ${e.faltan===1?'le falta 1 dato':`le faltan ${e.faltan} datos`}. ${e.faltan===1?'Sale marcado':'Salen marcados'} en el Word.`,e.k);
+  if(e.est)add(cap,'aviso',`La tabla "${e.t}" tiene valores estimados por ti. Reemplázalos por los definitivos (${e.c.fuente||BLOQUES[e.k].fuente}) y desmarca la casilla.`,e.k);
   // La tabla está completa, pero el estudio usa otra cifra (por ejemplo, la del presupuesto que se subió).
   if(e.n&&e.k!=='obra'&&NUMK&&e.usado&&e.suma&&(e.completo||e.suma>e.usado*1.0005)&&!igual(e.suma,e.usado,e.k==='pma'||e.k==='exist'?0.05:2))add(cap,'error',`La tabla "${e.t}" suma ${f(e.suma)}, pero el estudio usa ${f(e.usado)}. Las dos cifras deben ser iguales.`,e.k)});
  // Superficie escrita en los textos frente a la suma del programa.
@@ -112,7 +117,7 @@ function filasWord(P,k,c,cols,E){let L=filas(P,k);const base=!L.length;if(base)L
  return {L:L.map(r=>cols.map((x,i)=>r[i]==null?'':r[i])),base}}
 function word(E,P,ks,o){o=o||{};const C=cfg(P),out=[];(Array.isArray(ks)?ks:[ks]).forEach(k=>{const c=C[k];if(!c)return;out.push(...una(E,P,k,c,o))});return out}
 function una(E,P,k,c,o){const B=BLOQUES[k],cols=colsDe(P,k,c),cal=calcDe(k,c),{L,base}=filasWord(P,k,c,cols,E),out=[],TT=totales(P);if(!L.length)return out;
- const tit=c.titulo||B.t,lin=k==='exist'&&c.lineal,heads=[],w=[],bold=E.bold,sumable=NUMS[k]&&!lin,uso=total(P,c),ref=esRef(P,c);
+ const tit=c.titulo||B.t,lin=k==='exist'&&c.lineal,heads=[],w=[],bold=E.bold,sumable=NUMS[k]&&!lin,eti=estimada(P,k),uso=total(P,c),ref=esRef(P,c);
  if(o.h2!==false)out.push(E.H2(tit));
  // Las columnas calculadas van donde corresponde; el resto conserva su orden.
  const plan=[];cols.forEach((x,i)=>{cal.filter(z=>z[0]===i).forEach(z=>plan.push({cal:z}));plan.push({i,x})});cal.filter(z=>z[0]>=cols.length).forEach(z=>plan.push({cal:z}));
@@ -130,11 +135,11 @@ function una(E,P,k,c,o){const B=BLOQUES[k],cols=colsDe(P,k,c),cal=calcDe(k,c),{L
  else L.forEach(r=>rows.push(fila(r)));
  if(sumable){const s=suma(P,k),tt=k==='eq'?TT.eq.total+TT.eqm.total+TT.veh.total:s.total;
   // Fila de total: la suma de la tabla si está completa. Si no, el valor que usa el estudio, dicho como lo que es.
-  if(s.completo){const ex=k==='dot'?{[plan.findIndex(p=>p.i===3)]:dec(TT.per),[plan.findIndex(p=>p.cal&&/mensual/.test(p.cal[1]))]:fmt(tt/12)}:null;if(ex&&TT.perAct!=null)ex[plan.findIndex(p=>p.i===2)]=dec(TT.perAct);rows.push(cierra('Total',fv(tt),ex))}
+  if(s.completo){const ex=k==='dot'?{[plan.findIndex(p=>p.i===3)]:dec(TT.per),[plan.findIndex(p=>p.cal&&/mensual/.test(p.cal[1]))]:fmt(tt/12)}:null;if(ex&&TT.perAct!=null)ex[plan.findIndex(p=>p.i===2)]=dec(TT.perAct);rows.push(cierra(eti?marca('R','Total'):'Total',fv(tt),ex))}
   else if(uso)rows.push(cierra(ref?marca('R','Valor usado en la evaluación'):'Total informado, sin su desglose',fv(uso)));
   else rows.push(cierra('Total',marca('P')))}
- out.push(E.T(heads,rows,w,{izq}));out.push(E.CAP(tit,c.fuente||B.fuente));
- const f=rows.reduce((a,r)=>a+r.filter(x=>x&&x.__mk===MK_P).length,0);if(f)E.PEND(`${f} ${f===1?'celda':'celdas'} de la tabla "${tit}"`);if(ref&&!suma(P,k).completo)E.PEND(`valor de referencia por validar en la tabla "${tit}"`);
+ out.push(E.T(heads,rows,w,{izq}));out.push(E.CAP(tit,eti?'estimación del formulador, por validar con: '+(c.fuente||B.fuente):c.fuente||B.fuente));
+ const f=rows.reduce((a,r)=>a+r.filter(x=>x&&x.__mk===MK_P).length,0);if(f)E.PEND(`${f} ${f===1?'celda':'celdas'} de la tabla "${tit}"`);if(eti)E.PEND(`respaldo de los valores estimados de la tabla "${tit}"`);if(ref&&!suma(P,k).completo)E.PEND(`valor de referencia por validar en la tabla "${tit}"`);
  // El texto va después de la tabla y solo cita su suma.
  if(sumable&&suma(P,k).completo&&o.cierre!==false){const s=k==='eq'?null:TT[k].total,x=({dot:()=>`La dotación con proyecto es de ${dec(TT.per)} ${TT.per===1?'persona':'personas'}${TT.perAct!=null?`, frente a ${dec(TT.perAct)} en la situación actual`:''}. Su costo de $${fmt(s)} al año es el que usa la evaluación.${TT.dotAct!=null&&TT.dotAct<s?` El mayor gasto respecto de la dotación actual es de $${fmt(s-TT.dotAct)} al año.`:''}`,
    pma:()=>`Los recintos suman ${dec(s)} m², superficie que se usa en todo el estudio${TT.exist.completo&&cfg(P).exist&&!cfg(P).exist.lineal?`. Hoy existen ${dec(TT.exist.total)} m², por lo que el proyecto ${s>=TT.exist.total?'agrega':'reduce'} ${dec(Math.abs(s-TT.exist.total))} m²`:''}.`,
@@ -145,7 +150,7 @@ function una(E,P,k,c,o){const B=BLOQUES[k],cols=colsDe(P,k,c),cal=calcDe(k,c),{L
 // ---------- resumen para la IA ----------
 /** Lo que el redactor puede citar: solo totales de tablas completas. */
 function datos(P){const E=estado(P);if(!E.length)return null;return {regla:'Los totales de estas tablas los suma el código. Cita un monto, una superficie o una dotación solo si su tabla está completa, y siempre con el valor exacto de "total". Si la tabla está pendiente o es referencial, no cites la cifra ni la estimes: el documento ya imprime la tabla con sus celdas marcadas.',
- tablas:E.map(e=>({tabla:e.t,estado:e.completo?'completa':e.n?`incompleta: faltan ${e.faltan} datos`:e.ref?'pendiente, hoy con un valor referencial de otro proyecto':'pendiente',...(e.completo&&NUMS[e.k]&&!(e.k==='exist'&&e.c.lineal)?{total:UNI(e.k)(e.suma)}:{})}))}}
+ tablas:E.map(e=>({tabla:e.t,estado:e.completo?(e.est?'completa, con valores estimados por validar: si citas su total, dilo como estimación referencial':'completa'):e.n?`incompleta: faltan ${e.faltan} datos`:e.ref?'pendiente, hoy con un valor referencial de otro proyecto':'pendiente',...(e.completo&&NUMS[e.k]&&!(e.k==='exist'&&e.c.lineal)?{total:UNI(e.k)(e.suma)}:{})}))}}
 
 // ---------- pegar desde Excel ----------
 const norm=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9²]+/g,' ').trim();
@@ -159,6 +164,6 @@ function pegar(P,k,txt){const cols=colsDe(P,k),M=String(txt||'').replace(/\r/g,'
    else f[i]=v});if(k==='eq'&&!f[2])f[2]='eq';return f}).filter(f=>conDato(f)&&!/^(sub)?total\b/i.test(String(f.find(x=>!vacia(x)))))}
 const nueva=(P,k)=>colsDe(P,k).map((c,i)=>k==='eq'&&i===2?'eq':'');
 
-const API={MK_P,MK_R,SEM,BLOQUES,ORDEN,cfg,asegura,filas,colsDe,calcDe,subtotal,suma,totales,aplica,marca,estado,avisos,word,datos,pegar,nueva,num,vacia,claseEq,nomClase};
+const API={MK_P,MK_R,SEM,BLOQUES,ORDEN,cfg,asegura,filas,ESTIMABLES,estimada,colsDe,calcDe,subtotal,suma,totales,aplica,marca,estado,avisos,word,datos,pegar,nueva,num,vacia,claseEq,nomClase};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaResp=API;
 })(typeof window!=='undefined'?window:globalThis);

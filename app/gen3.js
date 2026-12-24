@@ -326,6 +326,7 @@ const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaP
 function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(cap,nivel,t,decide)=>O.push(decide?{cap,nivel,t,decide:1}:{cap,nivel,t});
  if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
  if(RSP())O.push(...RSP().avisos(P));
+ {const z=typeof PerfilaPRC!=='undefined'?PerfilaPRC.aviso(P):'';if(z)O.push({cap:1,nivel:'aviso',t:z})}
  if(pptoGlobal(P))add(3,'aviso','El presupuesto está repartido en líneas globales, sin cantidades. Sube el Excel del presupuesto o escribe cada partida con su unidad, cantidad y precio. Mientras tanto el Word marca el total como referencial.');
  if(!M.comuna)add(0,'error','Falta la comuna.');
  if(v.via==='f8'){if(!String(v.org.nombre||'').trim())add(0,'error','Falta el nombre de la organización que postula.');if(!String(v.org.rut||'').trim())add(0,'aviso','Falta el RUT de la organización.')}

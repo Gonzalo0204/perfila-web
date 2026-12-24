@@ -372,7 +372,7 @@ function justificacion(E,S){
  else if(S.terreno==='propio')loc.push('El terreno es de propiedad de la institución, por lo que no requiere inversión en suelo ni gestiones de traspaso.');
  else if(S.terreno==='comodato'||S.terreno==='concesion')loc.push('El terreno está en comodato o concesión a favor de la institución, con un plazo que cubre la vida útil del proyecto.');
  if(PM){const z=PL.filter(p=>p.zona);if(z.length)loc.push(`Según el Plan Regulador Comunal, ${PM.enum_(z.map(p=>`${p.cod} se ubica en la zona ${PM.zonaCod(p.zona)}`))}; la compatibilidad de uso se acredita con el Certificado de Informaciones Previas (CIP) de cada predio.`)}
- else if(S.prcZona)loc.push(`Según el Plan Regulador Comunal, el terreno se ubica en la zona ${S.prcZona}, cuyos usos permitidos son compatibles con el proyecto.`);
+ else if(S.prcZona)loc.push(`Según el Plan Regulador Comunal, el terreno se ubica en la zona ${S.prcZona}, ${(c=>!c?'compatibilidad que se acredita con el Certificado de Informaciones Previas (CIP)':c.estado==='si'?`que admite el ${c.uso}`:`y la compatibilidad del ${c.uso} se verifica con la ordenanza local y el Certificado de Informaciones Previas (CIP)`)(typeof PerfilaPRC!=='undefined'?PerfilaPRC.compat(E.P):null)}.`);
  out.push(P_(loc.join(' ')));if(PM)out.push(...PM.tablaWord(E,E.P,'Localización de los recintos'));
  out.push(H2('Tamaño'));
  const cant=num(S.cant);
