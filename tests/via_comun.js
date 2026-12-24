@@ -36,7 +36,7 @@ export function sni(tip, g = {}) {
   const P = base('La Araucanía', 'Comuna Ficticia'); P.claves.fondo = P.meta.fuente = 'FNDR, Subtítulo 31.02'; P.claves.tipo = P.tipologia = tip;
   P.g = G2.nuevoG(tip); Object.assign(P.g, { lugar: 'Barrio Ficticio', pobObj: 5000, pobRef: 9000, base: 2026, invEstimada: 900000000, opEstimada: 60000000 }, g); G2.generar(P); return P;
 }
-export const motor = (P) => { const M = V.esVia(P) ? V : G2.esGen(P) ? G2 : null; return M ? Object.assign({}, G, { calc: M.calc, observaciones: M.observaciones, generar: M.generar }) : G; };
+export const motor = (P) => { const M = V.esVia(P) ? V : G2.esGen(P) ? G2 : null; return M ? Object.assign({}, G, { calc: M.calc, observaciones: M.observaciones, generar: M.generar, estimar: M.estimar, estCampos: M.estCampos }) : G; };
 export const obs = (P) => { const M = motor(P); return M.observaciones(P, M.calc(P)); };
 export const errores = (P) => obs(P).filter((o) => o.nivel === 'error').map((o) => o.t).join('\n');
 

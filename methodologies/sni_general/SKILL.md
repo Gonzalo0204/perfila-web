@@ -15,6 +15,7 @@ Tipologías del SNI sin esqueleto propio. Si existe `methodologies/<sector>_sni/
 
 ## Tablas de respaldo
 Las declara `respaldo(P)` en `app/gen2.js`. Edificios: recintos actuales, programa, normas del terreno, normativa, equipos, obras, consultorías, dotación y mantención. Obras lineales y espacio público: estado por tramo, equipos, obras, consultorías y mantención. Si hay presupuesto por partida, ese manda y la tabla de obras no aparece.
+- Los agentes estiman sin IA (`estimar(P)` en `app/gen2.js`) la inversión o la operación que falta en una alternativa, desde el total estimado o la alternativa 1, y lo avisa.
 
 ## No mezclar
 - Las observaciones se responden en 60 días hábiles (NIP 2026, pág. 42).

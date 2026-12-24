@@ -1,6 +1,8 @@
 // tests/test_via_sar.js — solo SAR: costo por atención con el tope de capacidad y texto propio (node tests/test_via_sar.js).
 import assert from 'assert/strict';
+import fs from 'fs';
 import { ctx, G, word, limpio, sin, obs, ok, fin } from './via_comun.js';
+const REF = JSON.parse(fs.readFileSync(new URL('../core/modalidades/sni.json', import.meta.url), 'utf8')).sar.referencias_costos;
 console.log('\n=== SAR ===');
 const sar = (pob) => { const P = G.nuevo(); P.claves = Object.assign(G.clavesVacias(), { comuna: 'Comuna Ficticia', region: 'La Araucanía', institucion: 'Municipalidad de Prueba', establecimiento: 'CESFAM Ficticio', tipo: 'sar', fondo: 'FNDR, Subtítulo 31.02', pobObj: pob, produccion: 20000, supActual: 180, sectores: 'Sector Ficticio' });
   P.tipologia = 'sar'; Object.assign(P.meta, { nombre: 'Construcción SAR Ficticio', comuna: 'Comuna Ficticia', region: 'La Araucanía', institucion: 'Municipalidad de Prueba' }); G.generar(P); return P; };
@@ -57,5 +59,20 @@ await ok('al reescribir causas con IA, el título queda en el árbol y la explic
   const s = await ctx.PerfilaAg.redactor(ia, P, G, 'problema.causas', [{ t: 'x' }], { obligatoria: 1 });
   assert.deepEqual(s.split('\n').slice(0, 2), ['Alta demanda', 'Sin apoyo diagnóstico']); assert.ok(s.split('\n').includes('Un solo dispositivo'));
   const c = P.problema.det.c; assert.match(c[0].d, /^El dispositivo registró 20\.000/); assert.equal(c[0].m, 'Demanda atendida'); assert.ok(!/formulador/.test(JSON.stringify(c)));
+});
+await ok('un SAR nuevo parte con costos de referencias públicas y no con los de otro proyecto; cada estimación se avisa con su fuente', async () => {
+  const P = sar(48000), E = G.ejemplo(), R = REF; assert.equal(P.op.pers, R.convenio_anual.recursos_humanos); assert.equal(P.op.bys, R.convenio_anual.insumos_y_medicamentos + R.convenio_anual.otros_gastos_de_operacion);
+  const um = R.obras_por_m2.reduce((a, x) => a + x.monto / x.m2, 0) / R.obras_por_m2.length, m2 = E.proyecto.pma.reduce((a, r) => a + G.num(r[1]), 0); assert.equal(P.inv[0].mercado, Math.round(um * m2));
+  const O = obs(P), otro = O.filter((o) => /otro proyecto/.test(o.t)); assert.deepEqual(otro.map((o) => o.cap).join(), '8'); assert.ok(!/obras civiles|consultorías/.test(otro[0].t)); assert.match(otro[0].t, /equipos/);
+  assert.deepEqual(O.filter((o) => /^Perfila estimó/.test(o.t)).map((o) => o.cap).join(), '8,10,12'); const t = await word(P); assert.match(t, /REFERENCIAL PARAMÉTRICO - VALIDAR\] ?Bienes y servicios|Bienes y servicios de consumo ?\[REFERENCIAL/); assert.match(t, /Quilpué/); limpio(t, 'SAR');
+});
+await ok('los agentes reemplazan solos los montos de otro proyecto y los que faltan, sin tocar los del formulador', async () => {
+  const R0 = G.ejemplo(), P = sar(48000); Object.assign(P, { costosReferencia: true, estAuto: undefined }); P.op = { ...R0.op, pers: 1.2e9 }; P.fin = { ...R0.fin }; P.inv = R0.inv.map((r) => ({ ...r, mercado: r.mercado + 5 }));
+  assert.equal(ctx.PerfilaAg.criticas(P, G).filter((x) => /otro proyecto/.test(x.t)).length, 2);
+  const Q = JSON.parse(JSON.stringify(P)), r = ctx.PerfilaAg.corregirTodo(Q, G); assert.ok(!r.quedan.some((x) => /otro proyecto/.test(x.t))); assert.ok(r.log.some((x) => x.campo === 'op.bys' && x.antes === R0.op.bys));
+  const rep = await ctx.PerfilaAg.orquestar(null, P, G, {}), it = rep.pasos.find((x) => x.agente === 'Motor de cálculo').items.join('\n'); assert.match(it, /Estimó bienes y servicios de consumo: \$340\.987\.824 al año \(antes tenía el valor de otro proyecto\)/);
+  assert.equal(P.op.pers, 1.2e9); assert.equal(P.fin.minsalPers, REF.convenio_anual.recursos_humanos); assert.equal(P.fin.minsalMant, 0); assert.ok(!obs(P).some((o) => /otro proyecto/.test(o.t)));
+  P.op.bys = 2e8; P.op.pers = 5e8; G.estimar(P); assert.equal(P.op.bys, 2e8); assert.equal(P.fin.minsalBys, 2e8); assert.equal(P.fin.minsalPers, 5e8); P.fin.minsalPers = 1e8; assert.deepEqual([...G.estimar(P)], []); assert.equal(P.fin.minsalPers, 1e8);
+  P.op.bys = 0; assert.equal(G.estimar(P).length, 2); assert.equal(P.op.bys, 340987824);
 });
 fin('SAR');

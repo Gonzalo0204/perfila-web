@@ -14,6 +14,7 @@
 
 ## Tablas de respaldo
 La declara `respaldo(P)` en `app/viascfg.js`: solo honorarios por persona (actividad, horas y valor hora). Su suma debe ser igual a la categoría Honorarios del presupuesto.
+- Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta.
 
 ## No mezclar
 - Es un concurso: sin VAC, CAE, tasa social, alternativas, operación municipal, RS ni RATE.

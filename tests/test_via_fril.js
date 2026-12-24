@@ -1,6 +1,6 @@
 // tests/test_via_fril.js — solo FRIL: tope, texto propio, planilla, estados y varios puntos (node tests/test_via_fril.js).
 import assert from 'assert/strict';
-import { ctx, V, via, word, limpio, sin, estados, errores, ok, fin, plano } from './via_comun.js';
+import { ctx, V, via, word, limpio, sin, estados, errores, motor, ok, fin, plano } from './via_comun.js';
 console.log('\n=== Vía FRIL ===');
 // Términos de otras vías que un Word FRIL no puede traer.
 const AJENOS = [/Circular N° 33/, /30% del costo de reposición/, /FNDR 8/, /recomendación satisfactoria/i, /Subtítulo 31/, /bases del concurso/i, /metodología de salud/i];
@@ -46,5 +46,9 @@ await ok('un monto con coma en lugar de punto se corrige sin cambiar la cifra, y
   assert.equal(L.puntuacion('un valor residual de $94.954,027, frente a'), 'un valor residual de $94.954.027, frente a');
   assert.equal(L.puntuacion('equivale a 2.666,6 UTM'), 'equivale a 2.666,6 UTM');
   assert.ok(!/ - /.test(L.sinListas('se alinea con tres lineamientos: - uno; - dos.')));
+});
+await ok('si falta el cronograma lo proponen los agentes; los montos y documentos del proyecto no se estiman', () => {
+  const P = via('fril-sede'), E = motor(P), antes = JSON.stringify(P.v), g = JSON.stringify(P.gantt); P.gantt = []; const r = ctx.PerfilaAg.corregirTodo(P, E);
+  assert.equal(JSON.stringify(P.gantt), g); assert.ok(r.log.some((x) => x.campo === 'gantt')); assert.equal(E.estimar(P).length, 0); assert.equal(JSON.parse(antes).montoEst, P.v.montoEst);
 });
 fin('FRIL');

@@ -47,6 +47,8 @@ const escrito=(P,k)=>{const e=(P.edit||{})[k];return !!e&&!(e>1e12)&&!(P.redacta
 const usr=(P,k)=>!!(P.edit||{})[k]&&!(P.redactado||{})[k];
 const fmtN=x=>Math.round(x).toLocaleString('es-CL');
 /* Arreglos sin IA que se aplican apenas se abre la revisión: cifras de beneficiarios distintas a la demanda y exceso de marcadores. */
+// Un costo que falta o que es de otro proyecto lo estima el motor de la vía (eng.estimar) con su método y su fuente, sin IA. P.estLog guarda qué estimó.
+function estimarDatos(P,eng){if(!eng||!eng.estimar)return [];const r=eng.estimar(P)||[];if(r.length){const n=new Set(r.map(x=>x.titulo));P.estLog=(P.estLog||[]).filter(x=>!n.has(x.titulo)).concat(r.map(x=>({titulo:x.titulo,t:x.t})))}return r}
 function arreglosRapidos(P,eng,onEdit){const hechos=[];try{const C=eng&&eng.calc?eng.calc(P):{},V=vista(P,C),ed=P.edit||{};
  if(V.benef>0)benefMalos(P,V).forEach(m=>{if(usr(P,m.k))return;const t=txt(get(P,m.k));const nuevo=m.raw.replace(/^[\d.]+/,fmtN(V.benef));if(t.includes(m.raw)){const c=t.split(m.raw).join(nuevo);setp(P,m.k,Array.isArray(get(P,m.k))?c.split('\n'):c);hechos.push(`Beneficiarios: "${m.raw}" → "${nuevo}" en ${m.l}`);onEdit&&onEdit(m.k)}});
  // marcadores: respuestas ya dadas por el formulador y tope de 2 por sección (el problema y su árbol cuentan como una sola sección)
@@ -352,14 +354,15 @@ function corregirSinIA(P,eng,onEdit){const L=Object.fromEntries(campos(P).concat
 function criticas(P,eng){const vis=new Set();return auditar(P,eng).items.filter(x=>x.ok===false&&x.nivel==='error').filter(x=>{const k=x.accion||x.t;if(vis.has(k))return false;vis.add(k);return true})}
 /* Un botón para todo lo que se puede resolver sin IA y sin un dato nuevo: repite hasta que no cambia nada más.
    Devuelve cada texto cambiado con su versión anterior, para deshacer. Si aparece una observación que antes no estaba, deja todo como estaba. */
-function corregirTodo(P,eng){const L=Object.fromEntries(campos(P).concat(altCampos(P),[altKey(P)[0],'objetivos.especificos','problema.det'].map(k=>[k,{'objetivos.especificos':'Objetivos específicos','problema.det':'Árbol de problemas desarrollado'}[k]||'Justificación de la alternativa seleccionada']))),ks=Object.keys(L);
- const foto=()=>Object.fromEntries(ks.map(k=>[k,JSON.stringify(get(P,k))])),A=foto(),antes=criticas(P,eng);
+function corregirTodo(P,eng){const L=Object.fromEntries(campos(P).concat(altCampos(P),[altKey(P)[0],'objetivos.especificos','problema.det'].map(k=>[k,{'objetivos.especificos':'Objetivos específicos','problema.det':'Árbol de problemas desarrollado'}[k]||'Justificación de la alternativa seleccionada'])));(eng.estCampos?eng.estCampos():[]).forEach(k=>L[k]=({'g.alts':'Costos de las alternativas',inv:'Presupuesto de inversión',gantt:'Cronograma'})[k]||'');const ks=Object.keys(L);
+ const foto=()=>Object.fromEntries(ks.map(k=>[k,JSON.stringify(get(P,k))])),A0=foto(),antes0=criticas(P,eng);estimarDatos(P,eng).forEach(x=>{L[x.campo]=L[x.campo]||x.titulo});
+ const A=foto(),antes=criticas(P,eng); // lo que se deshace si algo empeora son los textos, no los costos estimados
  const pon=j=>ks.forEach(k=>{if(JSON.stringify(get(P,k))!==j[k])setp(P,k,j[k]===undefined?undefined:JSON.parse(j[k]))});
  for(let i=0;i<4;i++){const f=JSON.stringify(foto());corregirSinIA(P,eng,null);corrigeMontosBenef(P,eng);if(JSON.stringify(foto())===f)break}
  let quedan=criticas(P,eng);const ids=new Set(antes.map(x=>x.id.replace(/\d+$/,'')+(/^obs/.test(x.id)?x.t:'')));
  if(quedan.length>antes.length||quedan.some(x=>!ids.has(x.id.replace(/\d+$/,'')+(/^obs/.test(x.id)?x.t:'')))){pon(A);quedan=antes}
- const B=foto(),log=ks.filter(k=>A[k]!==B[k]).map(k=>({campo:k,titulo:L[k]||k,antes:A[k]===undefined?undefined:JSON.parse(A[k])}));
- return {log,antes,quedan}}
+ const B=foto(),log=ks.filter(k=>A0[k]!==B[k]).map(k=>({campo:k,titulo:L[k]||k,antes:A0[k]===undefined?undefined:JSON.parse(A0[k])}));
+ return {log,antes:antes0,quedan}}
 /* Lo que el checklist observa y el estudio ya sabe: beneficiarios y montos citados, y la justificación de la alternativa que falta. */
 function corrigeMontosBenef(P,eng){let C={};try{C=eng.calc(P)}catch(e){}const V=vista(P,C),cambia=(k,a,b)=>{const v=get(P,k),t=txt(v);if(!t.includes(a))return;const n=t.split(a).join(b);setp(P,k,Array.isArray(v)?n.split('\n'):n)};
  if(V.benef>0)benefMalos(P,V).forEach(m=>cambia(m.k,m.raw,m.raw.replace(/^[\d.]+/,fmtN(V.benef))));
@@ -404,7 +407,7 @@ TEXTO ACTUAL: ${cur||'(vacío)'}`;
 /* Ciclo: checklist → analista IA (una vez, y solo si el texto cambió desde la última revisión) → el redactor corrige en paralelo
    solo los campos observados → ronda 2 solo para lo que el checklist aún marca. Las observaciones IA de nivel aviso no se reescriben: van a la hoja interna. */
 const firma=P=>{const t=JSON.stringify(textos(P))+JSON.stringify([P.v&&[P.v.benefDir,P.v.montoEst,P.v.alt1,P.v.alt2,P.v.mantCosto],P.g&&[P.g.benef],P.claves&&[P.claves.comuna,P.claves.erd,P.claves.pladeco]]);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
-async function ciclo(sample,P,eng,opts){const o=opts||{};arreglosRapidos(P,eng,o.onEdit);const rondas=o.rondas||2,log=[],antes=auditar(P,eng);let det=antes,ia=[];
+async function ciclo(sample,P,eng,opts){const o=opts||{};estimarDatos(P,eng);arreglosRapidos(P,eng,o.onEdit);const rondas=o.rondas||2,log=[],antes=auditar(P,eng);let det=antes,ia=[];
  const step=m=>{o.onStep&&o.onStep(m)},L=Object.fromEntries(campos(P));
  for(let r=0;r<rondas;r++){
   if(r===0){const prev=P.auditoria,H=huellas(P),ds=datosSig(P,eng),prevH=prev&&prev.huellas,base=prev&&Array.isArray(prev.iaTodo)?prev.iaTodo:[];
@@ -553,7 +556,7 @@ ${doc}`;
 
 /* ---------- Orquestador: coordina a los agentes y deja un informe ---------- */
 async function orquestar(sample,P,eng,opts){const o=opts||{},step=m=>{o.onStep&&o.onStep(m)},pasos=[],t0=Date.now();
- const C0=eng.calc(P),antes=auditar(P,eng);
+ const antes=auditar(P,eng);step('Motor de cálculo: estimando los costos que faltan…');const est=estimarDatos(P,eng),C0=eng.calc(P);
  // 1. Investigador territorial
  step('Investigador territorial: reuniendo datos del territorio…');
  const TRr=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:null),K=P.claves||{};const EC=TRr&&TRr.erdDe(K.region||(P.meta&&P.meta.region));const inv=[];
@@ -577,7 +580,7 @@ async function orquestar(sample,P,eng,opts){const o=opts||{},step=m=>{o.onStep&&
  pasos.push({agente:'Normativo',estado:nor.some(x=>/^Pendiente/.test(x))?'aviso':'ok',items:nor.length?nor:['Sin anexos que revisar para esta vía.']});
  // 3. Cálculo
  const V=vista(P,C0),obsE=(eng.observaciones?eng.observaciones(P,C0):[]).filter(x=>x.nivel==='error');
- pasos.push({agente:'Motor de cálculo',estado:obsE.length?'error':'ok',items:[`Beneficiarios directos: ${V.benef?fmt(V.benef):'sin dato'}.`,`Monto total: ${V.monto?'$'+fmt(V.monto):'sin dato'}${V.totUTM?' ('+fmt(V.totUTM)+' UTM)':''}.`].concat(obsE.map(x=>'Falta: '+x.t))});
+ pasos.push({agente:'Motor de cálculo',estado:obsE.length?'error':'ok',items:[`Beneficiarios directos: ${V.benef?fmt(V.benef):'sin dato'}.`,`Monto total: ${V.monto?'$'+fmt(V.monto):'sin dato'}${V.totUTM?' ('+fmt(V.totUTM)+' UTM)':''}.`].concat(est.map(x=>x.t),obsE.map(x=>'Falta: '+x.t))});
  // 3a. Limpieza determinística de los textos ya redactados (marcadores sobrantes, números de tabla, ficha IDI en vías)
  try{const ed0=P.edit||{};campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&!usr(P,k)).forEach(k=>{const t=txt(get(P,k));if(!t)return;const c=pulir(t,P,k);if(c&&c!==t){setp(P,k,c);o.onEdit&&o.onEdit(k)}});
   ['causas','efectos'].forEach(c=>{if(usr(P,'problema.'+c)||!P.problema||typeof P.problema[c]!=='string')return;const t=P.problema[c],n=t.split('\n').map(l=>l.trim()).filter(l=>l&&!esMetaL(l)&&!(c==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>pulir(l,P,'problema.'+c)).join('\n');if(n!==t){P.problema[c]=n;o.onEdit&&o.onEdit('problema.'+c)}});const DT=P.problema&&P.problema.det;if(DT&&!usr(P,'problema.det'))['c','e'].forEach(z=>(DT[z]||[]).forEach(x=>{if(x&&x.d)x.d=pulir(x.d,P,'problema.det')}))}catch(e){}
@@ -590,7 +593,7 @@ try{arreglosRapidos(P,eng,o.onEdit)}catch(e){}
   try{const d=await arbolDet(sample,P,eng,{ficha:o.ficha});['c','e'].forEach(z=>{d[z]=(d[z]||[]).filter(x=>x&&!esMetaL(x.t)&&!esMetaL(x.d))});P.problema.det=d;P.redactado=P.redactado||{};P.redactado['problema.det']=Date.now();red.push({campo:'problema.det',titulo:'Causas y efectos desarrollados',palabras:d.c.concat(d.e).reduce((a,x)=>a+x.d.split(/\s+/).length,0),antes:''});
    if(!usr(P,'problema.causas')){P.problema.causas=d.c.map(x=>x.t).join('\n');P.redactado['problema.causas']=Date.now();o.onEdit&&o.onEdit('problema.causas')}if(!usr(P,'problema.efectos')){P.problema.efectos=d.e.map(x=>x.t).join('\n');P.redactado['problema.efectos']=Date.now();o.onEdit&&o.onEdit('problema.efectos')}}
   catch(e){red.push({campo:'problema.det',error:String(e&&e.message||e)})}};
- if(sample){const ed=P.edit||{};const b0=Date.parse('2026-12-14T23:15:00Z'),b1=Date.parse('2026-12-15T00:50:00Z');if(P.redactado&&!P.fixCorte){Object.keys(P.redactado).forEach(k=>{const t=P.redactado[k];if(t>=b0&&t<=b1&&PROSA[k])delete P.redactado[k]});P.fixCorte=1}const XJ=extraJust(P,C0),sigJ={'v.altJust':JSON.stringify(XJ.alternativas||null),'v.benefJust':JSON.stringify(XJ.zona_area_influencia||null)+String(P.v&&P.v.benefDir)};P.justSig=P.justSig||{};Object.keys(sigJ).forEach(k=>{if(P.redactado&&P.justSig[k]!==sigJ[k])delete P.redactado[k];P.justSig[k]=sigJ[k]});
+ if(sample){const ed=P.edit||{};const b0=Date.parse('2026-12-14T23:15:00Z'),b1=Date.parse('2026-12-15T00:50:00Z');if(P.redactado&&!P.fixCorte){Object.keys(P.redactado).forEach(k=>{const t=P.redactado[k];if(t>=b0&&t<=b1&&PROSA[k])delete P.redactado[k]});P.fixCorte=1}const XJ=extraJust(P,C0),kJ=altKey(P)[0],sigJ={...(kJ!=='v.altJust'?{[kJ]:JSON.stringify(XJ.alternativas||C0.alts||null)}:{}),'v.altJust':JSON.stringify(XJ.alternativas||null),'v.benefJust':JSON.stringify(XJ.zona_area_influencia||null)+String(P.v&&P.v.benefDir)};P.justSig=P.justSig||{};Object.keys(sigJ).forEach(k=>{if(P.redactado&&P.justSig[k]!==sigJ[k])delete P.redactado[k];P.justSig[k]=sigJ[k]});
   const plan=planDoc(P),escritos=campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&txt(get(P,k))&&(ed[k]||(P.redactado||{})[k]));const ks=plan.orden.concat(campos(P).map(x=>x[0])).filter((k,i,a)=>a.indexOf(k)===i).filter(k=>PROSA[k]&&!usr(P,k)&&(o.forzar||!(P.redactado||{})[k]));
   let hechos=0;const uno=async k=>{
    try{const nuevo=await redactarCampo(sample,P,eng,k,{plan,hechos:escritos,ficha:o.ficha,erd:EC?{nombre:EC.nombre,periodo:EC.periodo,lineamiento:K.erd,...(EC.estado!=='vigente'?{vigencia:'Sin confirmar: cita su nombre y período, y no la llames vigente.'}:{})}:null});
