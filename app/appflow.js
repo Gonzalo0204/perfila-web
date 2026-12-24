@@ -585,10 +585,11 @@ function agDet(P){useP(P);const a0=PerfilaAg.auditar(P,G).score,L=PerfilaAg.corr
 // Marca una observación como corregida: queda cerrada mientras su sección y los DATOS no cambien.
 function agCierra(P,o,via){const A=P.auditoria;o.estado='corregida';o.via=via;o.err='';PerfilaAg.cerrarObs(P,G,o);if(A){A.huellas=A.huellas||{};if(o.campo)A.huellas[o.campo]=PerfilaAg.huellaCampo(P,o.campo);(o.det||[]).forEach(c=>{A.huellas[c.campo]=PerfilaAg.huellaCampo(P,c.campo)})}}
 // Reescribe una sección con IA atendiendo todas sus observaciones; verifica sin IA y revierte si empeora.
-async function agReescribe(P,k,obs){const sm=SAMPLE||null;if(!sm)throw new Error('sin IA');useP(P);const prev=agTxt(get(P,k)),a0=PerfilaAg.auditar(P,G).score;
- const nuevo=await PerfilaAg.redactor(sm,P,G,k,obs.map(o=>({t:o.t,sug:o.sug})),{obligatoria:1});if(!nuevo||!nuevo.trim())throw new Error('sin texto');
+// forzar: el usuario pidió el texto nuevo. Se deja siempre (puede deshacerlo) y se avisa qué criterio quedó por revisar.
+async function agReescribe(P,k,obs,forzar){const sm=SAMPLE||null;if(!sm)throw new Error('sin IA');useP(P);const prev=agTxt(get(P,k)),A0=PerfilaAg.auditar(P,G),a0=A0.score;
+ const nuevo=await PerfilaAg.redactor(sm,P,G,k,obs.map(o=>({t:o.t,sug:o.sug})),{obligatoria:1});if(!nuevo||!nuevo.trim())throw Object.assign(new Error('la IA respondió sin un texto utilizable'),{code:'vacio'});
  agPone(P,k,nuevo);markEdit(P,k);PerfilaAg.corregirSinIA(P,G,null);
- if(PerfilaAg.auditar(P,G).score<a0){agPone(P,k,prev);return {ok:false,prev}}return {ok:true,prev}}
+ const A1=PerfilaAg.auditar(P,G);if(A1.score<a0){if(forzar){const n=A1.items.find(x=>x.ok===false&&!A0.items.some(y=>y.id===x.id&&y.ok===false));return {ok:true,prev,aviso:n?n.accion||n.t:'el checklist bajó de '+a0+' a '+A1.score}}agPone(P,k,prev);return {ok:false,prev}}return {ok:true,prev}}
 async function agIA(i){const P=projs[cur],A=P&&P.auditoria,o=A&&A.ia&&A.ia[i];if(!o||!o.campo||o.estado==='corrigiendo')return;if(!SAMPLE){o.err='la IA no está disponible';agRedibuja();return}
  o.estado='corrigiendo';o.err='';agRedibuja();
  try{const r=await agReescribe(P,o.campo,[o]);if(r.ok){o.antes=r.prev;agCierra(P,o,'con IA')}else{o.estado='';o.err='la reescritura bajaba el cumplimiento: se mantuvo el texto anterior'}A.despues=PerfilaAg.auditar(P,G);touch()}

@@ -313,20 +313,31 @@ function corregirSinIA(P,eng,onEdit){const L=Object.fromEntries(campos(P).concat
  const md=motorDesfasado(P,eng);if(md)paso('CAE, VAC, O&M y vida útil sincronizados con el motor de cálculo'+(md.malos.length?' (cifras sin respaldo: '+md.malos.slice(0,4).join(', ')+')':''),()=>setp(P,md.k,md.nuevo));
  const log=[];ks.forEach(k=>{if(mot[k]){log.push({tipo:'sin IA',campo:k,titulo:L[k]||k,obs:mot[k],antes:orig[k]});onEdit&&onEdit(k)}});return log}
 
+/* Lo que se sabe de cada alternativa para describirla: montos por asignación, partidas del presupuesto oficial (alternativa 1) y la solución de la otra. */
+function datosAlternativa(P,campo){const m=/(?:^|\.)alts?\.?(\d+)\.desc$/.exec(campo);if(!m)return null;const via=/^v\./.test(campo),n=via?+m[1]:+m[1]+1,CH=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null;
+ const L=via?[P.v&&P.v.alt1,P.v&&P.v.alt2]:(P.g&&P.g.alts)||P.alts||[],a=L[n-1]||{},corta=(x,i)=>{const d=String((x&&x.desc)||'');return CH?CH.descCorta(d,via||P.g?P:null,i):d.slice(0,420)};
+ const mo={};[['obra','obras_civiles'],['eqm','equipamiento'],['eq','equipos']].forEach(([k,t])=>{if(num(a[k]))mo[t]='$'+fmt(num(a[k]))});
+ return {alternativa:n,nombre:a.nombre||'',proceso_de_la_iniciativa:CH&&(P.g||P.v)?CH.proceso(P):'',solucion_definida:CH&&P.g?CH.altDef(P,n-1):corta(a,n-1),componentes_con_monto:Object.keys(mo).length?mo:undefined,
+  partidas_del_presupuesto_oficial:n===1?((P.pptoDet||{}).items||[]).map(x=>x&&x[1]).filter(Boolean).slice(0,40):undefined,
+  otras_alternativas:L.map((x,i)=>i===n-1||!x?null:{alternativa:i+1,solucion:corta(x,i),partidas:i===0?((P.pptoDet||{}).items||[]).map(y=>y&&y[1]).filter(Boolean).slice(0,40):undefined}).filter(Boolean)}}
 async function redactor(sample,P,eng,campo,obs,opt){opt=opt||{};const C=eng.calc(P),V=vista(P,C),L=Object.fromEntries(campos(P).concat(altCampos(P)));
  const cur=txt(get(P,campo));
  const reg=REGLAS.replace('{B}',V.benef?fmt(V.benef):'[DATO PENDIENTE]').replace('{M}',V.monto?'$'+fmt(V.monto):'[DATO PENDIENTE]');
  const forma=/causas|efectos/.test(campo)?'Entrega una causa o efecto por línea (entre 3 y 6), sin viñetas ni numeración, cada uno con una frase explicativa.':campo==='meta.nombre'?'Entrega solo el nombre en una línea: proceso + objeto + localización (sector y comuna), sin comillas.':'Entrega solo el texto final, en párrafos separados por una línea en blanco, sin títulos.';
- const prompt=`Eres el redactor técnico de un estudio preinversional chileno (Sistema Nacional de Inversiones / Gobierno Regional). Corrige "${L[campo]||campo}" según estas observaciones del analista${opt.obligatoria?' (CORRECCIÓN OBLIGATORIA: el texto nuevo debe resolver cada punto; usa solo las cifras de DATOS, que vienen del motor de cálculo, y si falta un dato escribe [DATO PENDIENTE: qué falta])':''}:
+ const DA=opt.obligatoria?datosAlternativa(P,campo):null;
+ const prompt=`Eres el redactor técnico de un estudio preinversional chileno (Sistema Nacional de Inversiones / Gobierno Regional). Corrige "${L[campo]||campo}" según estas observaciones del analista${opt.obligatoria?' (CORRECCIÓN OBLIGATORIA: el texto nuevo debe resolver cada punto; usa solo las cifras de DATOS, que vienen del motor de cálculo, y si falta un dato, omite esa afirmación)':''}:
 ${obs.map(o=>'- '+o.t+(o.sug?' → '+o.sug:'')).join('\n')}
 ${reg}
 Un solo mensaje por párrafo, expresado en su primera oración; define las siglas; si una afirmación no tiene respaldo en los datos, suavízala o elimínala.
 ${forma}
-${PROSA[campo]&&campo!=='problema.central'?planPara(P,campo)+'\n':''}DATOS: ${JSON.stringify(opt.obligatoria&&/alternativ|CAE|VAC|O&M|mantenci|vida/i.test(obs.map(o=>o.t+' '+(o.sug||'')).join(' '))?resumen(P,C):resumenPara(P,C,campo))}
+${opt.obligatoria?'No escribas marcas [DATO PENDIENTE] ni anuncies qué dato falta: esta instrucción prevalece sobre la anterior. Escribe solo lo que se puede afirmar con los datos.\n':''}${DA?ESTDE(campo)+' Puedes nombrar las obras propias de ese tipo de intervención, sin inventar cantidades, especificaciones, marcas ni costos.\nALTERNATIVA QUE DEBES DESCRIBIR: '+JSON.stringify(DA)+'\n':''}${PROSA[campo]&&campo!=='problema.central'?planPara(P,campo)+'\n':''}DATOS: ${JSON.stringify(opt.obligatoria&&/alternativ|CAE|VAC|O&M|mantenci|vida/i.test(obs.map(o=>o.t+' '+(o.sug||'')).join(' '))?resumen(P,C):resumenPara(P,C,campo))}
 TEXTO ACTUAL: ${cur||'(vacío)'}`;
- const r=await pide(sample,prompt,'corregir');let s=String(r&&r.text||'').trim().replace(/^```\w*\n?|```$/g,'').trim();
+ const r=await pide(sample,prompt,'corregir');let s=String(r&&r.text||'').trim().replace(/^```\w*\n?|```$/g,'').trim(),faltan=[];
+ // Una marca bajaba el checklist y el texto pedido por el usuario se descartaba: lo que falta va a la hoja de revisión interna.
+ if(opt.obligatoria&&LIMP()){const q=LIMP().sinPendientes(s);s=q.texto;faltan=q.faltan}
  if(campo==='meta.nombre')s=s.split('\n')[0].replace(/^["“]|["”]$/g,'');else if(/causas|efectos/.test(campo))s=limpio(s).split('\n').map(l=>l.trim()).filter(l=>l&&!esMetaL(l)&&!(/causas/.test(campo)?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>pulir(l,P,campo)).join('\n');else s=pulir(sinAutocritica(limpio(s),P,campo),P,campo);
  if(esCampoCelda(campo)&&LIMP())s=LIMP().sinTablaMd(s);
+ if(faltan.length){P.revNotas=P.revNotas||{};P.revNotas[campo]=(P.revNotas[campo]||[]).concat(faltan.map(d=>'Dato que faltó al redactar (no se escribió en el texto): '+d)).slice(-12)}
  return s}
 
 /* Ciclo completo: checklist → analista IA → redactor corrige → se repite (máx. rondas). onStep(msg) informa avance. */
@@ -374,7 +385,8 @@ const ESTILO={
  ofe:'Estructura: (1) qué oferta existe hoy, con cantidades y capacidad; (2) en qué condición está y qué limita su uso; (3) la brecha que deja frente a la demanda.',
  dem:'Estructura: (1) quién demanda el servicio y cuántos son, con fuente y año; (2) cómo se calcula y proyecta la demanda; (3) qué déficit resulta frente a la oferta.',
  gen:'Estructura: una idea por párrafo; abre con la afirmación principal y respáldala con datos; cierra conectando con el problema central.'};
-const ESTDE=k=>/alts\.\d+\.desc/.test(k)?'Estructura: un solo párrafo de 60 a 110 palabras con las obras de esta alternativa, sus materiales y en qué se diferencia de la otra. Respeta el proceso de la iniciativa (un mejoramiento interviene lo existente: no es construcción nueva). No repitas inversión, VAC, CAE, déficit, población, catastro, ERD, PLADECO ni cambio climático: tienen su propio capítulo.':/altJust/.test(k)?'Estructura: (1) las dos alternativas y en qué se diferencian técnicamente; (2) la comparación de costos a precios sociales con VAC, CAE y CAE por beneficiario, citando las cifras exactas; (3) la decisión y sus razones (mantención, vida útil, riesgo) y los supuestos y su respaldo.':/benefJust/.test(k)?'Estructura: (1) criterio para delimitar el área de influencia y las zonas elegidas; (2) población directa con su desagregación por sexo y edad, fuente y año; (3) población indirecta y por qué no se sobredimensiona.':/situacion|politica|alcance/.test(k)?ESTILO.sit:/justificacion|alternativaBase|situacionBase|problema/.test(k)?ESTILO.just:/descripcion|desc$|gestion|mantTxt|terreno|localizacion|difusion/.test(k)?ESTILO.desc:/oferta/i.test(k)?ESTILO.ofe:/demanda/i.test(k)?ESTILO.dem:ESTILO.gen;
+const ES_ALTDESC=/(?:^|\.)alts?\.?\d+\.desc$/;
+const ESTDE=k=>ES_ALTDESC.test(k)?'Estructura: un solo párrafo de 60 a 110 palabras con las obras de esta alternativa, sus materiales y en qué se diferencia de la otra. Respeta el proceso de la iniciativa (un mejoramiento interviene lo existente: no es construcción nueva). No repitas inversión, VAC, CAE, déficit, población, catastro, ERD, PLADECO ni cambio climático: tienen su propio capítulo.':/altJust/.test(k)?'Estructura: (1) las dos alternativas y en qué se diferencian técnicamente; (2) la comparación de costos a precios sociales con VAC, CAE y CAE por beneficiario, citando las cifras exactas; (3) la decisión y sus razones (mantención, vida útil, riesgo) y los supuestos y su respaldo.':/benefJust/.test(k)?'Estructura: (1) criterio para delimitar el área de influencia y las zonas elegidas; (2) población directa con su desagregación por sexo y edad, fuente y año; (3) población indirecta y por qué no se sobredimensiona.':/situacion|politica|alcance/.test(k)?ESTILO.sit:/justificacion|alternativaBase|situacionBase|problema/.test(k)?ESTILO.just:/descripcion|desc$|gestion|mantTxt|terreno|localizacion|difusion/.test(k)?ESTILO.desc:/oferta/i.test(k)?ESTILO.ofe:/demanda/i.test(k)?ESTILO.dem:ESTILO.gen;
 /* Plan del documento: cada tema y cada cifra tiene un solo capítulo dueño; los demás solo remiten a él. */
 const TEMAS=[
  ['diagnostico','el diagnóstico de la situación actual: oferta existente, su estado, la brecha y la evidencia de terreno; pobreza y vulnerabilidad de la comuna',/situacion$|g\.ofertaDesc|textos\.oferta/],

@@ -100,6 +100,15 @@ const puntuacion=t=>String(t==null?'':t).replace(/(?<!\.)\.[ \t]*\.(?!\.)/g,'.')
 /* ---------- Datos faltantes: se quita la oración completa ---------- */
 // resolver(dato, i): texto → se inserta en lugar del marcador; null → no hay dato y se quita la oración entera; undefined → el marcador queda.
 // Nunca se borra solo el marcador: dejaba oraciones cortadas ("Para cuantificar esta causa se requiere y.").
+// Texto que la IA entregó con marcas de dato faltante: se quita la cola que lleva la marca (", con [DATO PENDIENTE: …].") o, si la marca va en medio, la oración.
+// Devuelve el texto sin marcas y la lista de datos que faltaban. Si todas las oraciones tenían marca, conserva lo que se entiende sin ella.
+const MARCA_G=/\(?\[(?:DATO PENDIENTE|PENDIENTE|Completar)\s*:?\s*([^\]]*)\]\)?/gi;
+function sinPendientes(t){const s=String(t==null?'':t),faltan=[];if(!/\[(?:DATO PENDIENTE|PENDIENTE|Completar)/i.test(s))return {texto:s,faltan};
+ const M=()=>new RegExp(MARCA_G.source,'i'),COLA=new RegExp(',\\s*(?:(?!'+MARCA_G.source+')[^,;.])*'+MARCA_G.source+'\\s*(?=[.;]?\\s*$)','i'),FIN=new RegExp('\\s+(?:con|en|de|del|por|para|mediante|según|a|al|y|sobre)?\\s*(?:el|la|los|las|un|una)?\\s*'+MARCA_G.source+'\\s*(?=[.;]?\\s*$)','i');
+ s.replace(MARCA_G,(m,d)=>{const x=String(d||'').trim();if(x&&!faltan.includes(x))faltan.push(x);return m});
+ const pasa=laxo=>s.split(/\n\s*\n/).map(p=>p.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>{if(!M().test(o))return o;let r=o.replace(COLA,'');if(M().test(r)&&laxo)r=r.replace(FIN,'');
+   if(M().test(r)||r.trim().split(/\s+/).length<5||/\s(es|son|está|están|alcanza|equivale|asciende|cuenta|considera|incluye|tiene|corresponde|consiste)\.?$/i.test(r.trim()))return '';return r.trim().replace(/[;,]?$/,x=>x?'.':'')}).filter(Boolean).join(' ')).filter(Boolean).join('\n\n').trim();
+ return {texto:pasa(false)||pasa(true),faltan}}
 function resolverMarcas(t,resolver){let i=0;const s=String(t==null?'':t).replace(/[ \t]*\(?\[(?:DATO PENDIENTE|PENDIENTE|Completar)\s*:\s*([^\]]+)\]\)?/gi,(m,d)=>{const r=resolver(d.trim(),i++);return r===undefined?m:r?' '+r:' \u0002'});
  if(s.indexOf('\u0002')<0)return s;
  return filtraOraciones(s,o=>o.includes('\u0002'),[]).replace(/\u0002/g,'').replace(/\n{3,}/g,'\n\n').trim()}
@@ -156,7 +165,7 @@ function problemasTexto(t){const s=String(t||''),p=[];
  VIEJAS.forEach(v=>{if(new RegExp('["“«‘]'+v,'i').test(s))p.push('remisión antigua: '+v)});
  return p}
 
-const API={NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,esProblema,resolverMarcas,esCortada,sinCortadas,siglas,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
+const API={NIEGA_RX,NIEGA_CTX,puntuacion,esOracion,fraseProblema,esProblema,sinPendientes,resolverMarcas,esCortada,sinCortadas,siglas,niegaRecintos,sinNegacionCatastro,norm,esMeta,sinMeta,partirTablas,tieneTablaMd,sinTablaMd,indiceDe,resolverRef,refsIndice,corregirConteoRecintos,problemasTexto,ALIAS};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.PerfilaLimpio=API;
 })(typeof window!=='undefined'?window:globalThis);
