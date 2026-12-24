@@ -36,7 +36,7 @@ function ejemplo(){const P=nuevo();Object.assign(P.meta,{region:'Metropolitana d
  P.textos.alcance='El SAR forma parte de la red de urgencia comunal, funciona en horario no hábil y atiende la demanda categorizada C4 y C5 y una parte de C3. Incorpora procedimientos diagnósticos y terapéuticos, radiografía osteopulmonar, exámenes de laboratorio y telemedicina.';
  P.textos.oferta='El CES Alejandro del Río es uno de los ocho centros dependientes de la Corporación Municipal de Puente Alto y el más antiguo de la comuna (inaugurado en 1939 como Casa de Socorros). Su SAPU funciona en 486 m² que no cumplen los estándares de superficie para recintos sanitarios ni son funcionales en conjunto, no cuenta con imagenología ni laboratorio y su equipamiento médico está obsoleto.';
  P.textos.localizacion='El gestor de red eligió emplazar el SAR contiguo al CES, lo que permite optimizar recintos, equipos y equipamiento existentes, y la población ya está habituada a concurrir a este establecimiento. El terreno tiene rol 331-2 y 3.625 m², y está ubicado en calle Gandarillas 115. Se aplicó la normativa del Certificado de Informaciones Previas N° 0885/26.\n\nLa obra exige reubicar la Bodega Comunal de Farmacia; el municipio se comprometió por carta a ejecutar esas obras y a entregar el terreno apto. El proyecto incluye además la remodelación de 114,4 m² y la construcción de 75,9 m² para reubicar el almacenamiento y la entrega de alimentos del PNAC.';
- P.textos.alternativaBase='Se descarta como solución, porque la superficie y la configuración del SAPU actual no permiten incorporar imagenología, laboratorio ni los recintos exigidos por el prototipo SAR. Las medidas de gestión (reforzar turnos) no resuelven la brecha de infraestructura ni de apoyo diagnóstico.';
+ P.textos.alternativaBase='La situación base optimizada, que mejora la gestión del dispositivo actual sin invertir en infraestructura, se descarta como solución, porque la superficie y la configuración del SAPU actual no permiten incorporar imagenología, laboratorio ni los recintos exigidos por el prototipo SAR. Las medidas de gestión (reforzar turnos) no resuelven la brecha de infraestructura ni de apoyo diagnóstico.';
  P.objetivos.general='Mejorar la accesibilidad, resolutividad y calidad de la atención de la red de urgencia en la comuna de Puente Alto.';
  P.objetivos.especificos='Otorgar atención médica inmediata a la población del área de influencia en horarios alternos a los de la APS.\nGestionar la demanda de urgencia que requiere referencia desde y hacia los hospitales La Florida y Sótero del Río.\nAplicar tratamientos y procedimientos que estabilicen o eviten el agravamiento de pacientes.\nDerivar y trasladar oportunamente y con seguridad los casos de mayor complejidad.\nCoordinar la continuidad de la atención, refiriendo a los policonsultantes a su CESFAM de origen.\nReferir los casos de víctimas de maltrato u otras patologías psicosociales detectadas.\nDisponer apoyo diagnóstico (imagenología y laboratorio) para la red comunal.\nHabilitar el dispositivo según la normativa de la autoridad sanitaria.';
  Object.assign(P.diag,{superficie:86.74,distritos:20,viviendas:190304,pobComuna:568086,pobRegion:7400741,pobreza:26.31,pobrezaPers:149463,extrema:5.01,extremaPers:28044,hacin:5.3,hacinViv:9493,supActual:486,influencia:'El área de influencia directa es el sector 8, donde se ubica el CES Alejandro del Río, más los sectores colindantes 4, 5, 6, 12, 13 y 14.',
@@ -57,6 +57,9 @@ function ejemplo(){const P=nuevo();Object.assign(P.meta,{region:'Metropolitana d
  P.ris[2][1]='Por adjuntar (rol 331-2, concesión, CIP 0885/26)';P.ris[4][1]='Aplica a remodelación de 114,4 m²';
  return P;}
 
+// Guía SAR (MDS, 10-02-2015): el CEA usa el menor valor entre las atenciones del año 10 y la capacidad máxima del dispositivo. Igual que core/modalidades/sni.json → sar.
+const SAR={capMax:65676,pobMin:30000,fuente:'Guía SAR (MDS, 2015)'};
+const nomAlt=(a,i)=>{const n=String((a||{}).nombre||'').trim();return /^A\d$/i.test(n)?n.toUpperCase():n||'A'+(i+1)};
 function calc(P){
  const inv=P.inv.map(r=>{const m=num(r.mercado);let s=num(r.social);const est=!s&&m>0;if(est)s=m*(FSOC[r.clase]||0.84);return {...r,mercado:m,social:s,estimado:est,frc:FRC[r.clase],anual:s*FRC[r.clase]}});
  const invM=inv.reduce((a,r)=>a+r.mercado,0),invS=inv.reduce((a,r)=>a+r.social,0);
@@ -65,17 +68,17 @@ function calc(P){
  const mM={obra:inv.filter(r=>r.clase==='obra'&&/obra/i.test(r.item)).reduce((a,r)=>a+r.mercado,0)*num(P.mant.obra)/100,eq:inv.filter(r=>r.clase==='eq'&&!/veh|ambul/i.test(r.item)).reduce((a,r)=>a+r.mercado,0)*num(P.mant.eq)/100,eqm:inv.filter(r=>r.clase==='eqm').reduce((a,r)=>a+r.mercado,0)*num(P.mant.eqm)/100};
  const CMm=mM.obra+mM.eq+mM.eqm,CMs=CMm/1.19;
  const COm={pers:num(P.op.pers),bys:num(P.op.bys)},COs={pers:COm.pers*num(P.op.fPers),bys:P.op.ivaBys?COm.bys/1.19:COm.bys};
- const D=P.demanda,at1=num(D.pobObj)*num(D.coef),at10=at1*Math.pow(1+num(D.crec)/100,9),den=(at1+at10)/2;
+ const D=P.demanda,at1=num(D.pobObj)*num(D.coef),at10=at1*Math.pow(1+num(D.crec)/100,9),den=Math.min(at10,SAR.capMax),topada=at10>SAR.capMax;
  const one=(a,o={})=>{const fi=o.fi||1,fo=o.fo||1,dd=o.den||den;const ct=num(a.valorTerreno);
   const comp={ter:ct*FRC.ter,cc:CC*fi*FRC.obra,ce:CE*fi*FRC.eqm,ceq:Ceq*fi*FRC.eq,co:(COs.pers+COs.bys)*fo,cm:CMs};
   const anual=Object.values(comp).reduce((x,y)=>x+y,0);return {comp,anual,cea:dd?anual/dd:0};};
  const alts=P.alts.map(a=>one(a));
  let best=0;alts.forEach((r,i)=>{if(r.cea<alts[best].cea)best=i});
- const sens=[['Caso base',one(P.alts[best])],['Inversión +20%',one(P.alts[best],{fi:1.2})],['Operación +10%',one(P.alts[best],{fo:1.1})],['Atenciones −10%',one(P.alts[best],{den:den*0.9})],['Solo atenciones del año 1',one(P.alts[best],{den:at1})]];
+ const sens=[['Caso base',one(P.alts[best])],['Inversión +20%',one(P.alts[best],{fi:1.2})],['Operación +10%',one(P.alts[best],{fo:1.1})],['Atenciones −10%',one(P.alts[best],{den:den*0.9})],['Solo atenciones del año 1',one(P.alts[best],{den:Math.min(at1,SAR.capMax)})]];
  const proy=[];for(let y=0;y<=12;y++){const p=num(D.pobObj)*Math.pow(1+num(D.crec)/100,y);proy.push([num(D.base)+y,p,p*num(D.coef)])}
  const finRows=[['Recursos humanos',COm.pers,num(P.fin.minsalPers)],['Mantención',CMm,num(P.fin.minsalMant)],['Bienes y servicios de consumo',COm.bys,num(P.fin.minsalBys)]];
  const finTot=finRows.reduce((a,r)=>[a[0]+r[1],a[1]+r[2]],[0,0]);
- return {inv,invM,invS,invTotal:invM+num(P.invOtros)+num(P.invAdm),CC,CE,Ceq,mM,CMm,CMs,COm,COs,at1,at10,den,alts,best,sens,proy,finRows,finTot,opShare:alts[best].anual?(alts[best].comp.co/alts[best].anual):0};
+ return {inv,invM,invS,invTotal:invM+num(P.invOtros)+num(P.invAdm),CC,CE,Ceq,mM,CMm,CMs,COm,COs,at1,at10,den,topada,alts,best,sens,proy,finRows,finTot,opShare:alts[best].anual?(alts[best].comp.co/alts[best].anual):0};
 }
 
 function observaciones(P,C){
@@ -85,6 +88,8 @@ function observaciones(P,C){
  if(!num(D.pobObj))add(5,'error','Falta la población objetivo.');
  if(num(D.pobObj)&&num(P.diag.pobComuna)&&(!D.alcance||D.alcance==='inscrita'||D.alcance==='comunal')&&num(D.pobObj)>num(P.diag.pobComuna))add(5,'error','La población objetivo supera la población comunal del Censo 2024.');
  if(num(D.pobObj)&&num(D.pobSectores)&&Math.abs(num(D.pobSectores)-num(D.pobObj))/num(D.pobObj)>0.15&&!String(D.respaldo).trim())add(5,'aviso',`Los sectores del área de influencia suman ${fmt(num(D.pobSectores))} habitantes según el Censo, distinto de la población objetivo de ${fmt(num(D.pobObj))}. Respáldala con la población inscrita validada (FONASA) o con el criterio de asignación usado.`);
+ if(num(D.pobObj)&&C.proy[10]&&C.proy[10][1]<SAR.pobMin)add(5,'aviso',`La población objetivo llega a ${fmt(C.proy[10][1])} personas en 10 años. La ${SAR.fuente} pide en general 30.000 habitantes: con menos, el Servicio de Salud debe fundar el proyecto por acceso o vulnerabilidad.`);
+ if(C.topada)add(5,'aviso',`La demanda del año 10 (${fmt(C.at10)} atenciones) supera la capacidad máxima de un SAR (${fmt(SAR.capMax)} al año, ${SAR.fuente}). El costo por atención se calcula con esa capacidad. Revisa la población objetivo o explica cómo se cubre la demanda restante.`);
  if(num(D.crec)>2.5)add(5,'aviso',`La tasa de crecimiento de ${String(D.crec).replace('.',',')}% anual es alta: ninguna región creció más de 2% al año entre los censos 2017 y 2024.`);
  if(!String(P.textos.politica).trim()||!String(P.textos.alcance).trim())add(1,'error','Faltan los textos de política sectorial o alcance (responde las preguntas clave para generarlos).');
  if(!lines(P.objetivos.especificos).length)add(2,'error','Faltan los objetivos específicos.');
@@ -98,7 +103,7 @@ function observaciones(P,C){
  if(num(P.invOtros))add(8,'aviso',`Hay $${fmt(num(P.invOtros))} en otros gastos (permisos, gastos administrativos) que deben incorporarse al presupuesto por asignación y a la evaluación.`);
  if(!P.ganttConfirmado)add(9,'aviso','La carta Gantt es referencial. Ajústala al cronograma y flujo de caja que exige la RIS.');
  if(!num(P.op.pers))add(10,'error','Faltan los costos de operación (personal).');
- if(P.alts.some(x=>/compra/i.test(x.terreno||'')&&!num(x.valorTerreno)))add(6,'aviso','Una alternativa considera compra de terreno pero no tiene valor: ingrésalo (tasación o avalúo comercial) para comparar el CEA.');
+ if(P.alts.some(x=>/compra/i.test(x.terreno||'')&&!num(x.valorTerreno)))add(6,'aviso','Una alternativa considera compra de terreno pero no tiene valor: ingrésalo (tasación o avalúo comercial). Sin ese valor las dos alternativas cuestan lo mismo y no se puede demostrar cuál conviene.');
  if(!num(P.diag.pobComuna))add(3,'error','Faltan los datos del Censo 2024 de la comuna: elige la comuna para completarlos.');
  if(!num(P.diag.pobreza))add(3,'aviso','Falta la tasa de pobreza comunal (estimación MDSF).');
  if(!P.diag.red.length)add(3,'aviso','Falta la producción de la red de urgencia comunal por establecimiento.');
@@ -179,7 +184,13 @@ function hojaRevision(P,D,o){const {Document,Paragraph,TextRun,Table,TableRow,Ta
  if(nk.length){X.push(H('5. Alertas del redactor (texto retirado del Word)'));X.push(Pp('Estas frases las escribió el redactor como advertencia. Se retiraron del preinversional para que quede firme; revisa si apuntan a un dato que debas corregir.'));X.push(TB(['Sección','Alerta'],[].concat(...nk.map(k=>(Array.isArray(nt[k])?nt[k]:[nt[k]]).map(f=>[k,String(f)]))).slice(0,60),[2400,6838]))}
  return new Document({creator:'Perfila',title:'Hoja de Revisión Interna',styles:{default:{document:{run:{font:'Arial',size:SZ}}}},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1134,bottom:1134,left:1134,right:1134}}},children:X}]})}
 // Dos pasadas: la primera arma el índice; la segunda lo usa para escribir las remisiones con el título exacto ("7.1. Oferta actual").
-function buildDoc(P,D,ctx){const c0=Object.assign({},ctx||{});delete c0._toc;let toc=null;try{toc=buildDoc0(P,D,c0).toc}catch(e){toc=null}return buildDoc0(P,D,Object.assign(c0,{_toc:toc||[]}))}
+function buildDoc(P,D,ctx){const c0=Object.assign({},ctx||{});delete c0._toc;delete c0._sinCont;let toc=null,sc=null;try{const r=buildDoc0(P,D,c0);sc=r.sinCont;toc=renumera(r.toc,sc)}catch(e){toc=null}return buildDoc0(P,D,Object.assign(c0,{_toc:toc||[],_sinCont:sc}))}
+// Títulos sin ningún contenido hasta el siguiente título de igual o mayor nivel.
+function titulosVacios(X){const S=new Set(),v=X.filter(x=>x&&!x.__vacio);const hay=(i,l)=>{for(let j=i+1;j<v.length;j++){const x=v[j];if(!x.__h)return true;if(x.__h<=l)return false;if(l===1&&hay(j,x.__h))return true}return false};
+ v.forEach((x,i)=>{if(x.__h&&!hay(i,x.__h))S.add(x.__k)});return S}
+// Índice de la segunda pasada. Una remisión a una sección que se omitió por falta de contenido apunta a su capítulo (al: título omitido).
+function renumera(toc,sc){if(!sc||!sc.size)return toc;let a=0,b=0,cap='';const out=[],al=[];toc.forEach(e=>{const fuera=sc.has(e.level+'|'+e.t);if(e.level===1){if(fuera){cap='';return}a++;b=0;cap=a+'.  '+e.t;out.push(Object.assign({},e,{title:cap}));return}
+ if(fuera){if(cap)al.push({title:cap,level:2,al:e.t});return}b++;out.push(Object.assign({},e,{title:a+'.'+b+'.  '+e.t}))});return out.concat(al)}
 function buildDoc0(P,D,ctx){
  // Formato calcado del preinversional SAR Alejandro del Río (SSMSO, julio 2026):
  // carta, márgenes 2,5/3 cm, Arial 10,5, títulos numerados 1. / 1.1., capítulos continuos, portada institucional e índice.
@@ -204,12 +215,12 @@ function buildDoc0(P,D,ctx){
  const limpiaR=t=>{let s=String(t);if(!L0||!s)return s;if(s.indexOf('|')>=0)s=L0.sinTablaMd(s).replace(/\n+/g,' ');if(L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}s=cortadas(s);if(CC&&CC.total&&s.length>120)s=L0.corregirConteoRecintos(s,CC).texto;if(CH0){s=CH0.pulirDoc(CH0.textoProceso(s,P),P);if(PROY)s=CH0.aniosCifras(s,PROY);if(ZUSO)s=CH0.usoSuelo(s,ZUSO)}if(IDX.length){if(CH0)s=CH0.refsTema(s,IDX);s=L0.refsIndice(s,IDX)}return L0.puntuacion(L0.siglas(s))};
  // Último seguro: oración cortada por un dato faltante ("… se requiere y.") fuera del Word y anotada en la hoja de revisión.
  const cortadas=s=>{if(!L0)return s;const r=L0.sinCortadas(s);r.quitadas.forEach(q=>LREV.push('Oración sin su dato, retirada del Word: '+q));return r.texto};
- const R=(t,o={})=>new TextRun({text:limpiaR(MARCA.test(String(t))?sinMarcas(t):String(t)), /* ningún [DATO PENDIENTE] llega al Word: va a la hoja de revisión */size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});
+ const R=(t,o={})=>{const s=limpiaR(MARCA.test(String(t))?sinMarcas(t):String(t)),r=new TextRun({text:s, /* ningún [DATO PENDIENTE] llega al Word: va a la hoja de revisión */size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});if(!s.trim())r.__v=1;return r};
  // Pendientes: en el texto solo un código corto [P-NN]; el detalle va a la Hoja de Revisión Interna.
  const PENDS=[];let capAct='Portada';
  const pcode=t=>{t=String(t||'').trim().replace(/\.$/,'');let e=PENDS.find(x=>x.falta.toLowerCase()===t.toLowerCase()&&x.cap===capAct);if(!e){e={id:'P-'+String(PENDS.length+1).padStart(2,'0'),cap:capAct,falta:t};PENDS.push(e)}return e.id};
  // Documento para ingreso oficial: nunca lleva marcas [P-NN]. El pendiente queda registrado solo en la Hoja de Revisión Interna.
- const PRUN=t=>{pcode(t);return new TextRun({text:''})};
+ const PRUN=t=>{pcode(t);const r=new TextRun({text:''});r.__v=1;return r};
  // Ajustes de redacción en todo el documento: contracciones y artículo ante "Municipalidad".
  const redac=s=>s.replace(/\bResolver el déficit de capacidad estimado en el diagnóstico para los ([^.]+)\./g,'Reducir el déficit de $1 estimado en el diagnóstico.').replace(/\(\s*(?:a\s+)?([\d.,]+)\s*(m|km)\s*\)\s*\(\s*a\s+\1\s*\2\s*\)/gi,'(a $1 $2)').replace(/,?\s*rol de aval[uú]o\s+0+(?:-0+)?(?=[\s,.;)]|$)/gi,'').replace(/\b([Ll]a )?alternativa (\d+) \((?:la )?alternativa \2\)/g,(m,la,n)=>(la||'')+'alternativa '+n).replace(/(?<!\p{L})de el\b/gu,'del').replace(/(?<!\p{L})a el\b/gu,'al').replace(/(?<!\.)\.\.(?!\.)/g,'.').replace(/(^|[.:;]\s+)Municipalidad de /g,'$1La Municipalidad de ').replace(/(?<!\p{L})(a cargo de|por|de|con|a|y|que|financiada por|responsable:?) Municipalidad de /gu,(m,a)=>a==='de'?'de la Municipalidad de ':a==='a'?'a la Municipalidad de ':a+' la Municipalidad de ');
  const MARCA=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]/i;
@@ -222,7 +233,7 @@ function buildDoc0(P,D,ctx){
  const md=(s,o={})=>{const out=[];const re=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/gi;let i=0,m;s=String(s);if(L0&&CC&&CC.total){const r=L0.corregirConteoRecintos(s,CC);if(r.cambios.length){s=r.texto;r.cambios.forEach(c=>LREV.push('Conteo de recintos: '+c))}const q=L0.sinNegacionCatastro(s,CC.total);if(q.quitadas.length){s=q.texto;q.quitadas.forEach(c=>LREV.push('Se quitó porque el catastro sí registra recintos: '+c))}}if(L0&&L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}if(MARCA.test(s))s=sinMarcas(s);if(/(á|án)\s+(con|mediante|en|por)(\s+y\s+con)?\s*[.;]/.test(s))s=sinTruncas(s);s=redac(cortadas(s));
   while((m=re.exec(s))){if(m.index>i)out.push(R(s.slice(i,m.index),o));if(m[1]!==undefined)out.push(PRUN(m[1]||'dato faltante'));else if(m[2]!==undefined)out.push(R(m[2],Object.assign({},o,{bold:true})));else out.push(R(m[3],Object.assign({},o,{it:true})));i=re.lastIndex}
   if(i<s.length)out.push(R(s.slice(i).replace(/\*\*|(^|\s)\*(?=\s)/g,'$1'),o));return out.length?out:[R('',o)]};
- const P_=(t,o={})=>new Paragraph({spacing:{after:160,line:264},alignment:o.al||AlignmentType.JUSTIFIED,children:[].concat(...(Array.isArray(t)?t:[t]).map(x=>typeof x==='string'?md(x):[x]))});
+ const P_=(t,o={})=>{const ch=[].concat(...(Array.isArray(t)?t:[t]).map(x=>typeof x==='string'?md(x):[x])),p=new Paragraph({spacing:{after:160,line:264},alignment:o.al||AlignmentType.JUSTIFIED,children:ch});if(ch.every(x=>x&&x.__v))p.__vacio=1;return p};
  const PPs=t=>String(t||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).map(s=>P_(s.replace(/\n/g,' ')));
  // Una tabla Markdown dentro de un texto se vuelve tabla nativa de Word (con su título); nunca se imprimen las barras.
  const PP=t=>{const s=String(t||'');if(!L0||s.indexOf('|')<0)return PPs(s);const out=[];L0.partirTablas(s).forEach((x,i,a)=>{if(x.t==='txt'){let v=x.s;if(a[i+1]&&a[i+1].t==='tabla')v=v.replace(/(^|[.!?]\s+)[^.!?\n]*:\s*$/,'$1');out.push(...PPs(v))}else if(x.head.length&&x.rows.length){const n=x.head.length,w0=Math.floor(W/n);out.push(T(x.head,x.rows,Array(n).fill(w0).map((v,k)=>k===0?W-w0*(n-1):v),{num:false}));out.push(CAP(x.head.length>1?x.head[0]+' por '+x.head.slice(1).join(', ').toLowerCase():x.head[0],'elaboración propia'))}});return out};
@@ -231,8 +242,10 @@ function buildDoc0(P,D,ctx){
  const txt=(v,t)=>v&&String(v).trim()?PP(v):[PEND(t)];
  let n1=0,n2=0;
  const TOC=[];
- const H1=t=>{n1++;n2=0;capAct=n1+'. '+t;TOC.push({title:n1+'.  '+t,level:1});return new Paragraph({heading:HeadingLevel.HEADING_1,children:[R(n1+'.  '+t,{bold:true,size:22})]})};
- const H2=t=>{n2++;TOC.push({title:n1+'.'+n2+'.  '+t,level:2});return new Paragraph({heading:HeadingLevel.HEADING_2,children:[R(n1+'.'+n2+'.  '+t,{bold:true})]})};
+  // Un título que quedó sin contenido (faltaba el dato) no se imprime: la primera pasada los detecta y la segunda los omite y renumera.
+ const SINC=(ctx&&ctx._sinCont)||new Set(),marcaH=(p,l,t)=>{p.__h=l;p.__k=l+'|'+t;return p},omite=t=>{const p=new Paragraph({children:[]});p.__vacio=1;return p};
+ const H1=t=>{if(SINC.has('1|'+t)){capAct=t;return omite(t)}n1++;n2=0;capAct=n1+'. '+t;TOC.push({title:n1+'.  '+t,level:1,t});return marcaH(new Paragraph({heading:HeadingLevel.HEADING_1,children:[R(n1+'.  '+t,{bold:true,size:22})]}),1,t)};
+ const H2=t=>{if(SINC.has('2|'+t))return omite(t);n2++;TOC.push({title:n1+'.'+n2+'.  '+t,level:2,t});return marcaH(new Paragraph({heading:HeadingLevel.HEADING_2,children:[R(n1+'.'+n2+'.  '+t,{bold:true})]}),2,t)};
  const LI=t=>new Paragraph({numbering:{reference:'bul',level:0},spacing:{after:60,line:264},alignment:AlignmentType.JUSTIFIED,children:md(String(t))});
  const LIS=(t,falta)=>{const l=lines(t);return l.length?l.map(LI):[PEND(falta)]};
  const CEdet=(P,campo,tc,falta)=>{const DT=(P.problema.det||{})[tc]||[],l=lines(P.problema[campo]);if(!l.length||!l.some(x=>DT.some(d=>d.t===x.trim())))return LIS(P.problema[campo],falta);return l.map(x=>{const d=DT.find(d=>d.t===x.trim());return d?P_([R(x.trim().replace(/[.\s]+$/,'')+'. ',{bold:true}),R(d.d)]):P_([R(x.trim(),{bold:true})])})};
@@ -443,7 +456,7 @@ function buildDoc0(P,D,ctx){
  X.push(H2('Área de Estudio e Influencia'));
  X.push(P_(`El área de estudio corresponde a la comuna de ${com}.`+(alc==='comunal'?' El área de influencia del proyecto es de carácter comunal: el SAR atenderá a la población de toda la comuna.':alc==='intercomunal'?` El área de influencia del proyecto es de carácter intercomunal y comprende las comunas de ${yb||'[comunas]'}.`:alc==='regional'?` El área de influencia del proyecto es de carácter regional y comprende la Región ${(M.region||'[región]').replace(/^Región\s+(de\s+)?/i,'')}.`:'')+(d.influencia?' '+d.influencia:'')));
  X.push(H2('Determinación del Área de Influencia'));X.push(...FU('influencia'));
- if(alc==='inscrita')X.push(De.sectores?P_(`El área de influencia del proyecto corresponde a los sectores ${De.sectores}`+(num(De.pobSectores)?`, con una población de ${fmt(num(De.pobSectores))} habitantes según el Censo.`:'.')):PEND('sectores o unidades vecinales del área de influencia'));
+ if(alc==='inscrita')X.push(De.sectores?P_(`El área de influencia del proyecto corresponde a ${/^(el |la |los |las |sector|barrio|villa|poblaci)/i.test(String(De.sectores).trim())?String(De.sectores).trim().replace(/^(El|La|Los|Las|Sector|Sectores)\b/,m=>m.toLowerCase()).replace(/^sectores/,'los sectores').replace(/^sector /,'el sector '):'los sectores '+De.sectores}`+(num(De.pobSectores)?`, con una población de ${fmt(num(De.pobSectores))} habitantes según el Censo.`:'.')):PEND('sectores o unidades vecinales del área de influencia'));
  else{X.push(P_(`La población del área de influencia se determina con el Censo de Población y Vivienda 2024 del INE y alcanza ${fmt(pA)} habitantes.`));
   if(alc==='intercomunal'&&De.zonaPob&&De.zonaPob.length){X.push(T(['Comuna','Población Censo 2024'],De.zonaPob.map(r=>[r[0],fmt(r[1])]).concat([bold(['Total',fmt(pA)])]),[5338,3500]));X.push(CAP('Población del área de influencia','INE, Censo 2024'));X.push(...FIG('zona'));}}
  X.push(H2('Análisis e Identificación de la Población Objetivo'));X.push(...FU('pobobj'));
@@ -515,7 +528,7 @@ function buildDoc0(P,D,ctx){
  X.push(P_('Una vez estimados los costos del proyecto, interesa conocer el costo unitario de la atención para el establecimiento SAR. Para ello se calcula el Costo Equivalente por Atención (CEA). Los costos estimados se corrigen por precios sociales para dar cuenta del verdadero costo que tiene para la sociedad el uso de esos recursos, y su suma anualizada se divide por el número de atenciones esperadas.'));
  X.push(P_([R('CEA = (CT×0,055 + CC×0,06881 + CE×0,09963 + Ceq×0,13267 + CO + CM) / atenciones esperadas',{bold:true})],{al:AlignmentType.CENTER}));
  X.push(P_('CEA: costo equivalente por atención; CT: costo del terreno; CC: costo de construcción; CE: costo de equipamiento; Ceq: costo de equipos; CO: costo de operación anual; CM: costo de mantención anual.'));
- X.push(P_('Los supuestos considerados son:'));['Tasa social de descuento de 5,5%','Valor de terreno recuperado en 100% al término de la vida útil del proyecto','Construcción con vida útil de 30 años','Vida útil de equipamiento de 15 años','Vida útil de equipos y vehículos de 10 años','Atenciones esperadas: promedio de las atenciones del año 1 y del año 10 ('+fmt(C.den)+')'].forEach(t=>X.push(LI(t)));
+ X.push(P_('Los supuestos considerados son:'));['Tasa social de descuento de 5,5%','Valor de terreno recuperado en 100% al término de la vida útil del proyecto','Construcción con vida útil de 30 años','Vida útil de equipamiento de 15 años','Vida útil de equipos y vehículos de 10 años',(C.topada?'Atenciones esperadas: capacidad máxima de un SAR ('+fmt(C.den)+'), porque la demanda del año 10 la supera':'Atenciones esperadas: las del año 10 ('+fmt(C.den)+'), que no superan la capacidad máxima de un SAR')].forEach(t=>X.push(LI(t)));
  X.push(H2('Precios Sociales'));X.push(...FU('precios'));
  X.push(T(['Tasas y parámetros','Valor'],[['Tasa social de descuento','5,5%'],['Factor ajuste tasa de cambio','1,00'],['Tasa arancelaria promedio','0,71%'],['Impuesto al valor agregado','19%'],['Factor corrección MOC',fmt2(num(P.op.fPers))],['Factor corrección MOSC','0,95'],['Factor corrección MONC','0,91'],['Costo social carbono equivalente ($/ton)','71.801']],[5838,3000]));X.push(CAP('Precios sociales','MDSF, Precios Sociales 2026'));
  X.push(H2('Consolidado de Precios Sociales'));
@@ -529,7 +542,7 @@ function buildDoc0(P,D,ctx){
  X.push(H1('Conclusiones'));
  X.push(P_(`De acuerdo con los antecedentes presentados en el estudio preinversional, el proyecto busca reducir el déficit de atención de urgencia de la comuna de ${com}, cuya demanda esperada alcanza ${fmt(C.at1)} atenciones al año frente a una producción actual de ${fmt(num(De.produccion))}.`));
  X.push(P_(`Para la evaluación se analizaron ${P.alts.length} alternativas: `+P.alts.map((a,i)=>`${a.nombre}, ${(a.desc||'').replace(/\.$/,'')}, con un CEA de ${$(C.alts[i].cea)}`).join('; ')+'.'));
- X.push(P_(`La alternativa de menor costo equivalente por atención es ${an.nombre}, con ${$(A.cea)} por atención y una inversión total de ${$(C.invTotal)}. Los resultados de la evaluación social respaldan la construcción del SAR${nomSAR?' '+nomSAR:''} en la comuna de ${com}.`));
+ const empA=C.alts.length>1&&C.alts.every(x=>Math.abs(x.cea-A.cea)/A.cea<0.001);X.push(P_(`${empA?'La alternativa seleccionada':'La alternativa de menor costo equivalente por atención'} es ${an.nombre}, con ${$(A.cea)} por atención y una inversión total de ${$(C.invTotal)}. Los resultados de la evaluación social respaldan la construcción del SAR${nomSAR?' '+nomSAR:''} en la comuna de ${com}.`));
  X.push(P_('En síntesis:'));X.push(...FU('concl'));
  }
  {const PD=P.pptoDet;if(PD&&(PD.items||[]).length&&((G3&&G3.esVia(P))||(G2&&G2.esGen(P)))){
@@ -550,7 +563,7 @@ function buildDoc0(P,D,ctx){
    footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({children:[PageNumber.CURRENT],size:18})]})]}),first:new Footer({children:[new Paragraph({children:[]})]})},
    children:X.filter(x=>x&&!x.__vacio)}]});
  if(LREV.length&&ctx&&ctx._toc){const u=Array.from(new Set(LREV));(P.revNotas=P.revNotas||{})['documento']=u.slice(0,40)}
- return {doc,calc:C,obs:O,pend:PENDS,toc:TOC,limpieza:LREV};
+ return {doc,calc:C,obs:O,pend:PENDS,toc:TOC,limpieza:LREV,sinCont:titulosVacios(X)};
 }
 function fmt1(n){return (Math.round(n*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})}
 function fmt2(n){return String(Math.round(n*100)/100).replace('.',',')}
@@ -571,19 +584,19 @@ function generar(P,soloVacios){
  put('meta.nombre',`Construcción Servicio de Atención Primaria de Urgencia de Alta Resolutividad (SAR) ${est}, ${com}`);const est0=estRaw;
  put('meta.comuna',K.comuna);put('meta.region',K.region);put('meta.institucion',K.institucion);
  if(K.fondo)P.meta.fuente=K.fondo;
- put('textos.politica',`La visión del Ministerio de Salud es que las personas, familias y comunidades tengan una vida más saludable. En coherencia con ella, la Subsecretaría de Redes Asistenciales busca posicionar la Atención Primaria de Salud (APS) como eje estratégico del sistema público, fortaleciendo su capacidad resolutiva y la integralidad de la atención bajo el modelo de Salud Familiar y Comunitaria.\n\nPese a los avances de la reforma de salud, persisten brechas de dotación, de equipamiento de apoyo diagnóstico y de infraestructura. Para acercar la atención de urgencia a las personas, el Ministerio de Salud definió la estrategia de Servicios de Atención Primaria de Urgencia de Alta Resolutividad (SAR), que continúan la atención de los SAPU, amplían su horario e incorporan apoyo diagnóstico de imagenología, laboratorio y telemedicina.\n\nEn este marco, ${ss} incorporó en su planificación un dispositivo SAR en la comuna de ${com}. Este documento presenta el estudio preinversional del SAR ${est} para postular a la etapa de ejecución.`);
+ put('textos.politica',`La visión del Ministerio de Salud es que las personas, familias y comunidades tengan una vida más saludable. En coherencia con ella, la Subsecretaría de Redes Asistenciales busca posicionar la Atención Primaria de Salud (APS) como eje estratégico del sistema público, fortaleciendo su capacidad resolutiva y la integralidad de la atención bajo el modelo de Salud Familiar y Comunitaria.\n\nPese a los avances de la reforma de salud, persisten brechas de dotación, de equipamiento de apoyo diagnóstico y de infraestructura. Para acercar la atención de urgencia a las personas, el Ministerio de Salud definió la estrategia de Servicios de Atención Primaria de Urgencia de Alta Resolutividad (SAR), que continúan la atención de los SAPU, amplían su horario e incorporan apoyo diagnóstico de imagenología, laboratorio y telemedicina.\n\nEn este marco, ${/^el /i.test(ss)?ss:'el '+ss} incorporó en su planificación un dispositivo SAR en la comuna de ${com}. Este documento presenta el estudio preinversional del SAR ${est} para postular a la etapa de ejecución.`);
  put('textos.alcance',`El SAR ${est} formará parte de la red de urgencia de la comuna de ${com}. Funcionará en horario no hábil y atenderá la demanda categorizada C4 y C5 y una parte de C3, derivando a ${hosp} los casos de mayor complejidad. Incorpora procedimientos diagnósticos y terapéuticos, radiografía osteopulmonar, exámenes de laboratorio y telemedicina.`);
  put('objetivos.general',`Mejorar la accesibilidad, resolutividad y calidad de la atención de urgencia de la red de atención primaria en la comuna de ${com}.`);
  put('objetivos.especificos',[`Otorgar atención médica de urgencia oportuna a la población del área de influencia del SAR ${est}, en horarios alternos a los de la APS.`,`Gestionar la demanda de urgencia que requiere referencia desde y hacia ${hosp}.`,'Aplicar tratamientos y procedimientos que estabilicen o eviten el agravamiento de los pacientes.','Derivar y trasladar oportunamente y con seguridad los casos de mayor complejidad.','Coordinar la continuidad de la atención, refiriendo a los policonsultantes a su centro de salud de origen.','Disponer apoyo diagnóstico de imagenología y laboratorio para la red comunal.','Habilitar el dispositivo según la normativa de la autoridad sanitaria.'].join('\n'));
- put('diag.influencia',K.sectores?`El área de influencia directa corresponde a ${K.sectores}, donde se ubica el ${est0}.`:`El área de influencia directa corresponde al territorio que actualmente atiende el ${est0}.`);
+ put('diag.influencia',K.sectores?`El área de influencia directa corresponde a ${/^sector /i.test(K.sectores)?'el '+K.sectores.replace(/^S/,'s'):K.sectores}, donde se ubica el ${est0}.`:`El área de influencia directa corresponde al territorio que actualmente atiende el ${est0}.`);
  put('diag.supActual',K.supActual);
  put('textos.oferta',K.reemplazaSapu?`Actualmente la atención de urgencia de atención primaria del sector se entrega en el ${/^sapu/i.test(est0)?est0:'SAPU '+est0}, que funciona en ${K.supActual?K.supActual.toLocaleString('de-DE')+' m²':'[superficie] m²'} y registró ${K.produccion?Math.round(K.produccion).toLocaleString('de-DE'):'[número]'} atenciones en el último año. `+(K.problemas.includes('infra')?'Sus recintos no cumplen los estándares de superficie para recintos sanitarios ni son funcionales en conjunto. ':'')+(K.problemas.includes('diag')?'No cuenta con imagenología ni laboratorio. ':'')+(K.problemas.includes('equipos')?'Su equipamiento médico está obsoleto. ':''):`Actualmente el sector no cuenta con un dispositivo de urgencia de atención primaria; la población consulta en ${hosp}.`);
  const sel=(K.problemas||[]).map(k=>PROBLEMAS[k]).filter(Boolean);
  put('problema.central',`Insuficiente capacidad resolutiva de la atención de urgencia de atención primaria en el área de influencia del ${est0}, lo que impide a la población acceder a una atención de urgencia oportuna y de calidad.`);
  put('problema.causas',sel.map(x=>x.c).join('\n'));
- put('problema.efectos',[...new Set(sel.map(x=>x.e).concat(['Insatisfacción usuaria.']))].join('\n'));
+ put('problema.efectos',[...new Set(sel.map(x=>x.e).concat(sel.some(x=>/insatisfacci/i.test(x.e))?[]:['Insatisfacción usuaria.']))].join('\n'));
  put('demanda.pobObj',K.pobObj);if(K.alcance){P.demanda.alcance=K.alcance;P.demanda.zona=(K.zona||[]).slice();P.demanda.pctPublico=K.pctPublico==null?100:K.pctPublico;P.demanda.pobArea=K.pobArea||0;P.demanda.zonaPob=(K.zonaPob||[]).slice();}put('demanda.sectores',K.sectores);put('demanda.produccion',K.produccion);
- put('textos.alternativaBase',`Se descarta como solución, porque la superficie y la configuración del ${K.reemplazaSapu?'SAPU actual':'establecimiento actual'} no permiten incorporar imagenología, laboratorio ni los recintos exigidos por el prototipo SAR del Ministerio de Salud. Las medidas de gestión, como reforzar turnos, no resuelven la brecha de infraestructura ni de apoyo diagnóstico.`);
+ put('textos.alternativaBase',`La situación base optimizada, que mejora la gestión del dispositivo actual sin invertir en infraestructura, se descarta como solución, porque la superficie y la configuración del ${K.reemplazaSapu?'SAPU actual':'establecimiento actual'} no permiten incorporar imagenología, laboratorio ni los recintos exigidos por el prototipo SAR del Ministerio de Salud. Las medidas de gestión, como reforzar turnos, no resuelven la brecha de infraestructura ni de apoyo diagnóstico.`);
  const ter={propio:'Terreno propio del establecimiento, sin costo de adquisición',concesion:'Terreno en concesión o comodato a la institución',compra:'Terreno a adquirir'}[K.terreno];
  P.alts[0]={nombre:'A1',desc:`Construcción del SAR ${K.terreno==='compra'?'en el terreno a adquirir':'contiguo al '+est0}${K.direccion?', en '+K.direccion:''}${K.supTerreno?' ('+K.supTerreno.toLocaleString('de-DE')+' m²'+(K.rol?', rol '+K.rol:'')+')':''}`,terreno:ter,valorTerreno:K.terreno==='compra'?num(K.valorTerreno):0,cambiaLocalizacion:K.terreno==='compra'};
  if(!P.alts[1]||!P.alts[1].desc)P.alts[1]={nombre:'A2',desc:'Construcción en un terreno alternativo a adquirir en la comuna',terreno:'Compra',valorTerreno:0,cambiaLocalizacion:true};
@@ -595,6 +608,6 @@ function generar(P,soloVacios){
  K.generado=true;return P;
 }
 
-const API={contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
+const API={SAR,contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PreinvGen=API;
 })();

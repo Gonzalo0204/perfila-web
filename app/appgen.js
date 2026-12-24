@@ -26,13 +26,13 @@ function elegirTipo(P,id){P.claves.tipo=id;P.tipologia=id;if(id==='sar'){delete 
 // Unidad "por año" sin redundancia: "usuarios-hora anuales" → "usuarios-hora/año".
 function uAnio(u){u=String(u||'usuarios').trim();return /\banuales?$/i.test(u)?u.replace(/\s+anuales?$/i,'')+'/año':/\/año$/.test(u)?u:u+'/año'}
 // Población de las unidades vecinales marcadas en el mapa (Censo 2024).
-function pobUVs(P){const K=P.claves||{},sel=K.uvInfo||[];return {n:sel.reduce((a,x)=>a+(+x.p||0),0),uv:sel.map(x=>x.n||('UV '+x.c)).filter(Boolean)}}
+function pobUVs(P){const K=P.claves||{},sel=K.uvInfo||[];const E=PerfilaG2.pobUV(P);return {n:E.n,t:E.t,edad:E.edad,uv:sel.map(x=>x.n||('UV '+x.c)).filter(Boolean)}}
 // Sugerencia editable de la población objetivo: nunca pisa un número que el usuario escribió.
 function sugPob(P,k){const U=pobUVs(P),v=num(get(P,k)),ed=(P.edit||{})[k];
  if(!U.n)return `<div class="f wide" style="margin-top:-6px"><p class="st" style="margin:0">Marca la zona del proyecto en el mapa de la localización y aquí se sugiere la población de esas unidades vecinales (Censo 2024).</p></div>`;
  if(!v&&!ed){set(P,k,U.n);if(k==='claves.pobObj'&&P.g)P.g.pobObj=U.n}
  const igual=num(get(P,k))===U.n;
- return `<div class="f wide" style="margin-top:-6px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">${igual?`<span class="tag ok">Usando la población de ${esc(U.uv.join(', ')||'las UV marcadas')}: ${fmt(U.n)} hab.</span>`:`<button type="button" class="btn sm sec" data-sugpob="${esc(k)}|${U.n}">Usar población UV (${fmt(U.n)} hab.)</button>`}</div><p class="st" style="margin:4px 0 0">Censo 2024 de ${esc(U.uv.join(', ')||'las unidades vecinales marcadas')}. Puedes editarlo si tienes un conteo específico de manzanas, beneficiarios directos o padrón vecinal.</p></div>`}
+ return `<div class="f wide" style="margin-top:-6px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">${igual?`<span class="tag ok">Usando la población de ${esc(U.uv.join(', ')||'las UV marcadas')}: ${fmt(U.n)} ${U.edad||'hab.'}</span>`:`<button type="button" class="btn sm sec" data-sugpob="${esc(k)}|${U.n}">Usar población UV (${fmt(U.n)} ${U.edad||'hab.'})</button>`}</div><p class="st" style="margin:4px 0 0">Censo 2024 de ${esc(U.uv.join(', ')||'las unidades vecinales marcadas')}. Puedes editarlo si tienes un conteo específico de manzanas, beneficiarios directos o padrón vecinal.</p></div>`}
 // Con un modo de oferta activo, la capacidad actual sale del catastro y no se escribe aquí: se muestra el resultado y cómo cambiarlo.
 function ofCat(P){const O=PerfilaOferta.calc(P);return O.aplica&&O.modo!=='man'&&O.definida?O:null}
 function ofCatF(P,lab){const O=ofCat(P);return `<div class="f"><label>${esc(lab)}</label><div class="ofcat" data-ofcat="1">${ofCatT(O)}</div><span class="h fh">Se calcula en el catastro de la oferta, recinto por recinto. <button type="button" class="lk" data-ofmodo="man">Escribir el total a mano</button></span></div>`}
@@ -100,7 +100,7 @@ function generarGen(P){const K=P.claves,g=P.g,T=PerfilaG2.tipo(g.tip)||{},soloV=
  Object.assign(P.meta,{comuna:K.comuna||P.meta.comuna,region:K.region||P.meta.region,institucion:K.institucion||P.meta.institucion,fuente:K.fondo||P.meta.fuente});
  if(!P.meta.unidadTecnica&&K.comuna)P.meta.unidadTecnica='SECPLA, Municipalidad de '+K.comuna;
  if(!P.meta.nombre||!soloV)P.meta.nombre=P.meta.nombre||((g.accion?g.accion+' ':g.etapa==='diseno'?'Diseño ':'Construcción ')+T.nombre.split(':')[0].split(' (')[0].replace(/^./,c=>c.toLowerCase())+(g.lugar?' '+g.lugar:'')+', '+(K.comuna||'')).replace(/^./,c=>c.toUpperCase());
- g.pobObj=num(K.pobObj)||g.pobObj;g.pobRef=num(K.pobArea)||num(K.pobObj)||g.pobRef;
+ g.pobObj=num(K.pobObj)||g.pobObj;g.pobRef=num(K.pobArea)||(PerfilaG2.pobUV(P).edad&&PerfilaG2.pobUV(P).t)||num(K.pobObj)||g.pobRef;
  {const cr=crecReg(K.region||P.meta.region||'');if(cr)g.crec=cr[1]}
  if(!String(P.diag.influencia||'').trim())P.diag.influencia=K.alcance==='intercomunal'?'El área de influencia es intercomunal y comprende las comunas de '+(K.zonaPob||[]).map(r=>r[0]).join(', ')+'.':K.alcance==='regional'?'El área de influencia es regional.':K.alcance==='comunal'?'El área de influencia corresponde a toda la comuna de '+K.comuna+'.':'';
  g.terreno=g.terreno||[K.terreno==='compra'?'El proyecto requiere la compra de un terreno':K.terreno==='concesion'?'El proyecto se emplaza en un terreno en concesión o comodato':K.terreno==='bnup'?'El proyecto se emplaza en un bien nacional de uso público':'El proyecto se emplaza en un terreno propio de la institución',K.direccion?'ubicado en '+K.direccion:'',rolOK(K.rol)?'rol de avalúo '+K.rol:'',num(K.supTerreno)?'con una superficie de '+fmt(num(K.supTerreno))+' m²':''].filter(Boolean).join(', ')+'.';
@@ -129,7 +129,7 @@ function revisionGen(P,C){const O=PerfilaG2.observaciones(P,C),errs=O.filter(o=>
  const caps=SECS.slice(0,-1).map((S,i)=>{const os=O.filter(o=>S.caps.includes(o.cap)),lv=os.some(o=>o.nivel==='error')?'error':os.length?'aviso':'ok';return `<tr><td>${i+1}</td><td><a href="#p/${cur}/${i}" style="color:var(--pri)">${esc(S.t)}</a></td><td>${esc(S.d)}</td><td><span class="tag ${lv}">${lv==='ok'?'Listo':lv==='error'?'Falta información':'Con observaciones'}</span></td></tr>`}).join('');
  const s31=typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)?(()=>{const C3=PerfilaS31.calc(P),R=C3.R;return card('Tramitación como proyecto menor a 5.000 UTM',`<p class="st" style="margin:0 0 8px">${C3.admisible?'Calza en la modalidad':'<b style="color:var(--bad)">Revisa la admisibilidad en el paso 1</b>'} · ${C3.monto?(Math.round(C3.utmMonto*10)/10).toLocaleString('es-CL')+' UTM de 5.000':'sin costo todavía'} · ${esc(R.nombre)}${R.plazoObs?' · '+R.plazoObs+' días corridos para responder observaciones':''}</p><ol style="margin:0;padding-left:20px">${PerfilaS31.RUTA.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`)})():'';
  return `<div class="kp">${kpGen(P,C)}</div>`+
- dlCard(errs)+s31+orqCard(P)+agCard(P)+obsCard(O)+
+ dlCard(errs)+s31+orqCard(P)+agCard(P)+obsTodas(O)+
  card('Estado por paso',`<div class="scroll"><table><thead><tr><th>Paso</th><th>Sección</th><th>Capítulos del documento</th><th>Estado</th></tr></thead><tbody>${caps}</tbody></table></div>`)+
  `<div class="row"><button class="btn ghost sm" type="button" id="borrar">Eliminar esta postulación</button></div>`}
 function kpGen(P,C){const A=C.alts[C.best],an=P.g.alts[C.best],T=C.T||{},u=T.unidad||'usuarios';

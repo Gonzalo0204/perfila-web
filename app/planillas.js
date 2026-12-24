@@ -127,7 +127,7 @@ function libroSAR(XLSX,P,G){
  const FR=n=>'Parámetros!$B$3*(1+Parámetros!$B$3)^'+n+'/((1+Parámetros!$B$3)^'+n+'-1)',VU={obra:'Parámetros!$B$5',eqm:'Parámetros!$B$6',eq:'Parámetros!$B$7'};
  const dem=[['Proyección de población y atenciones'],['Año','t','Población objetivo','Atenciones por habitante','Atenciones']];
  C.proy.forEach((p,t)=>{const i=dem.length+1;dem.push([p[0],t,t===0?{v:num(D.pobObj),z:Z0}:{f:'C'+(i-1)+'*(1+'+(num(D.crec)/100)+')',z:Z0},{v:num(D.coef),z:'0.000'},{f:'C'+i+'*D'+i,z:Z0}])});
- const j=dem.length+2;dem.push([]);dem.push(['Atenciones año 1','','',{f:'E3',z:Z0}]);dem.push(['Atenciones año 10','','',{f:'E12',z:Z0}]);dem.push(['Atenciones promedio (denominador del CEA)','','',{f:'(E3+E12)/2',z:Z0}]);
+ const j=dem.length+2;dem.push([]);dem.push(['Atenciones año 1','','',{f:'E3',z:Z0}]);dem.push(['Atenciones año 10','','',{f:'E12',z:Z0}]);dem.push(['Atenciones para el CEA (menor valor entre el año 10 y la capacidad máxima de un SAR, Guía SAR)','','',{f:'MIN(E12,'+G.SAR.capMax+')',z:Z0}]);
  ad(dem,[8,5,18,22,16],'Demanda');const DEN='Demanda!$D$'+(j+2);
  const iv=[['Inversión a precios de mercado y sociales'],['Ítem','Clase','Precio de mercado $','Precio social $','Factor','FRC','Costo anual equivalente $']];const i0=iv.length+1;
  C.inv.forEach(r=>{const i=iv.length+1;iv.push([r.item,{obra:'Obras civiles',eqm:'Equipamiento',eq:'Equipos'}[r.clase]||r.clase,{v:r.mercado,z:Z0},{v:Math.round(r.social),z:Z0},{f:'IF(C'+i+'=0,0,D'+i+'/C'+i+')',z:Z4},{f:VU[r.clase]?FR(VU[r.clase]):'0',z:'0.00000'},{f:'D'+i+'*F'+i,z:Z0}])});
@@ -143,7 +143,7 @@ function libroSAR(XLSX,P,G){
  const rows=[['Terreno (valor × FRC terreno)',a=>({f:num(a.valorTerreno)+'*Parámetros!$B$8',z:Z0})],['Obras civiles',()=>({f:S('Obras civiles')+'*'+FR(VU.obra),z:Z0})],['Equipamiento',()=>({f:S('Equipamiento')+'*'+FR(VU.eqm),z:Z0})],['Equipos',()=>({f:S('Equipos')+'*'+FR(VU.eq),z:Z0})],['Operación (personal y bienes y servicios)',()=>({f:'Costos_anuales!$D$3+Costos_anuales!$D$4',z:Z0})],['Mantención',()=>({f:'Costos_anuales!$D$5',z:Z0})]];
  rows.forEach(([n,f])=>ce.push([n].concat(P.alts.map(f))));
  const r0=3,r1=ce.length;ce.push(['Costo anual total $'].concat(P.alts.map((a,k)=>({f:'SUM('+col(k+1)+r0+':'+col(k+1)+r1+')',z:Z0}))));
- ce.push(['Atenciones promedio'].concat(P.alts.map(()=>({f:DEN,z:Z0}))));
+ ce.push(['Atenciones esperadas'].concat(P.alts.map(()=>({f:DEN,z:Z0}))));
  const rt=ce.length;ce.push(['CEA por atención $'].concat(P.alts.map((a,k)=>({f:col(k+1)+(rt-1)+'/'+col(k+1)+rt,z:Z0}))));
  ce.push([]);ce.push(['Alternativa seleccionada: '+((P.alts[C.best]||{}).nombre||'')+' (menor CEA).']);
  ad(ce,[40].concat(P.alts.map(()=>20)),'CEA');
@@ -228,7 +228,7 @@ function evalOficial(P){const W=root,V=W.PerfilaV,G2=W.PerfilaG2,G=W.PreinvGen,r
    return {nombre:a.nombre||('Alternativa '+(ai+1)),H:C.H,benef:Math.round(C.demAvg),ben,D0:A.inv.ter,E:Object.assign({0:ob+ot},reinv(C.H,[[ob,G2.vidaObra(a)]])),F:Object.assign({0:eq+em},reinv(C.H,[[eq,VI.eq],[em,VI.eqm]])),mt:num(a.mant)/IVA,op:num(a.pers)*0.97+num(a.bys)/IVA,vr:vrStd(ob,eq,em,0,G2.vidaObra(a))}}).filter(Boolean);
   return alts.length?{r:C.r,cb:C.cb,nota:C.cb?'Costo-beneficio: los beneficios van con signo negativo, por lo que el VAC de la planilla es igual al VAN social con signo contrario.':'',alts}:null}
  if(G){const C=G.calc(P);if(!C.invM)return null;const H=10,sum=c=>C.inv.filter(x=>x.clase===c).reduce((s,x)=>s+x.social,0),ob=sum('obra'),em=sum('eqm'),eq=sum('eq');
-  return {r,nota:'SAR: horizonte de 10 años (proyección de atenciones). N° Benef. = atenciones promedio. La CEA del documento usa la anualidad de cada activo, por lo que puede diferir levemente del CAE/B.',
+  return {r,nota:'SAR: horizonte de 10 años (proyección de atenciones). N° Benef. = atenciones esperadas (año 10, con tope de capacidad del SAR). La CEA del documento usa la anualidad de cada activo, por lo que puede diferir levemente del CAE/B.',
    alts:P.alts.map((a,ai)=>({nombre:a.nombre||('Alternativa '+(ai+1)),H,benef:Math.round(C.den),D0:num(a.valorTerreno),E:{0:ob},F:Object.assign({0:eq+em},reinv(H,[[eq,10],[em,15]])),mt:C.CMs,op:C.COs.pers+C.COs.bys,vr:[['Obras civiles',ob,30],['Obras civiles B',0,30],['Equipos',eq,10],['Equipos B',0,10],['Equipamiento',em,15],['Equipamiento B',0,15],['Otros A',0,10],['Otros B',0,10]]}))}}
  return null}
 const fmtN=n=>'$'+Math.round(n).toLocaleString('de-DE');

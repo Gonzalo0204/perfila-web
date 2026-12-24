@@ -65,6 +65,7 @@
 <script src="coheren.js?v=20261224k"></script>
 <script src="gen.js?v=20261224k"></script>
 <script src="puntos.js?v=20261224k"></script>
+<script src="viascfg.js?v=20261224k"></script>
 <script src="prof.js?v=20261224k"></script>
 <script src="oferta.js?v=20261224k"></script>
 <script src="demdep.js?v=20261224k"></script>
@@ -358,11 +359,11 @@ function secBody(i){
 function revision(P,C){
  const O=G.observaciones(P,C),errs=O.filter(o=>o.nivel==='error').length;
  const caps=SECS.slice(0,-1).map((S,i)=>{const os=O.filter(o=>i===0?o.cap===0:S.caps.includes(o.cap)),lv=os.some(o=>o.nivel==='error')?'error':os.length?'aviso':'ok';return `<tr><td>${i+1}</td><td><a href="#p/${cur}/${i}" style="color:var(--pri)">${esc(S.t)}</a></td><td>${esc(S.d)}</td><td><span class="tag ${lv}">${lv==='ok'?'Listo':lv==='error'?'Falta información':'Con observaciones'}</span></td></tr>`}).join('');
- return `<div class="kp">${P.alts.map((a,i)=>`<div><span class="sub">CEA ${esc(a.nombre)}${i===C.best?' (seleccionada)':''}</span><b>$${fmt(C.alts[i].cea)}</b></div>`).join('')}<div><span class="sub">Inversión total (mercado)</span><b>$${fmt(C.invTotal)}</b></div><div><span class="sub">Atenciones promedio</span><b>${fmt(C.den)}</b></div></div>`+
+ return `<div class="kp">${P.alts.map((a,i)=>`<div><span class="sub">CEA ${esc(a.nombre)}${i===C.best?' (seleccionada)':''}</span><b>$${fmt(C.alts[i].cea)}</b></div>`).join('')}<div><span class="sub">Inversión total (mercado)</span><b>$${fmt(C.invTotal)}</b></div><div><span class="sub">Atenciones para el CEA</span><b>${fmt(C.den)}</b></div></div>`+
  dlCard(errs)+
  orqCard(P)+
  agCard(P)+
- obsCard(O)+
+ obsTodas(O)+
  card('Estado por paso',`<div class="scroll"><table><thead><tr><th>Paso</th><th>Sección</th><th>Capítulos del documento</th><th>Estado</th></tr></thead><tbody>${caps}</tbody></table></div>`)+
  `<div class="row"><button class="btn ghost sm" type="button" id="borrar">Eliminar esta postulación</button></div>`;
 }

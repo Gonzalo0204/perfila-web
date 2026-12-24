@@ -57,6 +57,7 @@ function proyecto() {
   P.g.ofertaDesc = 'En el entorno se identifican 4 recintos deportivos catastrados. Se excluyen 2 recintos ubicados a más de 800 m por su distancia. El catastro de oferta no registra recintos que presten actualmente el servicio. Su capacidad se describe en la sección "Descripción de la oferta".';
   P.g.terreno = 'El catastro registra 6 recintos en el entorno, de los cuales 2 se ubican dentro de la unidad vecinal X1. Los otros 6 recintos del entorno se ubican en unidades vecinales vecinas.';
   P.g.demandaDesc = 'La demanda se estima según el "Marco de política" del sector y lo indicado en "Alcance".\n\nComparación de indicadores:\n\n| Indicador | Alternativa 1 | Alternativa 2 |\n|---|---|---|\n| Inversión | 160 | 275 |';
+  P.textos.politica = 'La política nacional promueve la práctica deportiva en espacios públicos.'; P.textos.alcance = 'La iniciativa interviene las canchas existentes de la unidad vecinal X1.';
   P.g.gestion = 'La Municipalidad operará el recinto. [DATO PENDIENTE: convenio de operación]. Ver "Terreno" y "Modelo de gestión".';
   P.problema = Object.assign(P.problema || {}, {
     central: 'Los 5.000 habitantes de la unidad vecinal X1 tienen restringida la práctica deportiva por el mal estado de sus plazas.',
@@ -102,6 +103,12 @@ await ok('las remisiones usan el título exacto del índice', () => {
     assert.ok(full, 'no está en el índice: ' + t);
     assert.ok(txt.includes('"' + full + '"'), 'no se remite con "' + full + '"');
   }
+});
+await ok('una sección sin contenido no imprime su título, y quien la cita remite a su capítulo', () => {
+  const Q = proyecto(); Q.textos.politica = ''; Q.textos.alcance = '';
+  const RQ = G.buildDoc(Q, ctx.docx, {}), ts = RQ.toc.map((e) => e.title.replace(/^[\d.]+\s+/, ''));
+  assert.ok(!ts.includes('Política sectorial') && !ts.includes('Alcance de la iniciativa'), 'quedó un título vacío');
+  assert.ok(RQ.toc.every((e, i, a) => e.level === 1 || !i || a[i - 1].level === 1 || +e.title.split('.')[1] === +a[i - 1].title.split('.')[1] + 1), 'numeración con saltos');
 });
 await ok('un solo conteo de recintos (total del entorno y dentro de la UV)', () => {
   assert.ok(!/\b4 recintos deportivos catastrados/.test(txt), 'quedó el conteo antiguo');

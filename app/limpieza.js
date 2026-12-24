@@ -64,7 +64,7 @@ const ALIAS={
  'evaluacion social':'indicadores','operacion y mantencion':'costos anuales de operacion y mantencion',
 };
 const CTX=/(secci[oó]n|secciones|cap[ií]tulo|apartado|ac[aá]pite|punto|t[ií]tulo|v[eé]ase|ver|remite|remitirse)\b[^.;]{0,25}$/i;
-function indiceDe(toc){const m=[];(toc||[]).forEach(e=>{const s=String(e&&e.title||e||'').trim(),k=s.match(/^(\d+(?:\.\d+)*)\.?\s+(.*)$/);if(k)m.push({num:k[1],tit:k[2].trim(),n:norm(k[2]),full:k[1]+'. '+k[2].trim()})});return m}
+function indiceDe(toc){const m=[];(toc||[]).forEach(e=>{const s=String(e&&e.title||e||'').trim(),k=s.match(/^(\d+(?:\.\d+)*)\.?\s+(.*)$/);if(k)m.push({num:k[1],tit:k[2].trim(),n:norm(e&&e.al||k[2]),full:k[1]+'. '+k[2].trim()})});return m}
 function resolverRef(txt,idx,conCtx){const n=norm(String(txt).replace(/^\s*\d+(\.\d+)*\.?\s*/,''));if(!n||!idx.length)return null;
  const ex=idx.filter(x=>x.n===n);if(ex.length===1)return ex[0];
  const a=ALIAS[n];if(a&&(conCtx||n.split(' ').length>1||/^\s*[A-ZÁÉÍÓÚÑ]/.test(txt))){const t=idx.filter(x=>x.n===a);if(t.length)return t[0]}
