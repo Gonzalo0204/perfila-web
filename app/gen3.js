@@ -287,6 +287,7 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
  if(k!=='f8'&&k!=='estudio'&&!String(v.mantResp||'').trim())add(4,'aviso','Indica quién se hace cargo de la operación y mantención.');
  if(conAlts(k)&&C.total){const EA=evalAlts(P,C);if(EA){if(EA.best===1)add(3,'aviso',`La alternativa 2 (${EA.alts[1].nombre}) tiene menor CAE que la del presupuesto. Ajusta el presupuesto a esa solución o justifica por qué se elige la alternativa 1.`);if(EA.mantEst)add(4,'aviso','La mantención anual de las alternativas se estimó en 1,5% de la inversión: ingresa el costo real en el paso de operación.')}}
  const D=docsDe(P),pend=D.filter(([key])=>(v.docs[key]||'pend')==='pend').length;if(pend)add(5,'aviso',`Quedan ${pend} antecedentes por adjuntar.`);
+ if(typeof PerfilaCoh!=='undefined'&&['obra','cons','vial'].includes(k))O.push(...PerfilaCoh.avisos(P,{oferta:1,terreno:3}));
  return O}
 
 // ---------- redacción automática ----------

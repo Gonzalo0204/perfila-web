@@ -247,8 +247,10 @@ async function figCatastro(ctx,P){const ev=P.ev||{},rows=((window.PerfilaTerr&&P
  const m=(()=>{const span=(bb[2]-bb[0])*111.32*kx*1000,st=[100,200,250,500,1000];let u=st[0];for(const v of st)if(v<=span/4)u=v;return u})();const [s1]=f([bb[0],bb[1]]),[s2]=f([bb[0]+m/(111320*kx),bb[1]]);g.fillStyle='#000';g.fillRect(40,H-70,s2-s1,8);txt(g,m<1000?m+' m':m/1000+' km',40+(s2-s1)/2,H-84,{a:'center',s:16});
  let y=110;txt(g,'Simbología',1250,y,{b:1,s:22});y+=36;g.fillStyle='#C00000';g.beginPath();g.arc(1262,y-4,10,0,7);g.fill();txt(g,'Emplazamiento del proyecto',1282,y,{s:17});y+=32;
  if(sel.size){g.fillStyle='#DDEBF7';g.fillRect(1252,y-16,22,20);g.strokeStyle='#1F4E79';g.lineWidth=2;g.strokeRect(1252,y-16,22,20);txt(g,'Área de influencia',1282,y,{s:17});y+=36}
- rows.slice(0,24).forEach((r,i)=>{g.fillStyle='#1F4E79';g.beginPath();g.arc(1262,y-4,11,0,7);g.fill();txt(g,String(i+1),1262,y-3,{a:'center',b:1,s:13,c:'#FFFFFF'});let t=String(r[0]||'');if(t.length>36)t=t.slice(0,35)+'…';txt(g,t,1282,y,{s:15});y+=30});
- if(rows.length>24)txt(g,'y '+(rows.length-24)+' más (ver tabla)',1282,y,{s:15,c:MUTED});
+ const tope=H-130;let mostr=0;g.font='15px Arial';
+ const parte=t=>{const o=[''];t.split(/\s+/).forEach(w=>{const c=(o[o.length-1]+' '+w).trim();if(g.measureText(c).width<=W-1282-20)o[o.length-1]=c;else o.push(w)});return o.filter(Boolean)};
+ for(let i=0;i<rows.length;i++){g.font='15px Arial';const ls=parte(String(rows[i][0]||''));if(y+(ls.length-1)*19>tope)break;g.fillStyle='#1F4E79';g.beginPath();g.arc(1262,y-4,11,0,7);g.fill();txt(g,String(i+1),1262,y-3,{a:'center',b:1,s:13,c:'#FFFFFF'});ls.forEach((t,k)=>txt(g,t,1282,y+k*19,{s:15}));y+=30+(ls.length-1)*19;mostr++}
+ if(rows.length>mostr)txt(g,'y '+(rows.length-mostr)+' más (ver tabla)',1282,y,{s:15,c:MUTED});
  txt(g,'Fuente: © colaboradores de OpenStreetMap;',1250,H-108,{s:14,c:MUTED});txt(g,'MDSF, unidades vecinales.',1250,H-88,{s:14,c:MUTED});
  return out(c)}
 // Plano de ubicación del terreno sobre cartografía OSM (como el "Plano de Ubicación" de los preinversionales municipales).
