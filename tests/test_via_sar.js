@@ -51,4 +51,11 @@ await ok('el auditor recibe la producción, la fuente de la población y los cos
   const P = sar(48000); P.demanda.respaldo = 'Población inscrita ficticia'; P.op.pers = 5e8; const R = ctx.PerfilaAg.resumen(P, G.calc(P));
   assert.equal(R.fuente_beneficiarios, 'Población inscrita ficticia'); assert.equal(R.situacion_actual.atenciones_de_urgencia_ultimo_anio, 20000); assert.ok(R.alternativas.lista[0].operacion_anual_social > 0);
 });
+await ok('al reescribir causas con IA, el título queda en el árbol y la explicación en su desarrollo', async () => {
+  const P = sar(48000); P.problema.det = { c: [{ t: 'Alta demanda', d: 'Texto anterior.', m: 'Demanda atendida' }], e: [] };
+  const ia = async () => ({ text: 'Alta demanda: el dispositivo registró 20.000 atenciones.\nSin apoyo diagnóstico: no cuenta con laboratorio.\nInfraestructura insuficiente: según lo declarado por el formulador no cumple. La superficie limita los recintos.\nUn solo dispositivo' });
+  const s = await ctx.PerfilaAg.redactor(ia, P, G, 'problema.causas', [{ t: 'x' }], { obligatoria: 1 });
+  assert.deepEqual(s.split('\n').slice(0, 2), ['Alta demanda', 'Sin apoyo diagnóstico']); assert.ok(s.split('\n').includes('Un solo dispositivo'));
+  const c = P.problema.det.c; assert.match(c[0].d, /^El dispositivo registró 20\.000/); assert.equal(c[0].m, 'Demanda atendida'); assert.ok(!/formulador/.test(JSON.stringify(c)));
+});
 fin('SAR');

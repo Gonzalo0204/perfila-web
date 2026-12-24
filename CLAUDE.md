@@ -94,6 +94,7 @@ Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` 
 Además:
 
 - Cada parte del preinversional trae su fundamento: normativa, metodología, datos comunales comparados e interpretación. Los analistas exigen que se explique todo.
+- En el árbol de problemas, la caja lleva solo el título de cada causa o efecto (máximo 12 palabras) y la explicación va en su desarrollo. Ningún texto atribuye un dato "al formulador".
 - El Word es firme: las dudas van a la hoja de revisión interna.
 - Prueba el cambio en la aplicación antes de darlo por terminado e informa el resultado real, también lo que falló.
 
