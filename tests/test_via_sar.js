@@ -50,8 +50,8 @@ await ok('sin superficie ni producción no quedan huecos, el singular concuerda 
   for (const Q of [P, viejo]) { const t = await word(Q); assert.ok(!/\[superficie\]|\[número\]/.test(t)); assert.match(t, /que registró 20\.000 atenciones/); assert.ok(!/\b1 dispositivos|los 1 |los sectores toda/.test(t)); assert.ok(!/aprovechar recintos/.test(t)); assert.match(t, /El problema central es que la población del sector recibe/); }
 });
 await ok('el auditor recibe la producción, la fuente de la población y los costos anuales que citan los textos', () => {
-  const P = sar(48000); P.demanda.respaldo = 'Población inscrita ficticia'; P.op.pers = 5e8; const R = ctx.PerfilaAg.resumen(P, G.calc(P));
-  assert.equal(R.fuente_beneficiarios, 'Población inscrita ficticia'); assert.equal(R.situacion_actual.atenciones_de_urgencia_ultimo_anio, 20000); assert.ok(R.alternativas.lista[0].operacion_anual_social > 0);
+  const P = sar(48000); P.demanda.respaldo = 'Población inscrita ficticia'; P.claves.hospitales = 'el Hospital Ficticio'; P.op.pers = 5e8; const R = ctx.PerfilaAg.resumen(P, G.calc(P));
+  assert.equal(R.fuente_beneficiarios, 'Población inscrita ficticia'); assert.equal(R.situacion_actual.hospitales_de_derivacion, 'el Hospital Ficticio'); assert.equal(R.situacion_actual.atenciones_de_urgencia_ultimo_anio, 20000); assert.ok(R.alternativas.lista[0].operacion_anual_social > 0);
 });
 await ok('al reescribir causas con IA, el título queda en el árbol y la explicación en su desarrollo', async () => {
   const P = sar(48000); P.problema.det = { c: [{ t: 'Alta demanda', d: 'Texto anterior.', m: 'Demanda atendida' }], e: [] };
