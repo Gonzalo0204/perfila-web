@@ -90,7 +90,7 @@ function docs(P){const R=reglas(P),ej=((P.g&&P.g.etapa)||'ejecucion')==='ejecuci
  return L}
 
 // Antecedentes condicionales ("si aplica"): ¿corresponden a este proyecto? Devuelve el motivo si no corresponden, '' si corresponden o no se sabe.
-const VIAL=/^(vial-local|ciclovias|rutas-peatonales)$/,RX_VIAL=/calzada|vialidad|v[ií]a p[uú]blica|rotura de pavimento|ciclov[ií]a|sem[aá]foro|bandej[oó]n/i,RX_VERDE=/[aá]reas? verdes?|paisajis|arboriza|c[eé]sped|jard[ií]n|vegetaci|especies? (arb[oó]re|vegetal)|plantaci[oó]n|riego/i;
+const VIAL=/^(vial-local|ciclovias|rutas-peatonales)$/,RX_VIAL=/calzada|vialidad|v[ií]a p[uú]blica|rotura de pavimento|ciclov[ií]a|sem[aá]foro|bandej[oó]n/i,RX_VERDE=/[aá]reas? verdes?|paisajis|arboriza|c[eé]sped|jard[ií]n|vegetaci|especies? (arb[oó]re|vegetal)|plantaci[oó]n|riego|alco[rq]+[a-z]*que|[aá]rboles/i;
 function noAplica(P,k){const K=P.claves||{},g=P.g||{},cat=(P.s31||{}).cat||'',det=P.pptoDet||{};
  const obra=[(P.meta||{}).nombre].concat((g.partidas||[]).map(r=>r&&r[0]),(g.alts||[]).map(a=>a&&a.desc),(det.items||[]).flatMap(x=>x?[x[1],x[6]]:[])).filter(Boolean).join(' · ');
  if(k==='bnup'&&PTM(P)){const t=PTM(P).lista(P).map(p=>p.ten);return t.includes('bnup')||!t.every(x=>/^(municipal|fiscal)$/.test(x))?'':'todos los recintos están informados como propiedad municipal o fiscal'}

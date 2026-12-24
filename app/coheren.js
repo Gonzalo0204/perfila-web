@@ -1,0 +1,128 @@
+/* Perfila · Coherencia entre capítulos del Word (genérica: vale para todas las vías).
+   - fines y medios: el árbol de objetivos es el reflejo positivo del árbol de problemas. Un fin corrido de su efecto se realinea
+     y nunca se imprime un efecto negativo como fin.
+   - proceso: las alternativas se describen según el proceso SNI (un mejoramiento no es "construcción de nueva infraestructura").
+   - descCorta: la celda de la tabla de alternativas lleva solo la solución; lo que ya está en otro capítulo no se repite.
+   - refsTema: una remisión sobre la demanda, la oferta o la ERD apunta al capítulo que de verdad trata ese tema.
+   - iluminacion: si el presupuesto detallado no trae iluminación, el texto no la promete.
+   Navegador (window.PerfilaCoh) y Node. */
+(function(root){
+'use strict';
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1),low1=s=>s.charAt(0).toLowerCase()+s.slice(1);
+const lineas=t=>String(t||'').split('\n').map(x=>x.replace(/^[-•\s]+/,'').trim()).filter(Boolean);
+const dato=x=>{const s=String(x==null?'':x).trim();return /^(null|undefined|ninguno|no aplica|n\/a|-+)?\.?$/i.test(s)?'':s};
+
+/* ---------- Árbol de objetivos ---------- */
+const VAC=new Set(['para','sobre','entre','desde','hacia','como','mayor','mayores','menor','menores','poblacion','comuna','territorio']);
+const raices=s=>new Set(norm(s).split(' ').filter(w=>w.length>3&&!VAC.has(w)).map(w=>w.slice(0,5)));
+const parecido=(a,b)=>{const A=raices(a),B=raices(b);let n=0;A.forEach(w=>{if(B.has(w))n++});return A.size?n/A.size:0};
+// La IA a veces entrega el fin (o el medio) de cada elemento en el elemento siguiente: se detecta por las palabras comunes y se corrige.
+function alinear(L,k){const V=(L||[]).map(x=>dato(x&&x[k])),n=V.length;if(n<3||V.filter(Boolean).length<2)return V;
+ const suma=d=>V.reduce((a,v,i)=>a+(v&&L[i-d]?parecido(v,L[i-d].t):0),0),s0=suma(0),s1=suma(1),s2=suma(-1);
+ if(s1>=0.5&&s1>s0*1.5&&s1>s2)return V.map((_,i)=>V[i+1]||'');
+ if(s2>=0.5&&s2>s0*1.5)return V.map((_,i)=>V[i-1]||'');
+ return V}
+// Causas y efectos del catálogo de Perfila cuyo reflejo no sale bien por regla: frase exacta.
+const EXACTO=Object.fromEntries([
+ ['Pérdida de valor y abandono del espacio público','Espacio público valorado y en uso permanente'],['Riesgos sanitarios','Menores riesgos sanitarios'],['Pérdida de identidad local','Identidad local fortalecida'],['Pérdida de la identidad cultural del territorio','Identidad cultural del territorio fortalecida'],
+ ['Mayores tiempos de espera y congestión de la red','Menores tiempos de espera y red descongestionada'],['Daños a viviendas, enfermedades respiratorias y dificultad para transitar','Viviendas protegidas, menos enfermedades respiratorias y tránsito expedito'],
+ ['Temor, menor uso de los espacios públicos y victimización','Mayor percepción de seguridad y uso de los espacios públicos'],['Riesgos sanitarios y deterioro del entorno','Menores riesgos sanitarios y entorno recuperado'],['Mayor prevalencia de obesidad y enfermedades crónicas','Menor prevalencia de obesidad y enfermedades crónicas'],
+ ['Derivación de patologías de baja complejidad a centros de mayor complejidad por falta de exámenes','Resolución local de patologías de baja complejidad'],['Derivación de patologías de baja complejidad a centros de mayor complejidad por falta de diagnóstico','Resolución local de patologías de baja complejidad'],
+ ['Largos tiempos de espera e insatisfacción usuaria','Menores tiempos de espera y mayor satisfacción usuaria'],['Atenciones con tiempos de espera prolongados','Atenciones con tiempos de espera oportunos'],
+ ['Congestión de las urgencias hospitalarias y uso de recursos caros para patologías de baja complejidad','Descongestión de las urgencias hospitalarias y uso eficiente de los recursos'],
+ ['Traslados por medios propios a hospitales de alta complejidad, con mayor costo en tiempo y movilización para los usuarios','Menor necesidad de traslados a hospitales de alta complejidad'],['Traslados por medios propios a hospitales de alta complejidad, con mayor costo en tiempo y movilización','Menor necesidad de traslados a hospitales de alta complejidad'],
+ ['Matrícula concentrada en pocos establecimientos','Matrícula distribuida entre los establecimientos'],['Entornos urbanos que facilitan el delito','Entornos urbanos seguros, con vigilancia natural'],
+ ['Deterioro de la infraestructura existente por uso y antigüedad, sin conservación oportuna','Infraestructura existente recuperada y con conservación oportuna'],['Daños a la infraestructura producto de un evento declarado zona de catástrofe o emergencia','Infraestructura dañada reparada y operativa'],
+ ['Oferta escasa o lejana de actividades culturales, deportivas y recreativas','Oferta suficiente y cercana de actividades culturales, deportivas y recreativas'],['Espacios sin vigilancia natural, sin iluminación y escasa organización vecinal en seguridad','Espacios con vigilancia natural e iluminación, y organización vecinal en seguridad'],
+ ['Microbasurales, manejo inadecuado de residuos y tenencia irresponsable de mascotas','Manejo adecuado de residuos y tenencia responsable de mascotas'],['Escasa transmisión de tradiciones, oficios y patrimonio local','Mayor transmisión de tradiciones, oficios y patrimonio local'],
+ ['Infraestructura inadecuada, con espacios pequeños y disfuncionales que no cumplen los estándares de recintos sanitarios','Infraestructura que cumple los estándares de recintos sanitarios'],['Equipamiento médico obsoleto o insuficiente','Equipamiento médico renovado y suficiente'],
+ ['Unidades de emergencia hospitalaria orientadas a pacientes graves, que reciben consultas de baja complejidad','Consultas de baja complejidad resueltas en la atención primaria'],
+ ['Insuficiente personal de atención para la demanda','Dotación de personal acorde a la demanda'],['Insuficiente personal de atención','Dotación de personal suficiente'],['Baja cobertura de vehículos para traslados, crítica en otoño e invierno','Cobertura suficiente de vehículos para traslados'],
+ ['Fuentes de agua insuficientes o vulnerables','Fuentes de agua suficientes y seguras']].map(([a,b])=>[norm(a),b]));
+const POS=[
+ [/^(poblaci[oó]n|vecinos|familias|personas|comunidad\s*\p{L}*|sectores[^,]*?)\s+sin\s+/iu,(m,a)=>a+' con '],[/^la poblaci[oó]n no accede al servicio.*$/i,()=>'La población accede al servicio en su territorio'],
+ [/^los vecinos deben desplazarse a otros sectores o no acceden al servicio$/i,()=>'Los vecinos acceden al servicio en su sector'],
+ [/^el servicio se presta en forma parcial.*$/i,()=>'El servicio se presta en forma completa'],
+ [/^parte de la poblaci[oó]n no accede/i,()=>'La población accede'],
+ [/^mayores\s/i,()=>'Menores '],[/^mayor\s+(costo|gasto|riesgo|tiempo|congesti|temor|percepci|victimiz|vulnerab|exposici|carga|presi|demanda|deterioro|contamin|morbil|mortal|desgaste)/iu,(m,a)=>'Menor '+a],
+ [/^menores\s+(tiempos|costos|riesgos|gastos)/i,m=>m],[/^menores\s/i,()=>'Mejores '],[/^menor\s+(costo|riesgo|tiempo|gasto)/i,m=>m],[/^menor\s/i,()=>'Mayor '],
+ [/^m[aá]s\s+(riesgo|costos?|gastos?)/i,(m,a)=>'Menos '+a],[/^aumento\s+de/i,()=>'Disminución de'],[/^(disminuci[oó]n|reducci[oó]n|baja|ca[ií]da)\s+de/i,()=>'Aumento de'],
+ [/^debilitamiento/i,()=>'Fortalecimiento'],[/^deterioro\s+(acelerado\s+)?/i,()=>'Recuperación '],[/^imposibilidad\s+de/i,()=>'Posibilidad de'],
+ [/^da[ñn]os\s+a/i,()=>'Menor riesgo de daños a'],[/^enfermedades/i,()=>'Menos enfermedades'],[/^exposici[oó]n/i,()=>'Menor exposición'],[/^riesgos?\s/i,()=>'Menor riesgo '],
+ [/^p[eé]rdida\s+de(l)?\s/i,(m,l)=>'Recuperación de'+(l||'')+' '],[/^baj[oa]\s/i,()=>'Mayor '],[/^largos\s+tiempos/i,()=>'Menores tiempos'],[/^congesti[oó]n/i,()=>'Descongestión'],
+ [/^insatisfacci[oó]n/i,()=>'Satisfacción'],[/^desconfianza/i,()=>'Mayor confianza'],[/^subutilizaci[oó]n/i,()=>'Uso pleno'],[/^sobreuso(\s+y\s+deterioro\s+acelerado)?/i,()=>'Uso equilibrado'],
+ [/^(dificultad|dificultades)\s+(para|de|en)/i,(m,a,b)=>'Facilidades '+(b.toLowerCase()==='de'?'de':'para')],[/^exclusi[oó]n/i,()=>'Inclusión'],[/^interrupciones/i,()=>'Continuidad'],
+ [/^respuesta\s+tard[ií]a/i,()=>'Respuesta oportuna'],[/^percepci[oó]n\s+de\s+inseguridad(\s+y\s+abandono)?/i,(m,a)=>a?'Mayor percepción de seguridad y uso':'Mayor percepción de seguridad'],[/^inseguridad/i,()=>'Seguridad'],
+ [/^derivaci[oó]n\s+de/i,()=>'Resolución local de'],[/^traslados\s+por\s+medios\s+propios/i,()=>'Traslados oportunos y seguros'],[/^atenciones\s+que\s+no\s+cumplen/i,()=>'Atenciones que cumplen'],
+ [/^abastecimiento\s+discontinuo.*$/i,()=>'Abastecimiento continuo por red'],[/^costos\s+sociales\s+del\s/i,()=>'Menores costos sociales del '],[/^decisiones\s+de\s+inversi[oó]n\s+sin\s/i,()=>'Decisiones de inversión con '],
+ [/^gasto\s+(.*?)\s+ineficiente/i,(m,a)=>'Gasto '+a+' eficiente'],[/^uso\s+restringido.*$/i,()=>'Uso oportuno del espacio, sin listas de espera'],[/^espacio\s+(p[uú]blico\s+)?subutilizado/i,(m,a)=>'Espacio '+(a||'')+'en uso permanente'],
+ [/^incumplimiento/i,()=>'Cumplimiento'],[/^restricci[oó]n(es)?\s+(de|al?|del?)\s/i,()=>'Mayor acceso a '],[/^aislamiento/i,()=>'Integración']];
+function positivo(t){const s=String(t||'').trim().replace(/\.$/,'');if(!s)return '';if(EXACTO[norm(s)])return EXACTO[norm(s)];
+ for(const [r,f] of POS)if(r.test(s)){let x=s.replace(r,f);
+  x=x.replace(/\bcon acceso oportuno(?:\s+al servicio)?\s+o\s+que\s+debe\s+desplazarse.*$/i,'con acceso oportuno en su territorio').replace(/\s+y\s+(menor|mayor|aumento de|deterioro de|baja|riesgo)\b/gi,(m,a)=>' y '+({menor:'mayor',mayor:'menor','aumento de':'disminución de','deterioro de':'recuperación de',baja:'mayor',riesgo:/^Menor/.test(x)?'riesgo':'menor riesgo'})[a.toLowerCase()]).replace(/\bRecuperación de la calidad de vida/,'Mejoramiento de la calidad de vida').replace(/\by\s+menor\s+(calidad|uso|acceso)/i,'y mayor $1');return cap1(x)}
+ return ''}
+// Un fin o un medio redactado en negativo, o que habla de otro elemento del árbol, no sirve: se deriva del propio efecto o causa.
+const NEGA=/^(mayor(es)?\s+(costo|gasto|riesgo|tiempo|congesti|temor|inseguridad|victimiz|exposici|deterioro|contamin|morbil|mortal|desgaste)|(aumento|incremento)\s+del?\s+(la\s+|los\s+|las\s+)?(sedentar|riesgo|costo|gasto|delito|inseguridad|obesidad|enfermedad|deterioro|tiempo|contamin|accident)|p[eé]rdida\s|deterioro\s|falta\s|ausencia\s|carencia\s|d[eé]ficit\s|baj[oa]\s|escas[oa]\s|insuficien|incumplimiento|infraestructura\s+(deteriorada|inadecuada|insuficiente))/i;
+const ajeno=(L,i,v)=>{const p=parecido(v,L[i].t);return L.some((x,j)=>j!==i&&x&&x.t&&parecido(v,x.t)>=0.4&&parecido(v,x.t)>p*1.5)};
+const sirve=(L,i,v)=>v&&!NEGA.test(v)&&!ajeno(L,i,v)?v:'';
+function fines(P){const pr=P.problema||{},E=((pr.det||{}).e)||[],A=alinear(E,'f'),out=[];
+ lineas(pr.efectos).forEach(t=>{const i=E.findIndex(x=>x&&x.t===t);let f=i>=0?sirve(E,i,A[i]):'';if(f&&E.some(x=>x&&norm(x.t)===norm(f)))f='';f=f||positivo(t);if(f&&!out.includes(f))out.push(f)});return out}
+// Condiciones de contexto: el proyecto no las modifica, así que no originan un medio.
+const CONTEXTO=/crecimiento|envejecimiento|densidad|vulnerabilidad\s+socio|pobreza|aumento del parque|demograf|condici[oó]n(es)? geogr|clim[aá]tic|alta demanda|territorio extenso|ingresos de los hogares/i;
+const MED=[
+ [/^capacidad\s+(.*?)\s*insuficiente\s+para/i,(m,a)=>'Capacidad '+(a?a+' ':'')+'suficiente para'],[/^capacidad de la infraestructura actual menor que la demanda/i,()=>'Capacidad de la infraestructura acorde a la demanda'],
+ [/^infraestructura\s+deteriorada.*$/i,()=>'Infraestructura renovada y en buen estado'],[/^deterioro\s+(de\s+|del\s+)/i,(m,a)=>'Recuperación '+a],[/^superficies\s+sin\s+pavimento.*$/i,()=>'Superficies pavimentadas y con drenaje adecuado'],
+ [/\bque\s+no\s+cumplen?\b/i,m=>/cumplen/i.test(m)?'que cumplen':'que cumple'],[/\bsin\s+cumplimiento\s+de\b/i,()=>'con cumplimiento de'],[/^(inexistencia|ausencia|falta|carencia)\s+de(l)?\s/i,(m,a,l)=>'Disponibilidad de'+(l||'')+' '],
+ [/^d[eé]ficit\s+de\s/i,()=>'Mayor dotación de '],[/^distancias\s+y\s+tiempos\s+de\s+traslado\s+elevados/i,()=>'Distancias y tiempos de traslado reducidos'],[/^exposici[oó]n\s+a\s/i,()=>'Menor exposición a '],
+ [/^baj[oa]s?\s/i,()=>'Mayor '],[/^escas[oa]s?\s+(.*)$/i,(m,a)=>'Mayor disponibilidad de '+a],[/^recursos\s.*insuficientes?$/i,()=>'Financiamiento disponible para la inversión'],[/^insuficientes?\s+(.*)$/i,(m,a)=>'Mayor '+a],
+ [/^cobertura\s+(.*?)\s*insuficiente/i,(m,a)=>'Cobertura '+(a?a+' ':'')+'suficiente'],[/^est[aá]ndar\s+(\p{L}+)\s+insuficiente/iu,(m,a)=>'Estándar '+a+' adecuado'],[/^brechas\s+de\s/i,()=>'Cierre de brechas de '],
+ [/^la instituci[oó]n no dispone/i,()=>'La institución dispone'],[/^infraestructura\s+inadecuada.*$/i,()=>'Infraestructura adecuada y funcional'],[/^equipamiento\s+(.*?)\s*obsoleto/i,(m,a)=>'Equipamiento '+(a?a+' ':'')+'renovado'],
+ [/^costos\s+de\s+mantenci[oó]n.*crecientes.*$/i,()=>'Costos de mantención controlados'],[/^activos\s+que\s+superaron.*$/i,()=>'Activos renovados y confiables'],[/^viviendas\s+sin\s/i,()=>'Viviendas con '],[/iluminaci[oó]n\s+deficiente.*$/i,()=>'iluminación adecuada y vigilancia natural'],
+ [/^da[ñn]os\s+a\s/i,()=>'Reparación de '],[/^redes\s+y\s+obras\s+con\s+vida\s+[uú]til\s+cumplida/i,()=>'Redes y obras renovadas'],[/^fuentes\s+de\s+agua\s+insuficientes.*$/i,()=>'Fuentes de agua suficientes y seguras']];
+function medioDe(t){const s=String(t||'').trim().replace(/\.$/,'');if(!s)return '';if(EXACTO[norm(s)])return EXACTO[norm(s)];if(CONTEXTO.test(s))return '';for(const [r,f] of MED)if(r.test(s))return cap1(s.replace(r,f));return ''}
+// Medios: uno por cada causa que el proyecto puede modificar; si no se logra derivar al menos la mitad, quedan los objetivos específicos.
+function medios(P){const pr=P.problema||{},Cs=((pr.det||{}).c)||[],A=alinear(Cs,'m'),L=lineas(pr.causas),out=[];let base=0;
+ L.forEach(t=>{if(CONTEXTO.test(t))return;base++;const i=Cs.findIndex(x=>x&&x.t===t),m=(i>=0&&sirve(Cs,i,A[i]))||medioDe(t);if(m&&!out.includes(m))out.push(m)});
+ const es=lineas((P.objetivos||{}).especificos);return out.length>=2&&out.length>=base/2?out:es}
+
+/* ---------- Proceso y alternativas ---------- */
+const PROCS=['Mejoramiento','Ampliación','Reposición','Conservación','Normalización','Habilitación','Restauración','Reconstrucción'];
+function proceso(P){const o=P.v||P.g||{},n=norm((P.meta||{}).nombre);const p=PROCS.concat('Construcción').find(x=>x===o.accion)||PROCS.find(x=>n.startsWith(norm(x)));return p||'Construcción'}
+const existe=P=>PROCS.includes(proceso(P));
+const ALT0=['Construcción de nueva infraestructura','Reposición o ampliación de la infraestructura existente'];
+function altDef(P,i){const p=proceso(P);if(!PROCS.includes(p))return ALT0[i]||'';return i===0?p+' de la infraestructura existente en su emplazamiento actual':p==='Reposición'||p==='Reconstrucción'?'Mejoramiento parcial de la infraestructura existente, con reemplazo de los elementos dañados':'Reposición completa de la infraestructura existente'}
+// Frases del texto que contradicen el proceso (solo cuando el servicio ya existe).
+function textoProceso(t,P){let s=String(t==null?'':t);if(!s||!existe(P))return s;const p=proceso(P),pl=low1(p),a=/ión$/.test(p)?'la':'el';if(!/nueva infraestructura|reposici[oó]n o ampliaci[oó]n|ampl[ií]a la oferta/i.test(s))return s;
+ s=s.replace(/\b((?:la|una)\s+)?construcci[oó]n de (?:una\s+)?nueva infraestructura(\s+(?:deportiva|educacional|vial|sanitaria|comunitaria|cultural|p[uú]blica|urbana))?(?:\s+existente)?/gi,(m,ar,ad,off,all)=>{const r=(ar?(/^una/i.test(ar)?(a==='la'?'una ':'un '):a+' '):'')+pl+' de la infraestructura'+(ad||'')+' existente';return /^[A-ZÁÉÍÓÚ]/.test(m)?cap1(r):r});
+ // "consiste en el mejoramiento de la multicancha…, mediante el mejoramiento de la infraestructura existente": la segunda parte sobra.
+ s=s.replace(new RegExp('(\\b'+pl+' de [^.;]{5,220}?),?\\s+mediante\\s+(?:el|la)\\s+'+pl+' de la infraestructura(?:\\s+\\p{L}+)?\\s+existente','giu'),'$1');
+ const r2=low1(altDef(P,1));s=s.replace(/reposici[oó]n o ampliaci[oó]n de la infraestructura(\s+\p{L}+)?\s+existente/giu,(m)=>/^[A-Z]/.test(m)?cap1(r2):r2);
+ if(p!=='Ampliación')s=s.replace(/\bampl[ií]a la oferta de (recintos|espacios)/gi,'mejora la oferta de $1');return s}
+const YA=/\b(VAC|CAE|VAN|TIR|d[eé]ficit|catastro|usuarios-hora|Estrategia Regional|ERD|PLADECO|cambio clim[aá]tico|mitigaci[oó]n|tasa de descuento|poblaci[oó]n objetivo|beneficiarios?|beneficia\s+directamente)\b/i;
+const CLIMA=/cambio clim[aá]tico|emisiones de gases|mitigaci[oó]n de emisiones|adaptaci[oó]n al cambio/i;
+const orac=t=>String(t||'').split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(x=>x.trim()).filter(Boolean);
+function descCorta(desc,P,i,max){max=max||420;let d=String(desc||'').trim();if(P&&(!d||(existe(P)&&(ALT0.some(x=>norm(x)===norm(d))||(i===1&&norm(d)===norm(altDef(P,0)))))))d=altDef(P,i)||d;if(P)d=textoProceso(d,P);if(d.length<=max)return d;
+ d=d.replace(/,?\s*(con|y) una inversi[oó]n total de \$\s?\d+(?:\.\d{3})*(?=[.,;\s]|$)/gi,'');d=d.split(/\n\s*\n/).filter((x,k)=>!k||!CLIMA.test(x)).join(' ');const O=orac(d.replace(/\s*\n+\s*/g,' ')),bien=O.filter(o=>!YA.test(o)&&!/\bse (selecciona|elige|recomienda)\b/i.test(o));const U=(bien.length?bien:O.slice(0,1)),out=[];let n=0;
+ for(const o of U){if(out.length&&n+o.length>max)break;out.push(o);n+=o.length+1}return out.join(' ')}
+// Párrafo del formulador sobre cambio climático que venía dentro de la descripción de la alternativa: va en su propia sección.
+function clima(desc){const p=String(desc||'').split(/\n\s*\n/).filter(x=>CLIMA.test(x)&&x.length>60);return p.length?p.join('\n\n').trim():''}
+
+/* ---------- Partidas de iluminación ---------- */
+function iluminacion(P){const it=((P.pptoDet||{}).items||[]).map(x=>x&&x[1]).filter(Boolean);if(it.length<5)return null;return /ilumin|luminaria|proyector|reflector|alumbrado|\bfocos?\b|\bled\b|postaci[oó]n|el[eé]ctric/i.test(it.join(' · '))}
+function sinLuz(t){return String(t||'').replace(/,\s*iluminados\s+y\s+accesibles/gi,' y accesibles').replace(/,\s*los est[aá]ndares ni la iluminaci[oó]n,/gi,' ni los estándares,').replace(/,\s*cierres e iluminaci[oó]n/gi,' y cierres').replace(/,\s*juegos ni iluminaci[oó]n,/gi,' ni juegos,').replace(/,\s*mobiliario antivand[aá]lico e iluminaci[oó]n LED peatonal/gi,' y mobiliario antivandálico').replace(/,\s*iluminaci[oó]n y mantenci[oó]n/gi,' y mantención').replace(/por la iluminaci[oó]n y el uso/gi,'por el uso')}
+
+/* ---------- Remisiones ---------- */
+function refsTema(t,idx){const s=String(t==null?'':t);if(!idx||!idx.length||!/["“«]/.test(s))return s;const b=n=>idx.find(x=>x.n===n),OD=b('oferta demanda y deficit')||b('oferta demanda y deficit proyectado')||b('oferta actual'),ER=b('coherencia con la estrategia regional de desarrollo'),LO=b('localizacion');
+ return s.split(/(?<=[.!?])(?<!["“«]\d+(?:\.\d+)*\.)(\s+)(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>!/detall|desarroll|describ|present|fundament/i.test(o)?o:o.replace(/(["“«])([^"”»\n]{3,70})(["”»])/g,(m,a,x,c)=>{const n=norm(x.replace(/^\s*\d+(\.\d+)*\.?\s*/,''));
+  if(/^(marco de politicas?|politica sectorial)$/.test(n)){if(OD&&/\b(demanda|oferta|d[eé]ficit|brecha|balance|recintos)\b/i.test(o))return a+OD.full+c;if(LO&&/\b(densa|densidad)\b/i.test(o))return a+LO.full+c}
+  if(ER&&n==='situacion base optimizada'&&/\b(coherencia|se vincula|aporta)\b/i.test(o)&&/Estrategia Regional|\bERD\b|PLADECO/i.test(o))return a+ER.full+c;return m})).join('')}
+
+/* ---------- Metodologías con su nombre formal ---------- */
+const METS=[[/deportes[-_ ]*(\d{4})/i,'Metodología de Formulación y Evaluación de Proyectos de Infraestructura Deportiva'],[/^METODOLOGIA-GENERAL/i,'Metodología General de Preparación y Evaluación de Proyectos']];
+function metodologia(archivo){const a=String(archivo||'').replace(/\.pdf$/i,'').replace(/^\d+wpdm_/,'');const y=(a.match(/(?:^|\D)(20[0-3]\d)(?=\D|$)/)||[])[1]||(a.match(/\d{2}(20[0-3]\d)$/)||[])[1]||(a.match(/(20[12]\d)(?:0\d|1[0-2])[0-3]\d$/)||[])[1]||'';const f=METS.find(([r])=>r.test(a));
+ if(f)return f[1]+(y?' ('+y+')':'');return a.replace(/^[\d_]+/,'').replace(/[-_]+/g,' ').replace(/\s+(final|vf|v\d[\d.]*)\b/gi,'').replace(/\bMetodologi?I?a\b/gi,'Metodología').trim()}
+
+const API={alinear,positivo,fines,medioDe,medios,proceso,existe,altDef,ALT0,textoProceso,descCorta,clima,iluminacion,sinLuz,refsTema,metodologia,CONTEXTO};
+if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaCoh=API;
+})(typeof window!=='undefined'?window:globalThis);

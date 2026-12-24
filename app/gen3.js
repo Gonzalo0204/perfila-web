@@ -366,6 +366,7 @@ function doc(E){
   alt:k==='anf'&&cB?(cB.prov||'la cotización de menor costo'):'',difPct:k==='anf'&&cB&&cO?(C.igual?(cB.vac-cO.vac)/cO.vac:(cB.cae-cO.cae)/cO.cae):null,
   ea:(()=>{try{return conAlts(k)?evalAlts(P,C):null}catch(e){return null}})(),monto:C.total||C.monto,utmTot:C.totUTM,tope:num(v.umbralUTM),problema:P.problema&&P.problema.central,
   causa:k==='anf'?'la falta o el mal estado de los activos necesarios para prestar el servicio':existeDe(P)?'el deterioro y el estándar insuficiente de la infraestructura existente':'la falta de infraestructura adecuada en el sector'};
+ S.sinLuz=typeof PerfilaCoh!=='undefined'&&PerfilaCoh.iluminacion(P)===false;
  // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
  if(/^(general|comunitario)$/.test(S.tema)&&/\b(cesfam|cecosf|posta|postas|sapu|sar|cosam|consultorio|hospital|centro de salud)\b/i.test(String(M.nombre||'')))S.tema='salud';// conservación o equipamiento de un recinto de salud (C33/FRIL)
  if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;

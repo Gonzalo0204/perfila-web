@@ -198,8 +198,8 @@ function kqNuevo(P){if(!nuevoAplica(P))return '';const nv=esNuevo(P);
 function setNuevo(P,nv){const lk=P.v?'v':'g',o=P[lk],prev=PerfilaV.esVia(P)?PerfilaV.accDe(P):accGen(P);
  let a=nv?'Construcción':(prev==='Construcción'?'Mejoramiento':prev);o.accion=a;
  const n=String(P.meta.nombre||''),w=PerfilaV.ACCS.concat(['Diseño']).find(x=>n.toLowerCase().startsWith(x.toLowerCase()+' '));if(w&&w!==a&&!(w==='Diseño'&&nv))P.meta.nombre=a+n.slice(w.length);
- if(!nv){if(P.v)P.v.problemas=(P.v.problemas||[]).filter(x=>x!=='inexistente');if(P.g){P.g.problemas=(P.g.problemas||[]).filter(x=>x!=='inexistencia');(P.g.alts||[]).forEach(x=>{if(/^Construcción de nueva infraestructura$/.test(x.desc||''))x.desc=a+' de la infraestructura existente'})}}
- else if(P.g)(P.g.alts||[]).forEach(x=>{if(/ de la infraestructura existente$/.test(x.desc||''))x.desc='Construcción de nueva infraestructura'})}
+ if(!nv){if(P.v)P.v.problemas=(P.v.problemas||[]).filter(x=>x!=='inexistente');if(P.g){P.g.problemas=(P.g.problemas||[]).filter(x=>x!=='inexistencia');(P.g.alts||[]).forEach((x,i)=>{if(/^Construcción de nueva infraestructura$/.test(x.desc||''))x.desc=PerfilaCoh.altDef(P,i)})}}
+ else if(P.g)(P.g.alts||[]).forEach(x=>{if(/ de la infraestructura existente( en su emplazamiento actual)?$/.test(x.desc||''))x.desc='Construcción de nueva infraestructura'})}
 document.addEventListener('change',e=>{const t=e.target.closest('[data-nuevo]');if(!t||!cur)return;const P=projs[cur];if(!P)return;setNuevo(P,t.dataset.nuevo==='si');touch();setTimeout(rerenderSec,0)});
 // Ubicación y etapa: van en la ficha compacta del paso 1, junto al nombre y el código BIP.
 function lugarF(P){const K=P.claves,via=viaDe(P);
@@ -834,7 +834,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!cur||!projs[cur])ret
  if((el.dataset.tk||'').startsWith('g.partidas'))setTimeout(()=>{const r=$('live-resg');if(r)r.innerHTML=resGen(P)},0)});
 document.addEventListener('change',e=>{const el=e.target;if(!cur||!projs[cur])return;const P=projs[cur];
  if(el.dataset.k==='g.accion'&&P.g){P.g.accion=el.value;const a=accGen(P),n=String(P.meta.nombre||'');const w=PerfilaV.ACCS.concat(['Diseño']).find(x=>n.toLowerCase().startsWith(x.toLowerCase()+' '));if(w&&w!==a)P.meta.nombre=a+n.slice(w.length);
-  if(a!=='Construcción'){P.g.problemas=(P.g.problemas||[]).filter(x=>x!=='inexistencia');P.g.alts.forEach((x,i)=>{if(/^Construcción de nueva infraestructura$/.test(x.desc||''))x.desc=a+' de la infraestructura existente'})}touch();setTimeout(rerenderSec,0)}
+  if(a!=='Construcción'){P.g.problemas=(P.g.problemas||[]).filter(x=>x!=='inexistencia');P.g.alts.forEach((x,i)=>{if(/^Construcción de nueva infraestructura$/.test(x.desc||''))x.desc=PerfilaCoh.altDef(P,i)})}touch();setTimeout(rerenderSec,0)}
  if(el.dataset.k==='v.accion'){P.v.accion=el.value;if(PerfilaV.existeDe(P))P.v.problemas=(P.v.problemas||[]).filter(x=>x!=='inexistente');touch();setTimeout(rerenderSec,0)}
  if(el.dataset.probv){const v=P.v;v.problemas=(v.problemas||[]).filter(x=>x!==el.dataset.probv);if(el.checked)v.problemas.push(el.dataset.probv);touch()}
  if(el.dataset.vdoc){P.v.docs[el.dataset.vdoc]=el.value;touch();refreshLive();return}
@@ -968,7 +968,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('#benefcalc');if(
 function inflGenCalc(P){const g=P.g||{},K=P.claves||{},com=P.meta.comuna||K.comuna||'la comuna',uv=(K.uv||[]).map(String),ref=num(g.pobRef),obj=num(g.pobObj),T=(typeof PerfilaG2!=='undefined'&&PerfilaG2.tipo(g.tip))||{},u=T.unidad||'usuarios';
  const zona=uv.length?`la${uv.length>1?'s':''} unidad${uv.length>1?'es':''} vecinal${uv.length>1?'es':''} ${uv.length>1?uv.slice(0,-1).join(', ')+' y '+uv[uv.length-1]:uv[0]} de la comuna de ${com}`:`la comuna de ${com}`;
  const p=[`El área de estudio corresponde a la comuna de ${com} y el área de influencia del proyecto a ${zona}${g.lugar?', en torno a '+String(g.lugar).replace(/\.$/,''):''}. Se define a partir de la localización del proyecto${uv.length?', marcada en el mapa de unidades vecinales,':''} y de la distancia que la población está dispuesta a recorrer para acceder al servicio, sin barreras urbanas ni geográficas relevantes dentro de ella.`];
- if(ref)p.push(`La población de referencia es de ${fmt(ref)} personas, que corresponden a los habitantes del área de influencia según el Censo de Población y Vivienda 2024 (INE).`+(obj?` La población objetivo es de ${fmt(obj)} personas, la parte de la población de referencia que presenta el problema y que el proyecto atenderá${obj<ref?' ('+Math.round(obj/ref*100)+'% de la población de referencia)':''}.`:''));
+ if(ref)p.push(`La población afectada es de ${fmt(ref)} personas, que corresponden a los habitantes del área de influencia según el Censo de Población y Vivienda 2024 (INE).`+(obj?` La población objetivo es de ${fmt(obj)} personas, la parte de la población afectada que presenta el problema y que el proyecto atenderá${obj<ref?' ('+Math.round(obj/ref*100)+'% de la población afectada)':''}.`:''));
  const cat=(typeof PerfilaTerr!=='undefined'&&PerfilaTerr.catOficial)?(c=>c.todos||c)(PerfilaTerr.catOficial((P.ev&&P.ev.cat)||[],temaDeP(P))):((P.ev&&P.ev.cat)||[]).filter(r=>r&&r[0]);if(cat.length)p.push(`El catastro de la oferta del mismo servicio identifica ${cat.length} recinto${cat.length>1?'s':''} en el área; su capacidad, estado y distancia no permiten atender a la población objetivo, lo que justifica la intervención.`);
  return p.join('\n\n')}
 document.addEventListener('click',e=>{const t=e.target.closest('#reddeis');if(!t||!cur)return;const P=projs[cur];const com=(P.claves&&P.claves.comuna)||P.meta.comuna;const d=(window.PerfilaSalud&&typeof DCDATA!=='undefined')?PerfilaSalud.redDeis(DCDATA,com):[];

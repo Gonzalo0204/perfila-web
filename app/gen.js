@@ -191,10 +191,10 @@ function buildDoc0(P,D,ctx){
  const estab=(K.establecimiento||'').trim();
  const nomSAR=(()=>{const m=(M.nombre||'').match(/\(SAR\)\s*(.*?)(,|$)/);return (m&&m[1]?m[1].trim():estab).replace(/^(sapu|sar|cesfam|cecosf|ces)\s+/i,'')})();
  // Limpieza común de todo texto del Word: sin tablas Markdown, sin notas editoriales, remisiones con el título del índice.
- const L0=LIMP(),IDX=L0&&ctx&&ctx._toc?L0.indiceDe(ctx._toc):[],LREV=[];
+ const CH0=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null,L0=LIMP(),IDX=L0&&ctx&&ctx._toc?L0.indiceDe(ctx._toc):[],LREV=[];
  // Conteo único de recintos del catastro (total del entorno y dentro de la UV): corrige cualquier otra cifra en el texto.
  const CC=(()=>{try{const G=typeof PerfilaG2!=='undefined'?PerfilaG2:null,TRc=typeof PerfilaTerr!=='undefined'?PerfilaTerr:null;return G&&TRc&&TRc.catConteo&&((P.ev||{}).cat||[]).length?TRc.catConteo(G.recintosCat(P),P.claves):null}catch(e){return null}})();
- const limpiaR=t=>{let s=String(t);if(!L0||!s)return s;if(s.indexOf('|')>=0)s=L0.sinTablaMd(s).replace(/\n+/g,' ');if(L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}s=cortadas(s);if(IDX.length)s=L0.refsIndice(s,IDX);return L0.puntuacion(L0.siglas(s))};
+ const limpiaR=t=>{let s=String(t);if(!L0||!s)return s;if(s.indexOf('|')>=0)s=L0.sinTablaMd(s).replace(/\n+/g,' ');if(L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}s=cortadas(s);if(CH0)s=CH0.textoProceso(s,P);if(IDX.length){if(CH0)s=CH0.refsTema(s,IDX);s=L0.refsIndice(s,IDX)}return L0.puntuacion(L0.siglas(s))};
  // Último seguro: oración cortada por un dato faltante ("… se requiere y.") fuera del Word y anotada en la hoja de revisión.
  const cortadas=s=>{if(!L0)return s;const r=L0.sinCortadas(s);r.quitadas.forEach(q=>LREV.push('Oración sin su dato, retirada del Word: '+q));return r.texto};
  const R=(t,o={})=>new TextRun({text:limpiaR(MARCA.test(String(t))?sinMarcas(t):String(t)), /* ningún [DATO PENDIENTE] llega al Word: va a la hoja de revisión */size:o.size||SZ,bold:o.bold,italics:o.it,color:o.color,highlight:o.hl,allCaps:o.caps});
@@ -204,7 +204,7 @@ function buildDoc0(P,D,ctx){
  // Documento para ingreso oficial: nunca lleva marcas [P-NN]. El pendiente queda registrado solo en la Hoja de Revisión Interna.
  const PRUN=t=>{pcode(t);return new TextRun({text:''})};
  // Ajustes de redacción en todo el documento: contracciones y artículo ante "Municipalidad".
- const redac=s=>s.replace(/\(\s*(?:a\s+)?([\d.,]+)\s*(m|km)\s*\)\s*\(\s*a\s+\1\s*\2\s*\)/gi,'(a $1 $2)').replace(/,?\s*rol de aval[uú]o\s+0+(?:-0+)?(?=[\s,.;)]|$)/gi,'').replace(/\b([Ll]a )?alternativa (\d+) \((?:la )?alternativa \2\)/g,(m,la,n)=>(la||'')+'alternativa '+n).replace(/(?<!\p{L})de el\b/gu,'del').replace(/(?<!\p{L})a el\b/gu,'al').replace(/(?<!\.)\.\.(?!\.)/g,'.').replace(/(^|[.:;]\s+)Municipalidad de /g,'$1La Municipalidad de ').replace(/(?<!\p{L})(a cargo de|por|de|con|a|y|que|financiada por|responsable:?) Municipalidad de /gu,(m,a)=>a==='de'?'de la Municipalidad de ':a==='a'?'a la Municipalidad de ':a+' la Municipalidad de ');
+ const redac=s=>s.replace(/\bResolver el déficit de capacidad estimado en el diagnóstico para los ([^.]+)\./g,'Reducir el déficit de $1 estimado en el diagnóstico.').replace(/\(\s*(?:a\s+)?([\d.,]+)\s*(m|km)\s*\)\s*\(\s*a\s+\1\s*\2\s*\)/gi,'(a $1 $2)').replace(/,?\s*rol de aval[uú]o\s+0+(?:-0+)?(?=[\s,.;)]|$)/gi,'').replace(/\b([Ll]a )?alternativa (\d+) \((?:la )?alternativa \2\)/g,(m,la,n)=>(la||'')+'alternativa '+n).replace(/(?<!\p{L})de el\b/gu,'del').replace(/(?<!\p{L})a el\b/gu,'al').replace(/(?<!\.)\.\.(?!\.)/g,'.').replace(/(^|[.:;]\s+)Municipalidad de /g,'$1La Municipalidad de ').replace(/(?<!\p{L})(a cargo de|por|de|con|a|y|que|financiada por|responsable:?) Municipalidad de /gu,(m,a)=>a==='de'?'de la Municipalidad de ':a==='a'?'a la Municipalidad de ':a+' la Municipalidad de ');
  const MARCA=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]/i;
  // Una oración con un dato faltante se omite completa (no queda texto cortado); el faltante va a la hoja de revisión.
  const TRUNCA=/\b(se\s+)?(acreditar|respaldar|documentar|verificar|complementar|precisar|medir|evaluar|comprobar)(á|án)\s+(con|mediante|en|por)(\s+y\s+con)?\s*[.;]?\s*$/i;
@@ -231,10 +231,12 @@ function buildDoc0(P,D,ctx){
  const CEdet=(P,campo,tc,falta)=>{const DT=(P.problema.det||{})[tc]||[],l=lines(P.problema[campo]);if(!l.length||!l.some(x=>DT.some(d=>d.t===x.trim())))return LIS(P.problema[campo],falta);return l.map(x=>{const d=DT.find(d=>d.t===x.trim());return d?P_([R(x.trim().replace(/[.\s]+$/,'')+'. ',{bold:true}),R(d.d)]):P_([R(x.trim(),{bold:true})])})};
  let nT=0;const CAP=(t,f)=>{nT++;return new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Tabla N° '+nT+' '+t+(f?' / Fuente: '+f:''),{size:17,it:true})]})};
  function T(head,rows,widths,o={}){
-  const cell=(x,w,h,i,b)=>new TableCell({width:{size:w,type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,borders:{top:brd,bottom:brd,left:brd,right:brd},shading:(h||b)?{type:ShadingType.CLEAR,fill:GRH,color:'auto'}:undefined,margins:{top:40,bottom:40,left:80,right:80},
-   children:[new Paragraph({alignment:h?AlignmentType.CENTER:(i>0&&o.num!==false&&!(o.izq||[]).includes(i))?AlignmentType.RIGHT:AlignmentType.LEFT,children:[R(x,{size:18,bold:h||b})]})]});
-  const tr=[new TableRow({tableHeader:true,children:head.map((x,i)=>cell(x,widths[i],true,i))})];
-  rows.forEach(r=>tr.push(new TableRow({cantSplit:true,children:r.map((x,i)=>cell(x,widths[i],false,i,r._b))})));
+  const cell=(x,w,h,i,b,kn)=>new TableCell({width:{size:w,type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,borders:{top:brd,bottom:brd,left:brd,right:brd},shading:(h||b)?{type:ShadingType.CLEAR,fill:GRH,color:'auto'}:undefined,margins:{top:40,bottom:40,left:80,right:80},
+   children:[new Paragraph({keepNext:!!kn,alignment:h?AlignmentType.CENTER:(i>0&&o.num!==false&&!(o.izq||[]).includes(i))?AlignmentType.RIGHT:AlignmentType.LEFT,children:[R(x,{size:18,bold:h||b})]})]});
+  const tr=[new TableRow({tableHeader:true,children:head.map((x,i)=>cell(x,widths[i],true,i,false,true))})];
+  // Las filas finales van con el título de la tabla y una tabla corta no se parte entre dos páginas.
+  const nR=rows.length,lar=rows.reduce((a,r)=>a+Math.max(...r.map((x,i)=>String(x).length/Math.max(1,widths[i]/95))),0),junta=nR<=14&&lar<=22;
+  rows.forEach((r,ri)=>tr.push(new TableRow({cantSplit:true,children:r.map((x,i)=>cell(x,widths[i],false,i,r._b,junta||ri>=nR-2))})));
   return new Table({width:{size:widths.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:widths,alignment:AlignmentType.CENTER,rows:tr});
  }
  const bold=r=>{r._b=true;return r};
@@ -302,8 +304,8 @@ function buildDoc0(P,D,ctx){
   const rows=[['Pobreza por ingresos',fmt1(num(d.pobreza))+'%',fmt(num(d.pobrezaPers))]];if(num(d.extrema))rows.push(['Pobreza extrema',fmt1(num(d.extrema))+'%',fmt(num(d.extremaPers))]);
   X.push(T(['Indicador','Porcentaje','Personas'],rows,[4238,2300,2300]));X.push(CAP('Índice de pobreza comunal',d.fuentePobreza||'Estimación comunal MDSF (SAE 2024)'));}
  else if(X3&&X3.pobz&&X3.pobz.ing){const z=X3.pobz,N=X3.nivel,pp=v=>v==null?'–':fmt1(v)+'%';
-  X.push(P_(`Según las estimaciones comunales de pobreza del Ministerio de Desarrollo Social y Familia (metodología de estimación para áreas pequeñas, SAE ${z.ing[0]}), la tasa de pobreza por ingresos de ${com} es de ${fmt1(z.ing[1])}% (intervalo ${fmt1(z.ing[2])}% a ${fmt1(z.ing[3])}%)`+(z.mul?` y la pobreza multidimensional alcanza el ${fmt1(z.mul[1])}% (intervalo ${fmt1(z.mul[2])}% a ${fmt1(z.mul[3])}%)`:'')+`. A nivel regional, estas tasas son ${pp(N.reg.pobIng)} y ${pp(N.reg.pobMul)}, respectivamente.`));
-  X.push(T(['Indicador (SAE '+z.ing[0]+')','Comuna','Región','País'],[['Pobreza por ingresos',pp(z.ing[1]),pp(N.reg.pobIng),pp(N.pais.pobIng)],['Pobreza multidimensional',pp(z.mul&&z.mul[1]),pp(N.reg.pobMul),pp(N.pais.pobMul)]],[3838,1666,1666,1668]));X.push(CAP('Índice de pobreza comunal','MDSF, estimaciones comunales SAE; promedios regional y nacional ponderados por población'));}
+  X.push(P_(`Según las estimaciones comunales de pobreza del Ministerio de Desarrollo Social y Familia (metodología de estimación para áreas pequeñas, SAE), la tasa de pobreza por ingresos ${z.ing[0]} de ${com} es de ${fmt1(z.ing[1])}% (intervalo ${fmt1(z.ing[2])}% a ${fmt1(z.ing[3])}%)`+(z.mul?` y la pobreza multidimensional${z.mul[0]&&z.mul[0]!==z.ing[0]?' (última estimación publicada, '+z.mul[0]+')':''} alcanza el ${fmt1(z.mul[1])}% (intervalo ${fmt1(z.mul[2])}% a ${fmt1(z.mul[3])}%)`:'')+`. A nivel regional, estas tasas son ${pp(N.reg.pobIng)} y ${pp(N.reg.pobMul)}, respectivamente.`));
+  X.push(T(['Indicador (estimación SAE)','Comuna','Región','País'],[['Pobreza por ingresos ('+z.ing[0]+')',pp(z.ing[1]),pp(N.reg.pobIng),pp(N.pais.pobIng)],['Pobreza multidimensional'+(z.mul&&z.mul[0]?' ('+z.mul[0]+')':''),pp(z.mul&&z.mul[1]),pp(N.reg.pobMul),pp(N.pais.pobMul)]],[3838,1666,1666,1668]));X.push(CAP('Índice de pobreza comunal','MDSF, estimaciones comunales SAE; promedios regional y nacional ponderados por población'));}
  else X.push(PEND('índice de pobreza comunal'));
  X.push(...FU('pobreza'));
  X.push(H2('Desarrollo Urbano'));
@@ -518,7 +520,7 @@ function buildDoc0(P,D,ctx){
  {const AG=(typeof PerfilaAg!=='undefined'?PerfilaAg:null);const aj=String((P.textos||{}).altJust||'').trim()||(AG&&AG.altJustSar?AG.altJustSar(P):'');if(aj){X.push(H2('Fundamento de la elección entre alternativas'));aj.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>X.push(P_(x)))}}
  X.push(...FU('estructura'));
  // ---------- Conclusiones ----------
- X.push(new Paragraph({heading:HeadingLevel.HEADING_1,children:[R('Conclusiones',{bold:true,size:22})]}));
+ X.push(H1('Conclusiones'));
  X.push(P_(`De acuerdo con los antecedentes presentados en el estudio preinversional, el proyecto busca reducir el déficit de atención de urgencia de la comuna de ${com}, cuya demanda esperada alcanza ${fmt(C.at1)} atenciones al año frente a una producción actual de ${fmt(num(De.produccion))}.`));
  X.push(P_(`Para la evaluación se analizaron ${P.alts.length} alternativas: `+P.alts.map((a,i)=>`${a.nombre}, ${(a.desc||'').replace(/\.$/,'')}, con un CEA de ${$(C.alts[i].cea)}`).join('; ')+'.'));
  X.push(P_(`La alternativa de menor costo equivalente por atención es ${an.nombre}, con ${$(A.cea)} por atención y una inversión total de ${$(C.invTotal)}. Los resultados de la evaluación social respaldan la construcción del SAR${nomSAR?' '+nomSAR:''} en la comuna de ${com}.`));

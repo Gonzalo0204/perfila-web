@@ -21,7 +21,7 @@ const ok = async (nombre, fn) => { await fn(); n++; console.log('  ✓', nombre)
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map, Uint8Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, setTimeout, clearTimeout, Promise, Error, TypeError, Symbol, Buffer, atob, btoa, Blob, URL, structuredClone, queueMicrotask, Intl, isFinite, isNaN, parseFloat, parseInt };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'limpieza.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'puntos.js', 'prof.js', 'oferta.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js', 's31.js'])
+for (const f of ['docx.js', 'limpieza.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'puntos.js', 'prof.js', 'oferta.js', 'gen2.js', 'gen3.js', 'territorio.js', 'agentes.js', 'figs.js', 's31.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 const G = ctx.PreinvGen, G2 = ctx.PerfilaG2, L = ctx.PerfilaLimpio;
@@ -173,7 +173,7 @@ function menor() {
   return P;
 }
 const word = async (P) => { const r = G.buildDoc(P, ctx.docx, {}); return textoDe(docXml(Buffer.from(await ctx.docx.Packer.toBuffer(r.doc)))); };
-const seccion = (t, a) => { const T = t + '\n', m = [...T.matchAll(new RegExp('\\n' + (a === 'Conclusiones' ? '' : '\\d+\\.\\d+\\.\\s+') + a + '\\n', 'g'))].pop(); assert.ok(m, 'falta la sección ' + a); const r = T.slice(m.index + m[0].length), j = r.search(/\n\d+\.(\d+\.)?\s+\S/); return j < 0 ? r : r.slice(0, j); };
+const seccion = (t, a) => { const T = t + '\n', m = [...T.matchAll(new RegExp('\\n' + (a === 'Conclusiones' ? '\\d+\\.\\s+' : '\\d+\\.\\d+\\.\\s+') + a + '\\n', 'g'))].pop(); assert.ok(m, 'falta la sección ' + a); const r = T.slice(m.index + m[0].length), j = r.search(/\n\d+\.(\d+\.)?\s+\S/); return j < 0 ? r : r.slice(0, j); };
 const estadoBip = (t, doc) => { const L = t.split('\n'), i = L.findIndex((x) => x.startsWith(doc)); assert.ok(i >= 0, 'falta en la tabla: ' + doc); return L[i + 1]; };
 const PM = menor(), calcM = JSON.stringify(G2.calc(PM)), tm = await word(PM);
 const BNUP = 'Certificado de bien nacional de uso público, si aplica', VIALIDAD = 'Ingreso a Vialidad (MOP)';
@@ -270,6 +270,40 @@ await ok('multi-punto: con un solo punto el Word no cambia', async () => {
   const Q = s31(), w = await word(Q);
   assert.ok(!/Tenencia\n|predios intervenidos|Inversión por recinto|Certificado de hipotecas, gravámenes y prohibiciones\. /.test(w));
   assert.equal(await word(Object.assign(s31(), { claves: Object.assign(s31().claves, { puntos: [] }) })), w);
+});
+
+// Coherencia que revisa el analista del GORE (coheren.js): árbol de objetivos, proceso, tabla de alternativas, clima y remisiones.
+const CO = ctx.PerfilaCoh;
+await ok('cada fin y cada medio responde a su propio efecto y causa', async () => {
+  const c = [{ t: 'Infraestructura deteriorada, con vida útil cumplida o con daños' }, { t: 'Bajo nivel de práctica de actividad física y deportiva' }];
+  // Fines corridos en una posición, como llegaron a un Word real.
+  const e = [{ t: 'Mayores costos de mantención y riesgos para usuarios y funcionarios', f: 'Disminución del sedentarismo y la obesidad' }, { t: 'Aumento del sedentarismo, el sobrepeso y la obesidad', f: 'Mayores costos de mantención y riesgos' }];
+  const P = menor(); P.problema = Object.assign({}, P.problema, { causas: c.map((x) => x.t).join('\n'), efectos: e.map((x) => x.t).join('\n'), det: { c, e } });
+  const f = Array.from(CO.fines(P)), m = Array.from(CO.medios(P));
+  assert.equal(f.length, 2); assert.equal(m.length, 2);
+  assert.match(f[0], /costo|mantenci/i); assert.match(f[1], /sedentarismo|obesidad/i);
+  assert.doesNotMatch(f.join('|'), /^(Mayores costos|Aumento del sed)|\|(Mayores costos|Aumento del sed)/);
+  assert.doesNotMatch(m.join('|'), /deteriorad|^Bajo|\|Bajo/i);
+});
+await ok('un mejoramiento no se describe como obra nueva', () => {
+  const P = menor(); P.g.nuevo = false; P.meta.nombre = 'Mejoramiento multicancha de prueba';
+  assert.doesNotMatch(CO.textoProceso('La alternativa 1 consiste en la construcción de nueva infraestructura.', P), /construcción de nueva infraestructura/);
+});
+await ok('la tabla de alternativas resume la descripción sin indicadores ni clima', () => {
+  const P = menor(), largo = 'La alternativa 1 considera el retiro del pavimento, una carpeta de hormigón y equipamiento deportivo nuevo, con una inversión total de $110.450.770. ' + 'Las obras incluyen demarcación, graderías y cierre perimetral. '.repeat(12) + 'El VAC es de $57.641.135 y se selecciona por su menor costo.\n\nEl proyecto es neutro respecto de la mitigación de emisiones y la adaptación al cambio climático.';
+  const d = CO.descCorta(largo, P, 0);
+  assert.ok(d.length > 40 && d.length <= 430, 'largo ' + d.length); assert.match(d, /nuevo\. Las obras/); assert.doesNotMatch(d, /VAC|inversión total|se selecciona|cambio climático|emisiones/);
+});
+await ok('las remisiones a otra sección apuntan al tema correcto y las demás no se tocan', () => {
+  const s = 'La demanda, la oferta y el déficit se detallan en "2.2. Política sectorial".';
+  const idx = [{ n: 'politica sectorial', full: '2.2. Política sectorial' }, { n: 'oferta demanda y deficit', full: '7. Oferta, demanda y déficit' }];
+  assert.match(CO.refsTema(s, idx), /"7\. Oferta, demanda y déficit"/);
+  const o = 'La iniciativa responde a la "2.2. Política sectorial" del deporte.'; assert.equal(CO.refsTema(o, idx), o);
+});
+await ok('el Word no trae instrucciones, afirmaciones sin respaldo ni la cobertura 0,0% de la oferta', async () => {
+  const V = ctx.PerfilaV, Q = menor(); Q.claves.fondo = Q.meta.fuente = 'FRIL'; Q.g = null; Q.v = Object.assign(V.nuevoV('fril', 'fril-cancha'), { via: 'fril', tip: 'fril-cancha', cant: 800, benefDir: 5000, terreno: 'propio' });
+  for (const P of [proyecto(), menor(), Q]) { const w = await word(P);
+    assert.doesNotMatch(w, /cubre solo el 0,0%|ya operan cerca de su capacidad|debe indicar si|Este tamaño cubre el déficit|Indicador \(SAE 2024\)/); }
 });
 
 console.log(`\n${n} pruebas OK`);
