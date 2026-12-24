@@ -5,7 +5,7 @@
 
 export const OPCIONES_OPERACION = {
   quien: [
-    ['municipalidad', 'Municipalidad (Dirección de Aseo y Ornato, DIDECO u oficina de Deportes)'],
+    ['municipalidad', 'Municipalidad'],
     ['corporacion', 'Corporación Municipal'],
     ['club', 'Club deportivo u organización en comodato'],
     ['mixto', 'Mixto: municipalidad y organización comunitaria']
@@ -64,14 +64,16 @@ export function promptOperacion(campo, datos) {
   d.horario_acceso = etiqueta('horario', d.horario);
   d.respaldo_financiamiento = etiqueta('respaldo', d.respaldo);
   d.tarifa_uso = etiqueta('tarifa', d.tarifa);
-  ['quien', 'horario', 'respaldo', 'tarifa'].forEach((k) => delete d[k]);
+  d.unidad_a_cargo = String(d.unidad || '').trim();
+  ['quien', 'horario', 'respaldo', 'tarifa', 'unidad'].forEach((k) => delete d[k]);
   const gestion = campo === 'gestion';
   return [
     `Eres formulador de proyectos de inversión pública en Chile. Redacta la sección "${gestion ? 'Modelo de gestión' : 'Financiamiento de la operación'}" (1 a 2 párrafos) de un estudio preinversional.`,
     gestion
-      ? 'Debe decir quién opera y mantiene la obra, cómo se usa (horario y acceso), si el uso es gratuito o con cobro, y cómo se coordina la mantención. Usa las preferencias marcadas; si una no viene, no la menciones.'
-      : 'Debe decir qué institución financia la operación y mantención, el costo anual (om_anual_clp) y con qué documento se respalda el compromiso. Si no viene el documento de respaldo, di que el compromiso se acreditará con el certificado correspondiente de la institución, sin inventar su número ni fecha.',
+      ? 'Debe decir quién opera y mantiene la obra, cómo se usa (horario y acceso), si el uso es gratuito o con cobro, y cómo se coordina la mantención. Usa las preferencias marcadas; si una no viene, no la menciones. No hables de montos ni de quién financia: eso va en la sección siguiente.'
+      : 'Debe decir qué institución financia la operación y mantención, el costo anual (om_anual_clp) y con qué documento se respalda el compromiso. Si no viene el documento de respaldo, di que el compromiso se acreditará con el certificado correspondiente de la institución, sin inventar su número ni fecha. No repitas quién opera el recinto, los horarios ni el tipo de acceso: ya están en la sección anterior.',
     ...REGLAS,
+    'Si viene unidad_a_cargo, nómbrala como la unidad responsable. Si no viene, nombra solo a la institución: no propongas ni enumeres direcciones, departamentos u oficinas.',
     'No inventes dotación de personal, número de funcionarios, contratos, convenios ni montos distintos de om_anual_clp.',
     `DATOS: ${JSON.stringify(d)}`
   ].join('\n');

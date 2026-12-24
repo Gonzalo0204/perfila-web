@@ -29,13 +29,13 @@ function word(E,P){const f=frase(P);if(!f)return [];const {H2,P_,T:TB,CAP}=E,o=[
  o.push(TB(['Aspecto','Situación actual','Nivel exigido','Respaldo'],filas(P).map(r=>[punto(r[0]),punto(r[1]),punto(r[2])||'Estándar vigente del sector',punto(r[3])||'Informe técnico']),[1700,2900,2438,1800],{num:false,izq:[1,2,3]}));o.push(CAP('Déficit de calidad de la infraestructura existente','elaboración propia'));
  if(solo(P))o.push(P_('El análisis se centra en la población que usa y usará la infraestructura. El proyecto no redistribuye demanda ni busca aumentar la capacidad, sino recuperar el nivel de servicio exigido.'));return o}
 // of: oferta actual (undefined si no corresponde revisarla).
-function avisos(P,of){const out=[],a=(nivel,t)=>out.push({nivel,t});if(!es(P))return out;const p=proceso(P),s=sugiere(P),m=modo(P);
- if(!m&&s==='cal')a('aviso',`El nombre dice "${p}". Eso normalmente se justifica porque lo que existe está malo o no cumple la norma, no porque falte cantidad. Responde la pregunta "¿Qué problema resuelve el proyecto?" para que el estudio lo explique así.`);
+function avisos(P,of){const out=[],a=(nivel,t,decide)=>out.push(decide?{nivel,t,decide:1}:{nivel,t});if(!es(P))return out;const p=proceso(P),s=sugiere(P),m=modo(P);
+ if(!m&&s==='cal')a('aviso',`El nombre dice "${p}". Eso normalmente se justifica porque lo que existe está malo o no cumple la norma, no porque falte cantidad. Responde la pregunta "¿Qué problema resuelve el proyecto?" para que el estudio lo explique así.`,1);
  if(m==='cap'&&s==='cal')a('aviso',`El nombre dice "${p}", pero elegiste que el problema es falta de capacidad. Revisa cuál de los dos corresponde: para aumentar capacidad, la metodología usa "Construcción" o "Ampliación".`);
  if(m==='cal'&&s==='cap')a('aviso',`El nombre dice "${p}", que es para aumentar capacidad, pero elegiste justificar por calidad. Revisa si corresponde "Mejoramiento", "Reposición" o "Normalización".`);
  if(activa(P)){const F=filas(P);if(!F.length)a('error','Falta decir qué está malo o qué no se cumple hoy. Anota al menos un aspecto y cómo está.');
   else{const n=F.filter(r=>!String(r[3]||'').trim()).length;if(n)a('aviso',`${n===1?'Un aspecto de calidad no tiene':n+' aspectos de calidad no tienen'} respaldo. La metodología pide un informe técnico hecho por un profesional competente.`)}
-  if(solo(P)&&of!==undefined&&!(of>0))a('aviso','La oferta actual está en 0, pero lo que vas a mejorar ya presta servicio. En un proyecto de calidad la oferta no puede ser 0: anota la capacidad de lo que existe hoy.')}
+  if(solo(P)&&of!==undefined&&!(of>0))a('aviso','La oferta actual está en 0, pero lo que vas a mejorar ya presta servicio. En un proyecto de calidad la oferta no puede ser 0: anota la capacidad de lo que existe hoy.',1)}
  return out}
 const API={es,modo,activa,solo,sugiere,proceso,filas,aspectos,frase,word,avisos,PRE};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaCal=API;

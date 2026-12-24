@@ -52,12 +52,12 @@ function sinTablaMd(t){const s=String(t==null?'':t);if(s.indexOf('|')<0)return s
 /* ---------- Remisiones a otras secciones ---------- */
 // Nombres antiguos o informales → nombre de la sección del índice (se usa solo si esa sección existe en el documento).
 const ALIAS={
- 'descripcion de la oferta':'oferta actual','oferta existente':'oferta actual','analisis de la oferta':'oferta actual','oferta':'oferta actual',
+ 'descripcion de la oferta':'oferta actual','descripcion de la oferta actual':'oferta actual','oferta existente':'oferta actual','analisis de la oferta':'oferta actual','oferta':'oferta actual',
  'marco de politica':'politica sectorial','marco de politicas':'politica sectorial','politicas sectoriales':'politica sectorial','marco normativo y de politica':'politica sectorial','politica':'politica sectorial','orientaciones sectoriales':'politica sectorial',
  'alcance':'alcance de la iniciativa','alcance del proyecto':'alcance de la iniciativa',
  'terreno':'localizacion y terreno','localizacion':'localizacion y terreno','emplazamiento':'localizacion y terreno','localizacion del proyecto':'localizacion y terreno',
  'modelo de gestion':'modelo de gestion','gestion':'modelo de gestion','modelo de operacion':'modelo de gestion',
- 'analisis de la demanda':'demanda','estimacion de la demanda':'demanda','balance oferta demanda':'deficit','balance':'deficit',
+ 'analisis de la demanda':'demanda','descripcion de la demanda':'demanda','demanda actual':'demanda','estimacion de la demanda':'demanda','balance oferta demanda':'deficit','balance':'deficit',
  'alternativas':'alternativas analizadas','alternativas de solucion':'alternativas analizadas',
  'cronograma':'carta gantt','carta gantt':'carta gantt','presupuesto':'presupuesto de la alternativa seleccionada',
  'area de influencia':'area de estudio y de influencia','poblacion objetivo':'poblacion de referencia potencial y objetivo',
@@ -157,7 +157,7 @@ function sinNegacionCatastro(t,total){const q=[],s=String(t==null?'':t);if(!tota
  return {texto:filtraOraciones(s,niegaRecintos,q),quitadas:q}}
 
 /* ---------- Detector para pruebas y para la hoja de revisión ---------- */
-const VIEJAS=['Marco de política','Descripción de la oferta'];
+const VIEJAS=['Marco de política','Descripción de la oferta','Descripción de la demanda'];
 function problemasTexto(t){const s=String(t||''),p=[];
  if(/\|\s*:?-{3,}:?\s*\|/.test(s)||/\|\s*Indicador\s*\|/i.test(s))p.push('tabla Markdown');
  const m=s.split(/\n+/).flatMap(x=>x.split(ORAC)).filter(esMeta);if(m.length)p.push('nota editorial: '+m[0].slice(0,80));
