@@ -158,7 +158,7 @@ async function corrector(sample,P,eng,o,motivo){const S=secciones(P),ok=o.campos
 Eres el Agente Corrector. Resuelve esta observación con el cambio más pequeño posible.
 ${fichaObs(o)}
 ${ok.length?`Solo puedes cambiar estas secciones: ${ok.map(k=>`"${k}" (${T[k]})`).join(', ')}.`:'No hay una sección por cambiar: deja "cambios" vacío y explica en la respuesta en qué parte del estudio está lo pedido, con sus cifras.'}
-${motivo?`La propuesta anterior no sirvió: ${motivo}\n`:''}Responde SOLO un JSON válido:
+${root.PerfilaGuia?root.PerfilaGuia.paraObs(P,ok):''}${motivo?`La propuesta anterior no sirvió: ${motivo}\n`:''}Responde SOLO un JSON válido:
 {"cambios":[{"campo":clave de la sección,"buscar":fragmento copiado EXACTO de su texto actual, de una o más oraciones completas, que se reemplaza ("" para agregar un párrafo al final, o para escribir la sección completa si está vacía),"reemplazo":texto nuevo de ese fragmento, sin títulos, viñetas ni Markdown}],
  "respuesta":respuesta formal al analista en 2 a 4 oraciones: qué se corrigió, en qué sección y con qué dato; en tercera persona y pasado ("Se corrigió…"),
  "falta":dato o documento que solo el formulador puede entregar para resolverla por completo, o "" si no falta nada}
