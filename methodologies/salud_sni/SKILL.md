@@ -19,6 +19,8 @@ Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.
 
 ## Textos del SAR
 - No se afirma que el Servicio de Salud ya incluyó el dispositivo en su planificación: eso lo acredita el oficio de visación, que parte como pendiente.
+- En "Oferta actual" se nombran solo la superficie y la producción informadas. Si falta una, se omite esa parte y no queda un hueco en el texto.
+- El SAR contiguo no afirma que se aprovechan recintos existentes: eso se escribe solo si el formulador lo respalda.
 - Si las alternativas tienen el mismo costo equivalente por atención, se elige por el terreno y la localización, nunca "por menor costo".
 
 ## Tablas de respaldo
