@@ -1,32 +1,25 @@
-// tests/test_runner.js
+// tests/test_runner.js — la QA de cada caso demo da justo los errores esperados (node tests/test_runner.js)
+import assert from 'assert/strict';
 import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { runQAAudit } from '../core/qa_validator.js';
+import { cargarMasterParams } from '../core/chapter_runner.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const params = cargarMasterParams();
+const ESPERADO = {
+  'caso_fril_demo.json': [],
+  'caso_salud_cesfam_demo.json': [],
+  'caso_deportes_demo.json': ['QA-01 TSD'],
+  'caso_menor_5000_demo.json': ['5.000 UTM'],
+  'caso_c33_conservacion_demo.json': ['QA-06 OPEX', 'QA-C33C-01'],
+  'caso_c33_activos_demo.json': ['QA-06 OPEX', 'QA-C33A-01', 'QA-C33A-02']
+};
 
-// Leer los parámetros oficiales REALES desde Core/sni_master_params.json
-const paramsPath = path.join(__dirname, '..', 'core', 'sni_master_params.json');
-const masterParams = JSON.parse(fs.readFileSync(paramsPath, 'utf8'));
-
-// Cargar el caso de prueba
-const dataPath = path.join(__dirname, 'caso_fril_demo.json');
-const proyecto = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-
-// Ejecutar tu validador REAL con los parámetros oficiales
-const resultado = runQAAudit(proyecto, masterParams);
-
-console.log('\n=== REPORTE DE AUDITORÍA QA (MOTOR REAL + PARÁMETROS OFICIALES) ===');
-console.log('Estado:', resultado.aprobado ? 'APROBADO ✅' : 'BLOQUEADO ⛔');
-
-if (resultado.errores_criticos.length > 0) {
-  console.log('\nErrores críticos (BLOCKER):');
-  resultado.errores_criticos.forEach(e => console.log(' -', e));
+for (const [f, codigos] of Object.entries(ESPERADO)) {
+  const r = runQAAudit(JSON.parse(fs.readFileSync(new URL(`./${f}`, import.meta.url), 'utf8')), params);
+  const E = r.errores_criticos;
+  assert.equal(r.aprobado, codigos.length === 0, f);
+  assert.equal(E.length, codigos.length, `${f}: ${E.join(' | ')}`);
+  codigos.forEach((c) => assert.ok(E.some((e) => e.includes(c)), `${f}: falta ${c} en ${E.join(' | ')}`));
+  console.log(`  ✓ ${f}: ${codigos.length ? 'bloqueado por ' + codigos.join(', ') : 'aprobado'}`);
 }
-
-if (resultado.advertencias.length > 0) {
-  console.log('\nAdvertencias (WARNING):');
-  resultado.advertencias.forEach(w => console.log(' -', w));
-}
+console.log(`\n${Object.keys(ESPERADO).length} casos OK\n`);

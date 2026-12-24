@@ -1,0 +1,24 @@
+# Salud por el SNI: SAR y CESFAM
+
+**Línea:** `fndr_sni`, sector `salud` · **Reglas:** `core/modalidades/sni.js` (`TIPOS.sar` y `TIPOS.cesfam`) · **Parámetros:** `core/modalidades/sni.json` · **App:** `app/gen.js` (SAR), `app/gen2.js` y `app/aps.js` (CESFAM)
+
+## SAR (`salud_sar.json`)
+Fuente: Guía SAR (2015) y RIS Atención Primaria 2026.
+1. Postula directo a ejecución, con diseño preestablecido (QA-SAR-01).
+2. Atenciones = población del año 10 × 1,3. El CEA usa ese valor o la capacidad máxima (65.676), el que sea menor (QA-SAR-03).
+3. Bajo 30.000 habitantes, el Servicio de Salud funda acceso o vulnerabilidad (QA-SAR-02).
+4. Visación del Ministerio de Salud (QA-SAR-04).
+5. La guía trae factores al 6 %: se usan los de la tasa vigente.
+
+## CESFAM (`salud_cesfam.json`)
+Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.
+1. La población es la inscrita validada por FONASA (QA-SAL-01).
+2. La urgencia y la extensión horaria no entran en la demanda.
+3. Diseño y ejecución se postulan por separado.
+
+## No mezclar
+- La población FONASA es del CESFAM; el coeficiente 1,3 es del SAR.
+- Una ambulancia por Circular 33 usa las reglas de Circular 33, no estas.
+
+## Prueba
+`node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)

@@ -6,32 +6,18 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { runQAAudit } from './qa_validator.js';
 import { calcularMatriz, CATEGORIAS } from './calc_engine.js';
+import { modalidadDe } from './modalidades/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.join(__dirname, '..');
-
-// Mapa central de ruteo por línea de financiamiento
-const RUTAS_POR_LINEA = {
-  fril: ['fril', 'fril_estandar.json'],
-  circular_33_conservacion: ['circular_33', 'conservacion_subt31.json'],
-  circular_33_activos: ['circular_33', 'activos_subt29.json'],
-  fndr_menor_5000: ['sni_menor_5000', 'menor_5000.json']
-};
 
 export function cargarMasterParams() {
   return JSON.parse(fs.readFileSync(path.join(__dirname, 'sni_master_params.json'), 'utf8'));
 }
 
+// Cada modalidad dice qué carpeta de methodologies/ le corresponde (core/modalidades/).
 function resolverRutaMetodologia(projectData) {
-  const linea = String(projectData.linea_financiamiento || '').toLowerCase();
-  if (RUTAS_POR_LINEA[linea]) {
-    const [carpeta, archivo] = RUTAS_POR_LINEA[linea];
-    return path.join(RAIZ, 'methodologies', carpeta, archivo);
-  }
-  // Fallback: FNDR tradicional sectorial (ej: salud_sni/salud_cesfam.json)
-  const sector = String(projectData.sector || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
-  const tipologia = String(projectData.tipologia || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
-  return path.join(RAIZ, 'methodologies', `${sector}_sni`, `${sector}_${tipologia}.json`);
+  return path.join(RAIZ, 'methodologies', ...modalidadDe(projectData).metodologia(projectData));
 }
 
 // ---------- Tablas Markdown con las cifras del motor ----------
@@ -48,7 +34,7 @@ export function resumenCostos(total, ggPct) {
   return L;
 }
 
-export function tablasMatriz(M, projectData) {
+export function tablasMatriz(M, projectData, reglas = {}) {
   const out = [];
   const P = M.presupuesto;
   out.push(`UTM de valorización: ${$(M.utm.valor)} (${M.utm.fecha}; ${M.utm.fuente}).`);
@@ -59,10 +45,12 @@ export function tablasMatriz(M, projectData) {
     out.push('|---|---|---|---:|---:|---:|' + (P.deportivo_clp ? '---|' : ''));
     P.filas.forEach((f) => out.push(`| ${f.codigo} | ${f.partida} | ${CATEGORIAS[f.categoria]} | ${$(f.monto_clp).slice(1)} | ${u(f.utm)} | ${pc(f.pct)} |` + (P.deportivo_clp ? ` ${f.deportivo ? 'Sí' : 'No'} |` : '')));
     out.push(`| | **Total** | | **${$(P.total_clp).slice(1)}** | **${u(P.total_utm)}** | **100 %** |` + (P.deportivo_clp ? ' |' : ''));
+    if (reglas.pie_iva !== false) {
     const R = resumenCostos(P.total_clp, projectData && projectData.gastos_generales_pct);
     out.push('\nTABLA RESUMEN DE COSTOS (cópiala tal cual, debajo del presupuesto):');
     out.push('| Concepto | Monto ($) |\n|---|---:|');
     R.forEach((r) => out.push(r.negrita ? `| **${r.concepto}** | **${$(r.monto).slice(1)}** |` : `| ${r.concepto} | ${$(r.monto).slice(1)} |`));
+    }
     out.push('\nTABLA RESUMEN POR CATEGORÍA BIP:');
     out.push('| Categoría | Monto ($) | UTM | % |\n|---|---:|---:|---:|');
     P.por_categoria.forEach((c) => out.push(`| ${c.nombre} | ${$(c.monto_clp).slice(1)} | ${u(c.utm)} | ${pc(c.pct)} |`));
@@ -91,7 +79,7 @@ export function tablasMatriz(M, projectData) {
   const C = M.cronograma;
   if (C && (C.actividades.length || C.estados_pago.length)) {
     const plazo = C.plazo_dias ? `${C.plazo_dias} días corridos (${C.meses_obra} meses)` : `${C.meses_obra} meses`;
-    out.push(`\nPLAZO DE EJECUCIÓN DE LAS OBRAS: ${plazo}` + (C.inicio_txt ? `, desde ${C.inicio_txt}` : '') + (C.termino_obras_txt ? `; término estimado el ${C.termino_obras_txt}` : '') + `. Duración total de la programación: ${C.meses_total} meses.`);
+    out.push(`\n${reglas.plazo_nombre || 'PLAZO DE EJECUCIÓN DE LAS OBRAS'}: ${plazo}` + (C.inicio_txt ? `, desde ${C.inicio_txt}` : '') + (C.termino_obras_txt ? `; término estimado el ${C.termino_obras_txt}` : '') + `. Duración total de la programación: ${C.meses_total} meses.`);
     if (C.actividades.length) {
       out.push('\nTABLA CARTA GANTT (cópiala tal cual):');
       out.push('| Actividad | Mes inicio | Mes término | Meses |' + (C.inicio ? ' Desde | Hasta |' : '') + '\n|---|---:|---:|---:|' + (C.inicio ? '---|---|' : ''));
@@ -141,7 +129,8 @@ export function bloqueDemanda(matriz, projectData) {
 
 export function prepararPlanRedaccion(projectData, masterParams = cargarMasterParams()) {
   // 1. Matriz numérica (compuerta: se cierra antes de redactar)
-  const matriz = calcularMatriz(projectData, masterParams);
+  const reglas = modalidadDe(projectData).reglas(projectData);
+  const matriz = calcularMatriz(projectData, masterParams, reglas);
 
   // 2. FRENO QA obligatorio antes de redactar
   const qa = runQAAudit(projectData, masterParams, matriz);
@@ -159,7 +148,7 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
 
   const datos = CAMPOS_DESCRIPTIVOS.filter(([k]) => projectData[k] != null && String(projectData[k]).trim() !== '')
     .map(([k, n]) => `- ${n}: ${projectData[k]}`);
-  const tablas = tablasMatriz(matriz, projectData);
+  const tablas = tablasMatriz(matriz, projectData, reglas);
 
   // 4. Plan de prompts: 1 capítulo por llamada (se pueden pedir en paralelo)
   const plan = metodologia.capitulos.map((cap) => ({
@@ -167,7 +156,7 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
     titulo: cap.titulo,
     subtemas_obligatorios: cap.subtemas_obligatorios,
     instruccion_llm: [
-      `Actúa como formulador senior del Sistema Nacional de Inversiones (SNI) de Chile.`,
+      reglas.rol || `Actúa como formulador senior del Sistema Nacional de Inversiones (SNI) de Chile.`,
       `Redacta EXCLUSIVAMENTE el capítulo "${cap.titulo}" para el proyecto "${projectData.nombre}".`,
       `Regla estricta: NO mezcles metodologías ni agregues capítulos que no correspondan a "${etiquetaRuta}".`,
       `No escribas el título del capítulo: empieza directo con la primera sección (### ${cap.titulo.split('.')[0]}.1 ...).`,
@@ -175,7 +164,7 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
       ...cap.subtemas_obligatorios.map((s) => `- ${s}`),
       ``,
       `Datos del proyecto:`,
-      `- Año base: ${projectData.anio_base} | TSD oficial: ${matriz.tsd} | Horizonte: ${matriz.horizonte} años`,
+      reglas.evaluacion === false ? `- Año base: ${projectData.anio_base}` : `- Año base: ${projectData.anio_base} | TSD oficial: ${matriz.tsd} | Horizonte: ${matriz.horizonte} años`,
       ...datos,
       ``,
       `=== MATRIZ NUMÉRICA CALCULADA POR EL MOTOR (única fuente de cifras) ===`,
@@ -188,8 +177,8 @@ export function prepararPlanRedaccion(projectData, masterParams = cargarMasterPa
       `3. Si falta un dato, escribe [completar: qué dato y de qué fuente] y sigue.`,
       `4. Los textos del formulador (problema, situación actual, descripción, justificación) son la base: mejóralos y ordénalos, sin contradecirlos.`,
       `REGLAS DE NORMATIVA (iguales en todos los capítulos):`,
-      `- Accesibilidad universal (Ley N° 20.422 y OGUC): en espacio público (plazas, áreas verdes, veredas, calzadas) cita solo el artículo 2.2.8 de la OGUC; el artículo 4.1.7 solo si la obra incluye una edificación (sede, baños, camarines). No alternes artículos entre secciones.`,
-      `- Conclusiones y resúmenes: nombra el problema con la frase corta del árbol (problema central, máx. 25 palabras); nunca pegues el párrafo completo del problema ni escribas "el problema del problema central". Cierra en 2 a 3 líneas: problema, población objetivo, demanda del año 1, alternativa seleccionada, inversión y CAE.`,
+      ...(reglas.obra === false ? [] : [`- Accesibilidad universal (Ley N° 20.422 y OGUC): en espacio público (plazas, áreas verdes, veredas, calzadas) cita solo el artículo 2.2.8 de la OGUC; el artículo 4.1.7 solo si la obra incluye una edificación (sede, baños, camarines). No alternes artículos entre secciones.`]),
+      `- Conclusiones y resúmenes: nombra el problema con la frase corta del árbol (problema central, máx. 25 palabras); nunca pegues el párrafo completo del problema ni escribas "el problema del problema central". Cierra en 2 a 3 líneas: ${reglas.cierre || 'problema, población objetivo, demanda del año 1, alternativa seleccionada, inversión y CAE'}.`,
       `- Cronograma: usa solo la carta Gantt, el plazo y los estados de pago de la matriz; no inventes fechas ni porcentajes.`,
       ...(metodologia.requiere_mdsf === false ? [`- Esta línea NO pasa por el Ministerio de Desarrollo Social: no hay RS, RATE ni pronunciamiento de la SEREMI. No los pidas, no pidas sus fechas ni los pongas como hito del cronograma. La admisibilidad y la revisión técnica las hace el Gobierno Regional; si hace falta, di solo que la iniciativa está exenta del RATE.`] : [])
     ].join('\n')

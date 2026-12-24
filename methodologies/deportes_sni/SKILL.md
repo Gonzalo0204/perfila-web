@@ -1,0 +1,16 @@
+# Deporte por el SNI
+
+**Línea:** `fndr_sni`, sector `deportes` · **Reglas:** `core/modalidades/sni.js` (`TIPOS.deporte`) · **Parámetros:** `core/modalidades/sni.json` → `deporte` · **Esqueleto:** `deportes_deporte.json` · **App:** `app/gen2.js`, `app/demdep.js`
+**Fuente:** RIS Deportes 2026 (sección 3) y Metodología de Infraestructura Deportiva.
+
+## Reglas propias
+1. Horizonte de 20 años con valor residual (QA-DEP-02).
+2. La escala sale del aforo, del costo y de si aumenta la oferta: simplificado (hasta 8.000 UTM sin aumentar oferta), mediana, mayor, alta competencia o alto rendimiento.
+3. CAE máximo referencial por deportista: 0,075 UTM; alta competencia, 0,12 (QA-DEP-01).
+4. Desde escala mayor, deportistas y espectadores se evalúan por separado (QA-DEP-03).
+
+## No mezclar
+- Una cancha de menos de 5.000 UTM usa `sni_menor_5000`: horizonte de 10 años y regla del 50 % deportivo.
+
+## Prueba
+`node tests/test_modalidades.js` y `node tests/test_demanda.js`

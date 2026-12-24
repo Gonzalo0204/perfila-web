@@ -1,0 +1,133 @@
+# Perfila: instrucciones del proyecto
+
+Perfila es un SaaS que genera los insumos de formulación (estudio preinversional en Word, planillas y expediente) para postular iniciativas de inversión pública en Chile ante el Gobierno Regional o el Ministerio de Desarrollo Social y Familia (MDSF). Lo usan formuladores profesionales y municipalidades.
+
+**Este archivo se mantiene al día.** Quien cambie una regla, un archivo o una prueba de una vía actualiza en el mismo cambio este archivo y el `SKILL.md` de esa vía.
+
+## 1. Regla principal: no mezclar iniciativas
+
+El código se divide en dos partes:
+
+- **Core compartido:** interfaz, limpieza de textos, mapa, Word, planillas, cálculo y utilidades. No contiene reglas de una sola vía.
+- **Configuración específica por modalidad:** topes, plazos, exclusiones, antecedentes y textos de una vía, siempre en el archivo de esa vía.
+
+Reglas:
+
+1. Si una regla solo aplica a una vía o tipología, va en su archivo. Nunca en el core compartido.
+2. Una corrección común a todas se hace en el core compartido y se prueba en todas las vías.
+3. Una línea que no existe se detiene. No toma prestadas las reglas de otra.
+4. Todo valor normativo lleva su fuente (documento, año y sección). Sin fuente, se avisa al usuario y no se bloquea.
+5. Una regla regional no se aplica ni se cita en otra región.
+
+### Archivos por modalidad
+
+| Modalidad | Línea | Reglas (`core/modalidades/`) | Parámetros | Metodología (`methodologies/`) | App (`app/`) |
+|---|---|---|---|---|---|
+| FRIL | `fril` | `fril.js` | `core/sni_master_params.json` → `fril_2026`, `core/comunas_fril_2026.json` | `fril/` | `gen3.js` |
+| Menor a 5.000 UTM | `fndr_menor_5000` | `menor_5000.js` | `core/sni_master_params.json` → `fndr_menor_5000_2026` | `sni_menor_5000/` | `s31.js`, `gen2.js` |
+| Circular 33 (conservación, activos, estudios, emergencia) | `circular_33_*` | `circular_33.js` | `circular_33.json` | `circular_33/` | `gen3.js` |
+| FNDR 8 % | `fndr_8` | `fndr_8.js` | `fndr_8.json` | `fndr_8/` | `gen3.js` |
+| SAR | `fndr_sni`, salud | `sni.js` (`TIPOS.sar`) | `sni.json` → `sar` | `salud_sni/` | `gen.js` |
+| CESFAM | `fndr_sni`, salud | `sni.js` (`TIPOS.cesfam`) | `sni.json` → `cesfam` | `salud_sni/` | `gen2.js`, `aps.js` |
+| Deporte por el SNI | `fndr_sni`, deportes | `sni.js` (`TIPOS.deporte`) | `sni.json` → `deporte` | `deportes_sni/` | `gen2.js`, `demdep.js` |
+| SNI sobre 5.000 UTM | `fndr_sni` | `sni.js` | `sni.json` → `general` | `sni_general/` | `gen2.js`, `appgen.js` |
+
+Antes de trabajar en una vía, lee solo el `SKILL.md` de su carpeta en `methodologies/`.
+
+`gen2.js` y `gen3.js` atienden a varias vías. Dentro de ellos, cada regla propia va bajo la condición de su vía (`PerfilaS31.es(P)`, `v.via`, `T.kind`).
+
+### Core compartido
+
+| Parte | Archivos |
+|---|---|
+| Flujo e interfaz | `app/index.html`, `appflow.js`, `shell.js`, `theme.css` |
+| Limpieza y coherencia de textos | `app/limpieza.js`, `coheren.js`, `core/textos.js`, `core/prompts_campos.js` |
+| Presupuesto y planillas | `app/ppto.js`, `planillas.js` |
+| Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` |
+| Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
+| Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` |
+| Cálculo, QA común y redacción | `core/calc_engine.js`, `qa_validator.js`, `chapter_runner.js`, `llm_writer.js`, `agents/editor_agent.js`, `elegibilidad.js` |
+| De la app al motor | `core/desde_web.js`, `api/informe.js` |
+
+### Agregar o cambiar una modalidad
+
+1. Regla y códigos QA en `core/modalidades/<vía>.js`. Valores con su fuente en su `.json`.
+2. Si es nueva, súmala en `core/modalidades/index.js` y crea su carpeta en `methodologies/` desde `_template/`.
+3. Agrega su caso válido, sus límites y su huella en `tests/test_modalidades.js`.
+4. Actualiza su `SKILL.md` y la tabla de arriba.
+5. Si cambias `core/sni_master_params.json`, corre `node tools/core_sql.mjs` y aplica `supabase/core.sql`: en producción esos parámetros se leen de Supabase.
+6. Si cambias un archivo que carga el navegador, sube el `?v=` en `app/index.html` y la versión de `app/version.js`.
+
+## 2. Reglas técnicas inquebrantables
+
+1. **La IA no calcula.** VAN, TIR, VAC, CAE, valor residual, precios sociales y totales salen del código.
+2. **Sin cifras fijas en la narrativa.** Todo valor del proyecto se lee de una única variable.
+3. **Carga modular.** Cada proyecto carga solo la metodología de su vía.
+4. **Compuertas.** Primero se cierra la matriz numérica (brecha, costos, evaluación) y después se redacta.
+5. **Dato que falta:** se marca `[completar: qué dato]`. Nunca se inventa.
+
+## 3. Auditoría QA antes de entregar
+
+1. La tasa social de descuento es la oficial del año.
+2. Si la vida útil supera el horizonte, hay valor residual.
+3. Una sola base censal en todo el informe.
+4. Ningún texto nombra recintos, comunas, proyectos o tipologías ajenas.
+5. El CAE por beneficiario usa la misma cifra que la tabla de demanda.
+6. En las vías que se evalúan, hay precios sociales y costos de operación mayores que 0 (o su justificación). El 8 % y los estudios no los llevan.
+7. Se alerta si una encuesta local se aleja más de 20 % del parámetro nacional.
+
+## 4. Convenciones de calidad: obligatorias antes de cerrar cualquier tarea
+
+1. **Cero frases truncadas**, como `se requiere.` o `se requiere y.`. "La obra se requiere y se justifica" es válida: no se busca el texto suelto.
+2. **Cero paréntesis dobles y cero errores de concordancia**, sobre todo en Conclusiones.
+3. **Estados reales en carpetas digitales y listas de antecedentes:** `Adjunto`, `Pendiente` o `No aplica`, según el proyecto.
+4. **Ortografía de las partidas del Excel** corregida sin alterar **nunca** cantidades, precios ni totales.
+5. **Las mismas cifras** en tablas, gráficos, panel derecho y Word exportado.
+
+Además:
+
+- Cada parte del preinversional trae su fundamento: normativa, metodología, datos comunales comparados e interpretación. Los analistas exigen que se explique todo.
+- El Word es firme: las dudas van a la hoja de revisión interna.
+- Prueba el cambio en la aplicación antes de darlo por terminado e informa el resultado real, también lo que falló.
+
+## 5. Pruebas
+
+Node 22. Sin clave de IA y sin gastar créditos.
+
+```
+node --test "tests/test_*.js"        # todas
+
+node tests/test_modalidades.js       # límites, admisibilidad y requisitos por vía, y que no se mezclen
+node tests/test_core.js              # motor de cálculo, igual a la app
+node tests/test_menor_5000.js        # informe menor a 5.000 UTM
+node tests/test_generar_informe.js   # informe FRIL
+node tests/test_runner.js            # QA de los casos demo
+node tests/test_plan_redaccion.js    # metodología y compuerta de cada caso demo
+node tests/test_docx.js              # Word: frases, tablas, estados y cifras
+node tests/test_previos.js           # datos decisivos y coherencia en todas las vías
+node tests/test_corregir_todo.js     # botón "Corregir todo"
+node tests/test_observaciones.js     # observaciones del Gobierno Regional
+node tests/test_demanda.js           # demanda deportiva
+node tests/test_fuentes_calidad.js   # demanda con fuente
+node tests/test_guias.js             # guías por tipología
+node tests/test_oferta.js            # oferta desde el catastro
+node tests/test_prc.js               # Plan Regulador
+```
+
+Las pruebas de la app de una sola vía se llaman `tests/test_via_<vía>.js`. Tras una falla, repite solo las que fallaron.
+
+## 6. Alcance en el ciclo del proyecto
+
+1. Idea y alineamiento con PLADECO, Plan Regulador y Estrategia Regional.
+2. Formulación: problema, población, oferta y demanda, alternativas y evaluación.
+3. Ingreso al Banco Integrado de Proyectos con ficha IDI y oficio conductor.
+4. Revisión. Solo la vía SNI pasa por el MDSF (RATE); las demás las revisa el Gobierno Regional.
+5. Priorización y asignación de recursos.
+6. Diseño y ejecución.
+7. Operación y evaluación posterior: fuera de Perfila.
+
+## 7. Cuidados
+
+- El repositorio es público: sin datos de proyectos reales, claves ni datos personales en código, pruebas o cambios publicados. Los casos demo son ficticios.
+- La clave de IA va solo en Vercel o en la terminal.
+- La versión vigente del código es la de este repositorio. La carpeta local de trabajo es una copia: se compara antes de reemplazar.

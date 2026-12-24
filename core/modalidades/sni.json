@@ -1,0 +1,39 @@
+{
+  "vigencia": "2026",
+  "general": {
+    "marco": "NIP 2026 y Metodología General 2025 del MDSF, más los RIS y la metodología del sector",
+    "exento_bajo_utm": { "valor": 5000, "fuente": "NIP 2026, 2.1.2: Nivel 0, exención de la evaluación ex ante" },
+    "vigencia_diseno_anios": { "valor": 3, "fuente": "NIP 2026, 2.2.4" },
+    "plazos_habiles": { "admisibilidad": 5, "analisis": 10, "respuesta": 60, "fuente": "NIP 2026, 2.2.7 y 2.3.3" },
+    "antecedentes": {
+      "diseno": ["Estudio preinversional según la metodología", "Términos de referencia", "Presupuesto detallado de la etapa"],
+      "ejecucion": ["Estudio preinversional según la metodología", "Diseño terminado del proyecto completo", "Especificaciones técnicas, y términos de referencia si hay asesorías", "Presupuesto detallado de la ejecución"],
+      "fuente": "NIP 2026, Tabla N° 12"
+    }
+  },
+  "sar": {
+    "fuente": "Guía SAR (MDS, 10-02-2015) y RIS Atención Primaria 2026",
+    "poblacion_min": 30000,
+    "coeficiente_atenciones": 1.3,
+    "capacidad_max_atenciones": 65676,
+    "etapa": "ejecucion",
+    "nota": "La población es la proyectada al año 10. El CEA usa el menor valor entre población × 1,3 y la capacidad máxima. La guía trae factores al 6 %: se usan los de la TSD vigente.",
+    "antecedentes": ["Oficio de visación del Ministerio de Salud", "Evaluación según la Guía SAR", "Situación legal del terreno", "Programa médico arquitectónico según el prototipo SAR", "Listado de equipos y equipamiento valorizado", "Presupuesto por asignación", "Cronograma y flujo de caja visados", "Croquis de emplazamiento", "Compromiso de operación y mantención", "Ficha IDI"]
+  },
+  "cesfam": {
+    "fuente": "Metodología APS 2025 y RIS Atención Primaria 2026",
+    "poblacion": "población per cápita (inscrita) validada por FONASA",
+    "excluye": "La atención de urgencia y la extensión horaria no entran en la demanda del CESFAM",
+    "regla_etapas": "Diseño y ejecución se postulan por separado"
+  },
+  "deporte": {
+    "fuente": "RIS Deportes 2026 (sección 3) y Metodología de Infraestructura Deportiva (vigente desde 2016)",
+    "horizonte_anios": 20,
+    "simplificado_max_utm": 8000,
+    "mediana_max_utm": 55000,
+    "aforo": { "mediana": { "cerrado": 500, "abierto": 1500 }, "mayor": { "cerrado": 1500, "abierto": 2500 } },
+    "cae_max_utm": { "mediana": 0.075, "mayor": 0.075, "alta_competencia": 0.12 },
+    "cae_max_espectador_utm": 0.11,
+    "antecedentes": ["Evaluación con la metodología de deportes", "Antecedentes técnicos de edificación", "Situación legal del terreno", "Listado valorizado de equipos y equipamiento", "Plan de gestión"]
+  }
+}

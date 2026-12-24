@@ -1,0 +1,50 @@
+{
+  "linea_financiamiento": "circular_33_estudios",
+  "subtitulo": "22",
+  "requiere_mdsf": false,
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_municipal_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "tecnica_operativa_directa"
+  },
+  "capitulos": [
+    {
+      "id": "C33E-01",
+      "titulo": "1. Antecedentes y Necesidad del Estudio",
+      "subtemas_obligatorios": [
+        "Institución que solicita el estudio y función que respalda",
+        "Vacío de información o decisión que el estudio permite tomar",
+        "Estudios anteriores y por qué no bastan"
+      ]
+    },
+    {
+      "id": "C33E-02",
+      "titulo": "2. Objetivos, Alcance y Productos",
+      "subtemas_obligatorios": [
+        "Objetivo general y objetivos específicos",
+        "Área y materias que abarca, y lo que queda fuera",
+        "Productos e informes por etapa"
+      ]
+    },
+    {
+      "id": "C33E-03",
+      "titulo": "3. Metodología y Equipo",
+      "subtemas_obligatorios": [
+        "Actividades y método de levantamiento de información",
+        "Perfiles profesionales y dedicación",
+        "Contraparte técnica y forma de aprobación de los productos"
+      ]
+    },
+    {
+      "id": "C33E-04",
+      "titulo": "4. Presupuesto y Programación",
+      "subtemas_obligatorios": [
+        "Presupuesto por profesional y actividad",
+        "Cronograma por etapa y entrega",
+        "Uso posterior de los resultados"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "linea_financiamiento": "circular_33_emergencia",
+  "subtitulo": "31",
+  "requiere_mdsf": false,
+  "version": "1.0.0",
+  "reglas_redaccion": {
+    "modo": "por_capitulo",
+    "tono": "formulador_municipal_sni",
+    "prohibir_mezcla_sectores": true,
+    "profundidad_minima": "tecnica_operativa_directa"
+  },
+  "capitulos": [
+    {
+      "id": "C33M-01",
+      "titulo": "1. Evento y Daños",
+      "subtemas_obligatorios": [
+        "Evento, fecha y acto administrativo que califica la emergencia",
+        "Infraestructura dañada y servicio interrumpido",
+        "Población afectada y urgencia de recuperar el servicio"
+      ]
+    },
+    {
+      "id": "C33M-02",
+      "titulo": "2. Alcance de la Reparación",
+      "subtemas_obligatorios": [
+        "Partidas de reparación según el daño registrado",
+        "Costo de la reparación frente al costo de reposición del activo (menor al 30 %)",
+        "Medidas para reducir el riesgo ante un evento similar"
+      ]
+    },
+    {
+      "id": "C33M-03",
+      "titulo": "3. Presupuesto y Programación",
+      "subtemas_obligatorios": [
+        "Presupuesto detallado por partidas",
+        "Cronograma de ejecución física y financiera"
+      ]
+    },
+    {
+      "id": "C33M-04",
+      "titulo": "4. Operación y Mantención",
+      "subtemas_obligatorios": [
+        "Responsable de la infraestructura recuperada",
+        "Costos anuales y plan de mantención"
+      ]
+    }
+  ]
+}

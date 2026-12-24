@@ -2,14 +2,22 @@
 // Validador determinístico Anti-RS / Anti-OT / Anti-FI para Perfila (SNI Chile)
 import { calcularMatriz } from './calc_engine.js';
 import { evaluarElegibilidad } from './elegibilidad.js';
+import { modalidadDe } from './modalidades/index.js';
 import { revisarCifrasDemanda, contradiceCatastro, textoBorrador, palabras, MAX_PALABRAS_NODO } from './textos.js';
 
 // matriz: resultado de calcularMatriz (se calcula aquí si no viene). Los topes y la O&M se revisan con las
 // cifras del motor de cálculo (presupuesto por partida), no con lo que diga el texto.
-export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(projectData, masterParams)) {
+export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(projectData, masterParams, modalidadDe(projectData).reglas(projectData))) {
+  const modalidad = modalidadDe(projectData), reglas = modalidad.reglas(projectData);
   const errors = [];
   const warnings = [];
   const montoUtmCalc = matriz.monto_utm;
+
+  // Una línea que no existe se detiene antes que nada, con las líneas válidas en el motivo.
+  if (modalidad.id === 'desconocida') {
+    modalidad.qa({ projectData, errors });
+    return { aprobado: false, bloqueado: true, bloqueo: { linea: projectData.linea_financiamiento, motivo: errors[0] }, errores_criticos: errors, advertencias: [] };
+  }
 
   // QA-ELEG: la línea elegida debe estar entre las elegibles para la comuna, la tipología y el monto
   // (core/elegibilidad.js). Si está bloqueada, la validación se detiene aquí con el motivo exacto.
@@ -35,7 +43,7 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
   const esPublico = (projectData.tipo_iniciativa || "publica").toLowerCase() === "publica";
 
   // QA-01: Tasa Social de Descuento (TSD) oficial
-  if (esPublico) {
+  if (esPublico && reglas.evaluacion !== false) {
     const tsdOficial = masterParams?.tasa_social_descuento?.[anioBase];
     const tsdProyecto = projectData.tasa_descuento;
     if (tsdOficial !== undefined && tsdProyecto !== tsdOficial) {
@@ -84,7 +92,7 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
   }
 
   // QA-06: Matriz RPC y Costos de Operación > 0
-  if (esPublico) {
+  if (esPublico && reglas.evaluacion !== false) {
     const montoUtm = montoUtmCalc;
     if (!projectData.tiene_tabla_rpc && !matriz.presupuesto.filas.length && montoUtm >= 5000) {
       errors.push(
@@ -92,7 +100,7 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
       );
     }
     const opex = Number(matriz.om_anual_clp || 0);
-    if (opex <= 0 && !projectData.justificacion_opex_cero) {
+    if (reglas.requiere_om && opex <= 0 && !projectData.justificacion_opex_cero) {
       errors.push(
         `[QA-06 OPEX] Costo de operación anual es 0 o vacío sin justificación técnica.`
       );
@@ -110,129 +118,8 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
     }
   }
 
-  // QA-SAL-01: Validación de población en proyectos de Salud (CESFAM)
-  if ((projectData.sector || "").toLowerCase() === "salud") {
-    const fuentePoblacion = String(projectData.tipo_poblacion_objetivo || "").toLowerCase();
-    if (fuentePoblacion !== "validada_fonasa") {
-      errors.push(
-        `[QA-SAL-01 FONASA] En proyectos de Salud la población objetivo debe ser "validada_fonasa" (se detectó: "${projectData.tipo_poblacion_objetivo || "no definida"}"). No usar Población Inscrita.`
-      );
-    }
-  }
-
-  // QA-FRIL-01: Tope máximo (5.000 UTM / CLP enero 2026), terreno y prohibiciones FRIL
-  if ((projectData.linea_financiamiento || "").toLowerCase() === "fril") {
-    const frilCfg = masterParams?.fril_2026 || {};
-    const topeUtm = Number(frilCfg.tope_utm || 5000);
-    const utmValor = Number(frilCfg.utm_base_valor_clp || 69751);
-    const topeClp = Number(frilCfg.tope_clp || topeUtm * utmValor);
-
-    const montoUtm = montoUtmCalc;
-    const montoClp = matriz.monto_clp;
-
-    if (montoClp > topeClp) { // en pesos: las UTM vienen redondeadas a 2 decimales
-      errors.push(
-        `[QA-FRIL-01 TOPE UTM] El proyecto FRIL (${montoUtm} UTM ≈ $${montoClp.toLocaleString("es-CL")}) supera el tope máximo de ${topeUtm} UTM ($${topeClp.toLocaleString("es-CL")} a enero 2026).`
-      );
-    }
-    if (!projectData.terreno_regularizado) {
-      errors.push(
-        `[QA-FRIL-02 TERRENO] Todo proyecto FRIL debe acreditar terreno o BNUP regularizado.`
-      );
-    }
-    if (projectData.es_fraccionamiento) {
-      errors.push(
-        `[QA-FRIL-03 FRACCIONAMIENTO] Prohibido fraccionar una iniciativa por tramos o etapas en el mismo rol o contiguas en BNUP.`
-      );
-    }
-    if (projectData.es_mantencion) {
-      errors.push(
-        `[QA-FRIL-04 PROHIBICIÓN] El FRIL no financia mantenciones en general (ver Punto 4.1 del Instructivo).`
-      );
-    }
-  }
-
-  // QA-C33C-01: Conservación Circular 33 no puede aumentar superficie original
-  if ((projectData.linea_financiamiento || "").toLowerCase() === "circular_33_conservacion") {
-    const aumentoM2 = Number(projectData.aumento_superficie_m2 || 0);
-    if (aumentoM2 > 0) {
-      errors.push(
-        `[QA-C33C-01 SUPERFICIE] Una Conservación por Circular 33 no puede aumentar superficie (se detectó: ${aumentoM2} m²).`
-      );
-    }
-  }
-
-  // QA-C33A-01: Activos No Financieros Circular 33 (Subt. 29)
-  if ((projectData.linea_financiamiento || "").toLowerCase() === "circular_33_activos") {
-    if (projectData.incluye_obra_civil) {
-      errors.push(
-        `[QA-C33A-01 TIPO GASTO] La adquisición de activos por Circular 33 (Subt. 29) no puede incluir obras civiles.`
-      );
-    }
-    const cotizaciones = Number(projectData.cotizaciones_respaldo || 0);
-    if (cotizaciones < 3) {
-      errors.push(
-        `[QA-C33A-02 COTIZACIONES] Se requieren al menos 3 cotizaciones de respaldo (se detectaron: ${cotizaciones}).`
-      );
-    }
-  }
-
-  // QA-M5K-01: Proyectos GORE Subtítulo 31 Menores a 5.000 UTM (Res. Exenta N° 453/2026)
-  if ((projectData.linea_financiamiento || "").toLowerCase() === "fndr_menor_5000") {
-    const m5kCfg = masterParams?.fndr_menor_5000_2026 || {};
-    const topeUtm = Number(m5kCfg.tope_utm_exclusivo || 5000);
-    const utmValor = Number(m5kCfg.utm_base_valor_clp || 69751);
-    const topeClp = Number(m5kCfg.tope_clp_exclusivo || topeUtm * utmValor);
-
-    const montoUtm = montoUtmCalc;
-    const montoClp = matriz.monto_clp;
-
-    if (montoClp >= topeClp) { // en pesos: $348.754.999 se redondea a 5.000,00 UTM, pero está bajo el tope
-      errors.push(
-        `[QA-M5K-01 TOPE UTM] Un proyecto menor a 5.000 UTM (${montoUtm} UTM ≈ $${montoClp.toLocaleString("es-CL")}) debe ser estrictamente inferior a ${topeUtm} UTM ($${topeClp.toLocaleString("es-CL")} a enero 2026).`
-      );
-    }
-    if (projectData.es_fraccionamiento) {
-      errors.push(
-        `[QA-M5K-02 FRACCIONAMIENTO] No se admite fraccionar un proyecto mayor en tramos menores a 5.000 UTM.`
-      );
-    }
-    if (String(projectData.etapa || "").toLowerCase() === "diseno") {
-      if (m5kCfg.financia_diseno === false) {
-        errors.push(
-          `[QA-M5K-03 ETAPA] ${m5kCfg.region_nombre || "Este Gobierno Regional"} no financia la etapa de Diseño en esta modalidad (Punto 5.4 e).`
-        );
-      } else if (!projectData.preinversion_aprobada) {
-        errors.push(
-          `[QA-M5K-03 ETAPA] Un diseño menor a 5.000 UTM solo es exento si tiene preinversión aprobada en el SNI o un estudio básico de los últimos 5 años (Ord. N° 40/2024).`
-        );
-      }
-    }
-    if (projectData.requiere_eia_dia || projectData.requiere_cmn || projectData.requiere_seim) {
-      errors.push(
-        `[QA-M5K-04 EXCLUSIÓN] Los proyectos que requieren EIA/DIA, aprobación CMN o SEIM están excluidos de esta modalidad (Punto 5.4 d).`
-      );
-    }
-    if (projectData.es_empresa_publica || projectData.subsidio_redes_electricas_gas || projectData.requiere_gestion_terreno) {
-      errors.push(
-        `[QA-M5K-06 EXCLUSIÓN] Quedan fuera de esta modalidad los proyectos de empresas públicas, los subsidios a redes eléctricas o de gas y los que requieren gestiones previas de terreno (fusiones, alzamiento de gravámenes, art. 55 LGUC).`
-      );
-    }
-    // Regla del 50 % deportivo (espacios deportivos en plazas), con el presupuesto por partida.
-    const esDeporte = String(projectData.tipologia || "").toLowerCase() === "deporte";
-    if (esDeporte && projectData.espacio_deportivo_en_plaza) {
-      const P = matriz.presupuesto;
-      if (!P.filas.length) {
-        warnings.push(`[QA-M5K-05 50% DEPORTIVO] Falta el presupuesto por partida para verificar que al menos el 50% tenga enfoque deportivo.`);
-      } else if (!P.deportivo_clp) {
-        warnings.push(`[QA-M5K-05 50% DEPORTIVO] Marca qué partidas son deportivas para verificar la regla del 50%.`);
-      } else if (P.pct_deportivo < 50) {
-        errors.push(
-          `[QA-M5K-05 50% DEPORTIVO] Solo el ${P.pct_deportivo.toLocaleString("es-CL")}% del presupuesto ($${P.deportivo_clp.toLocaleString("es-CL")}) tiene enfoque deportivo; el instructivo exige al menos el 50% en espacios deportivos en plazas.`
-        );
-      }
-    }
-  }
+  // Reglas propias de la modalidad (core/modalidades/): ninguna regla de una vía vive en este archivo.
+  modalidad.qa({ projectData, masterParams, matriz, errors, warnings });
 
   // QA-CRONO: coherencia de la carta Gantt, el plazo en días y el avance mensual (no bloquea).
   (matriz.cronograma?.avisos || []).forEach((a) => warnings.push(`[QA-CRONO] ${a}`));

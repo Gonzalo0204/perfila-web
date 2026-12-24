@@ -1,33 +1,24 @@
-// tests/test_plan_redaccion.js
+// tests/test_plan_redaccion.js — cada caso demo llega a su metodología o se detiene en la compuerta que corresponde (node tests/test_plan_redaccion.js)
+import assert from 'assert/strict';
 import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { prepararPlanRedaccion } from '../core/chapter_runner.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const ESPERADO = {
+  'caso_salud_cesfam_demo.json': { ruta: 'salud/cesfam', capitulos: 4 },
+  'caso_fril_demo.json': { ruta: 'fril', capitulos: 4 },
+  'caso_c33_conservacion_demo.json': { etapa: 'QA_GATE' },
+  'caso_c33_activos_demo.json': { etapa: 'QA_GATE' },
+  'caso_menor_5000_demo.json': { etapa: 'ELEGIBILIDAD' }
+};
 
-const casos = [
-  'caso_salud_cesfam_demo.json',
-  'caso_fril_demo.json',
-  'caso_c33_conservacion_demo.json',
-  'caso_c33_activos_demo.json',
-  'caso_menor_5000_demo.json'
-];
-
-for (const archivo of casos) {
-  const proyecto = JSON.parse(
-    fs.readFileSync(path.join(__dirname, archivo), 'utf8')
-  );
-  const res = prepararPlanRedaccion(proyecto);
-
-  console.log(`\n==============================`);
-  console.log(`CASO: ${archivo}`);
-  if (!res.listo) {
-    console.log(`⛔ BLOQUEADO EN: ${res.etapa_detenida}`);
-    res.errores.forEach((e) => console.log(' -', e));
-  } else {
-    console.log(`✅ RUTA ELEGIDA: ${res.ruta_metodologia} (${res.total_capitulos} capítulos)`);
-    res.plan.forEach((p) => console.log(`   • ${p.capitulo_id}: ${p.titulo}`));
+for (const [f, e] of Object.entries(ESPERADO)) {
+  const r = prepararPlanRedaccion(JSON.parse(fs.readFileSync(new URL(`./${f}`, import.meta.url), 'utf8')));
+  assert.equal(r.listo, !e.etapa, f);
+  if (e.etapa) assert.equal(r.etapa_detenida, e.etapa, f);
+  else {
+    assert.equal(r.ruta_metodologia, e.ruta, f);
+    assert.equal(r.plan.length, e.capitulos, f);
   }
+  console.log(`  ✓ ${f}: ${e.etapa ? 'detenido en ' + e.etapa : `${e.ruta} (${e.capitulos} capítulos)`}`);
 }
+console.log(`\n${Object.keys(ESPERADO).length} planes OK\n`);
