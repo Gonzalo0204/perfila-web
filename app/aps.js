@@ -18,6 +18,14 @@ const DENT=5000; // un box dental por cada 5.000 inscritos (PMA referencial CESF
 const F_MET='MDSF, Metodología de formulación y evaluación de proyectos de Atención Primaria de Salud 2025';
 
 const es=P=>!!(P&&P.g&&TIPOS.includes(P.g.tip));
+// Tablas de respaldo propias de la atención primaria: se suman a las del SNI (gen2.js). El Decreto N° 58/2008 y la epidemiología son solo de salud.
+function respaldo(P){const g=(typeof PerfilaG2!=='undefined'&&PerfilaG2.respaldo)?PerfilaG2.respaldo(P):{},de=(k,base)=>Object.assign({cap:7},g[k],{base}),D='Decreto N° 58/2008, MINSAL',ar=['Clínicos','Apoyo clínico','Administración','Servicios','Circulaciones y muros'];return {
+ epi:{cap:6,base:[['Mortalidad','Infantil (0 a 9 años)'],['Mortalidad','Adolescencia (10 a 19 años)'],['Mortalidad','Adultos (20 a 64 años)'],['Mortalidad','Personas mayores (65 años y más)'],['Personas en control cardiovascular (PSCV)','Adultos (20 a 64 años)'],['Personas en control cardiovascular (PSCV)','Personas mayores (65 años y más)']]},
+ pma:{cap:7,titulo:'Programa médico-arquitectónico recinto por recinto',areas:ar,base:[['Clínicos','Box de atención'],['Clínicos','Box dental'],['Clínicos','Box ginecológico'],['Clínicos','Sala de procedimientos'],['Apoyo clínico','Farmacia y bodegas'],['Administración','Admisión, espera y oficinas'],['Servicios','Servicios higiénicos, aseo y residuos'],['Circulaciones y muros','Circulaciones y muros']]},
+ norma:{cap:7,titulo:'Verificación de las Normas Técnicas Básicas',base:[['Box de atención: superficie, lavamanos clínico, superficies lavables e iluminación',D],['Sala de procedimientos: lavamanos clínico, superficies lavables y energía de respaldo',D],['Espera y admisión: accesibilidad universal y servicios higiénicos para público',D],['Recintos de aseo, material sucio y limpio, y bodega de fármacos e insumos',D],['Sala de residuos de establecimientos de salud (REAS)','Decreto N° 6/2009, MINSAL'],['Accesibilidad universal del edificio','OGUC, artículos 2.2.8 y 4.1.7']]},
+ exist:de('exist',[['Box de atención'],['Box dental'],['Box ginecológico'],['Salas de procedimientos y tratamiento'],['Farmacia y bodegas'],['Admisión, espera y oficinas'],['Servicios higiénicos, aseo y residuos'],['Circulaciones']]),
+ eq:de('eq',[['Box de atención','','eq'],['Box dental','','eq'],['Sala de procedimientos','','eq'],['Farmacia','','eqm'],['Admisión, espera y oficinas','','eqm']]),
+ dot:Object.assign({},g.dot,{base:['Médico','Enfermera o enfermero','Matrona o matrón','Odontólogo','Técnico en enfermería (TENS)','Administrativo','Auxiliar de servicio'].map(x=>[x])})}}
 const vacio=()=>({pob:{},fac:{},ent:{},box:{},don:{},cap:{},cgu:{},estd:0,percap:0,praps:0,otros:0,aporte:0,cuDesc:''});
 function get(P){const g=P.g;g.aps=Object.assign(vacio(),g.aps||{});['pob','fac','ent','box','don','cap','cgu'].forEach(k=>g.aps[k]=g.aps[k]||{});return g.aps}
 
@@ -146,6 +154,6 @@ function wordSust(E,P,C,X3){const S=sust(P,C,X3);if(!S||(!S.ingT&&!S.gasT))retur
  o.push(P_(S.bal>=0?'Los ingresos cubren el gasto de operación y mantención, por lo que la operación es sustentable sin aportes adicionales.':`El balance presenta un déficit anual de $${fmt(-S.bal)}, que debe cubrir la entidad administradora con su aporte municipal. El compromiso consta en la carta de financiamiento de la operación y mantención que exige la RIS de Atención Primaria.`));
  return o}
 
-const API={TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,oferta,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
+const API={respaldo,TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,oferta,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PerfilaAPS=API;
 })();

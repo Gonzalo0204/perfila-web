@@ -38,6 +38,8 @@ Antes de trabajar en una vía, lee solo el `SKILL.md` de su carpeta en `methodol
 
 Las reglas y textos de la app que valen solo para FRIL, Circular 33 o FNDR 8 % (tope, plazo, cotizaciones, antecedentes que no aplican, temas) van en `app/viascfg.js`, en el bloque de su vía. Quién revisa, el plazo para responder observaciones y los términos ajenos de cada vía van en `app/obsvias.js`.
 
+Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` de su archivo: `gen.js` (SAR), `aps.js` (CESFAM), `gen2.js` (SNI y deporte), `s31.js` (menor a 5.000 UTM) y `viascfg.js` (FRIL, Circular 33 y FNDR 8 %).
+
 ### Core compartido
 
 | Parte | Archivos |
@@ -45,6 +47,7 @@ Las reglas y textos de la app que valen solo para FRIL, Circular 33 o FNDR 8 % (
 | Flujo e interfaz | `app/index.html`, `appflow.js`, `shell.js`, `theme.css` |
 | Limpieza y coherencia de textos | `app/limpieza.js`, `coheren.js`, `core/textos.js`, `core/prompts_campos.js` |
 | Presupuesto (lectura, ortografía de partidas y control de sumas) y planillas | `app/ppto.js`, `planillas.js` |
+| Tablas de respaldo: armar, sumar, marcar e imprimir | `app/respaldo.js`, `respui.js` (tarjetas en los pasos) |
 | Crecimiento de la población entre censos | `app/crecim.js` |
 | Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` |
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
@@ -67,7 +70,8 @@ Las reglas y textos de la app que valen solo para FRIL, Circular 33 o FNDR 8 % (
 2. **Sin cifras fijas en la narrativa.** Todo valor del proyecto se lee de una única variable.
 3. **Carga modular.** Cada proyecto carga solo la metodología de su vía.
 4. **Compuertas.** Primero se cierra la matriz numérica (brecha, costos, evaluación) y después se redacta.
-5. **Dato que falta:** se marca `[completar: qué dato]`. Nunca se inventa.
+5. **Dato que falta:** nunca se inventa. En una tabla de respaldo se marca su celda; en un texto se omite la oración completa y el dato va a la hoja de revisión interna.
+6. **Tabla antes que texto.** Un total, una superficie o una dotación sale de una tabla que el código suma, y el texto va después de ella.
 
 ## 3. Auditoría QA antes de entregar
 
@@ -93,6 +97,15 @@ Además:
 - El Word es firme: las dudas van a la hoja de revisión interna.
 - Prueba el cambio en la aplicación antes de darlo por terminado e informa el resultado real, también lo que falló.
 
+### Estándar de respaldo del preinversional (Gonzalo, 24-dic-2026)
+
+1. **Desglose, no líneas globales:** recintos actuales y propuestos uno por uno, dotación por turno, equipos por recinto, obras por capítulo, consultorías por especialidad y meses de ITO. Cada vía pide solo lo que le corresponde.
+2. **Dos marcas, solo en celdas de tablas:** `[PENDIENTE DATO LOCAL / COTIZACIÓN]` si falta el dato y `[REFERENCIAL PARAMÉTRICO - VALIDAR]` si el valor viene de otro proyecto o de un porcentaje. La tabla se imprime completa aunque esté vacía.
+3. **La tabla completa manda** sobre el total del estudio. A medio llenar no cambia nada y la revisión avisa.
+4. **Cadena:** diagnóstico, oferta, demanda, déficit, alternativa técnica y evaluación. La misma cifra o argumento no se repite en varios capítulos, y no va historia ni texto decorativo.
+5. **Evaluación recalculable:** precio privado, factor y precio social por ítem, y flujo anual con VAC, CAE y costo por atención o por beneficiario.
+6. **Cuadraturas:** programa con superficie citada, dotación con costo de operación, y equipos, obras y consultorías con la inversión total.
+
 ## 5. Pruebas
 
 Node 22. Sin clave de IA y sin gastar créditos.
@@ -117,6 +130,7 @@ node tests/test_oferta.js            # oferta desde el catastro
 node tests/test_prc.js               # Plan Regulador
 node tests/test_crecimiento.js       # tasa de crecimiento entre censos y su fuente
 node tests/test_remisiones.js        # remisiones, enumeraciones y campos que imprime cada vía
+node tests/test_respaldo.js           # tablas de respaldo: qué pide cada vía, sumas, marcas y planilla
 node tests/test_partidas.js          # partidas del Excel: ortografía y descuadres, en todas las vías
 node tests/test_via_fril.js          # app: solo FRIL
 node tests/test_via_c33.js           # app: solo Circular 33

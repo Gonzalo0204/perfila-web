@@ -21,9 +21,15 @@ Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.
 - No se afirma que el Servicio de Salud ya incluyó el dispositivo en su planificación: eso lo acredita el oficio de visación, que parte como pendiente.
 - Si las alternativas tienen el mismo costo equivalente por atención, se elige por el terreno y la localización, nunca "por menor costo".
 
+## Tablas de respaldo
+SAR (`respaldo(P)` en `app/gen.js`) y CESFAM (`app/aps.js`, sobre las del SNI) piden: perfil epidemiológico, recintos actuales, programa recinto por recinto, dotación y turnos, equipos, obras, consultorías, normas del terreno y Normas Técnicas Básicas (Decreto N° 58/2008). CESFAM agrega la mantención por tarea.
+- Epidemiología y Decreto N° 58/2008 son solo de salud.
+- Los montos copiados del SAR de referencia salen como `[REFERENCIAL PARAMÉTRICO - VALIDAR]` y los textos no los citan.
+- El SAR imprime el flujo de 10 años: su VAC llevado a costo anual es el mismo costo del CEA.
+
 ## No mezclar
 - La población FONASA es del CESFAM; el coeficiente 1,3 es del SAR.
 - Una ambulancia por Circular 33 usa las reglas de Circular 33, no estas.
 
 ## Prueba
-`node tests/test_via_sar.js` (app) y `node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)
+`node tests/test_respaldo.js`, `node tests/test_via_sar.js` (app) y `node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)

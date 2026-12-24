@@ -102,6 +102,25 @@ const MAG_FIJA=/^(fril-luminarias|fril-veredas|fril-paradero|fril-conserva|c33-c
 // Lo que la IA debe saber de una vía y no vale para las demás.
 const GUIA_IA={f8:'Es un concurso para financiar actividades de una organización, no una obra: no hables de situación base optimizada, alternativas, terreno, infraestructura ni operación y mantención. Sin el proyecto, la organización sigue con sus propios medios. No la llames territorial o funcional si DATOS no lo dice. El calendario y el responsable de cada actividad están en la sección "Actividades", y los costos en "Presupuesto": remite a esas y no a "Descripción del proyecto".\n'};
 const guiaIA=via=>GUIA_IA[via]||'';
-const API={sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
+// ---------- tablas de respaldo por vía (respaldo.js las arma y las suma) ----------
+/* FRIL y Circular 33 no exigen programa médico, epidemiología ni dotación por turno: piden el estado de lo que existe y el costo de mantenerlo.
+   El FNDR 8% financia actividades: solo se abre el honorario por persona. Los estudios de la Circular 33 se detallan en su propio presupuesto. */
+const n_=x=>{const n=parseFloat(x);return isFinite(n)?n:0};
+const ELEM={vial:['Calzada','Aceras y soleras','Señalización y demarcación','Drenaje y evacuación de aguas'],
+ obra:['Superficies y pavimentos','Elementos y equipamiento','Iluminación','Accesibilidad'],
+ cons:['Techumbre y cubiertas','Muros y terminaciones','Instalaciones','Servicios higiénicos y accesibilidad'],
+ emerg:['Elementos dañados por la emergencia','Instalaciones afectadas','Accesos y condiciones de seguridad'],
+ anf:['Activos con que hoy se presta el servicio']};
+function respaldo(P){const v=P.v||{},V=root.PerfilaV,T=V&&V.tipo(v.tip);if(!T)return {};const k=T.kind;
+ if(v.via==='f8'){const h=(v.items||[]).filter(r=>r&&r[1]==='honor');return h.length||((P.resp||{}).hon||[]).length?{hon:{cap:3,total:()=>h.reduce((a,r)=>a+n_(r[2])*n_(r[3]),0),base:h.map(r=>[String(r[0]||'').replace(/^Honorarios de\s+/i,'').replace(/^./,x=>x.toUpperCase())]),fuente:'equipo del proyecto y presupuesto por ítem'}}:{}}
+ if(k==='estudio')return {};
+ const pb=v.problemas||[],o={},exi=k==='anf'?!pb.includes('sinEquipo'):V.existeDe(P);
+ if(exi)o.exist={cap:1,lineal:true,titulo:k==='anf'?'Estado de los activos actuales':k==='emerg'?'Daños por elemento':'Estado actual por elemento o tramo',col:k==='anf'?'Activo':'Elemento o tramo',base:(ELEM[k]||ELEM.obra).map(x=>[x]),fuente:k==='anf'?'inventario de la institución':'visita a terreno e informe técnico'};
+ // La operación de los activos se compara en las cotizaciones: aquí solo va la mantención de obras.
+ if(k!=='anf'){const est=()=>!n_(v.mantCosto)||n_(v.mantRef)===n_(v.mantCosto);
+  o.mant={cap:4,total:()=>n_(v.mantCosto)||Math.round((V.calc(P).total||0)*0.015),ref:est,manda:(P,T)=>{if(n_(v.mantCosto)!==T.mant.total||n_(v.mantRef)===T.mant.total){v.mantCosto=T.mant.total;v.mantRef=0}},
+   base:(k==='vial'?['Limpieza de calzada y sumideros','Reparación de pavimentos','Reposición de demarcación y señales']:['Aseo e inspección','Reparaciones menores','Reposición de elementos','Pintura y protección']).map(x=>[x]),fuente:'información de la institución que mantiene la obra'}}
+ return o}
+const API={respaldo,sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaVia=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -185,10 +185,16 @@ function libroVia(XLSX,P,V){
  }
  return wb}
 
+/* Hoja "Respaldo": las tablas que llenó el usuario, con el subtotal de cada fila y el total como fórmulas. Los subtotales de pma y exist son m². */
+function hojaRespaldo(XLSX,P,wb){const R=root.PerfilaResp;if(!R)return wb;const E=R.estado(P).filter(e=>e.n);if(!E.length)return wb;const F=[['TABLAS DE RESPALDO'],[]];
+ // Factores de cada subtotal: columnas de la fila. La dotación se multiplica además por las 52 semanas del año.
+ const FAC={exist:[1,2],pma:[2,3],dot:[3,4,5],eq:[3,5],obra:[3,4],mant:[1,2,3],hon:[2,3]};
+ E.forEach(e=>{const cols=R.colsDe(P,e.k,e.c),fac=e.k==='exist'&&e.c.lineal?null:FAC[e.k],n=cols.length,C=R.calcDe(e.k,e.c),tit=C.length?C[C.length-1][1]:'';F.push([e.t.toUpperCase()],cols.map(c=>c.t).concat(fac?[tit]:[]));const i0=F.length+1;
+  R.filas(P,e.k).forEach(r=>{const f=F.length+1,falta=fac&&fac.some(i=>R.vacia(r[i]));F.push(cols.map((c,i)=>R.vacia(r[i])?R.MK_P:c.n?{v:R.num(r[i]),z:'#,##0.##'}:e.k==='eq'&&i===2?R.nomClase(R.claseEq(r)):String(r[i])).concat(fac?[falta?R.MK_P:{f:fac.map(i=>col(i)+f).join('*')+(e.k==='dot'?'*'+R.SEM:''),z:Z0+(e.k==='pma'||e.k==='exist'?'.##':'')}]:[]))});
+  const j=fac?n:e.k==='cons'?2:-1;if(j>0){const t=Array(j).fill('');t[0]='Total';t[j]={f:`SUM(${col(j)}${i0}:${col(j)}${F.length})`,z:Z0};F.push(t)}F.push([])});
+ XLSX.utils.book_append_sheet(wb,hoja(F,[34,30,16,16,26,18,18,18]),'Respaldo');return wb}
 function libroDe(XLSX,P){const W=root;
- if(W.PerfilaV&&W.PerfilaV.esVia(P))return libroVia(XLSX,P,W.PerfilaV);
- if(W.PerfilaG2&&W.PerfilaG2.esGen(P))return libro(XLSX,P,W.PerfilaG2);
- return libroSAR(XLSX,P,W.PreinvGen)}
+ return hojaRespaldo(XLSX,P,W.PerfilaV&&W.PerfilaV.esVia(P)?libroVia(XLSX,P,W.PerfilaV):W.PerfilaG2&&W.PerfilaG2.esGen(P)?libro(XLSX,P,W.PerfilaG2):libroSAR(XLSX,P,W.PreinvGen))}
 
 // ---------- Planilla oficial "Cálculo de Indicadores VAC-CAE" (Serplac Metropolitana / MDSF) ----------
 // Se rellena la planilla original (plantillas/vac_cae_mdsf.xlsx) conservando su formato: una hoja "VAC-CAE ALTn" por alternativa.

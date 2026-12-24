@@ -121,6 +121,10 @@ function word(E,P){const {H2,P_,T:TB,CAP}=E,out=[],C=calc(P),R=C.R,s=P.s31||{};
  out.push(TB(['Paso','Descripción'],RUTA.map((t,i)=>[String(i+1),t]),[900,7938],{num:false}));out.push(CAP('Ruta de tramitación de la iniciativa',R.preset==='rm'?R.nombre:'instructivo regional de proyectos menores a 5.000 UTM'));
  return out}
 
-const API={FONDO,CATS_RM,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,noAplica,estadoDoc,marcarDoc,word,monto};
+/* Tablas de respaldo del menor a 5.000 UTM. Parte de las del SNI (gen2.js) y ajusta lo propio de la vía: la dotación solo se pide si el
+   proyecto tiene personal, y la mantención se apoya en el compromiso que firma la institución (Res. Ex. N° 453/2026, GORE Metropolitano). */
+function respaldo(P,c){const r=Object.assign({},c||{}),a=((P.g||{}).alts||[])[0]||{};if(!num(a.pers)&&!(((P.resp||{}).dot)||[]).length)delete r.dot;
+ if(r.mant)r.mant=Object.assign({},r.mant,{fuente:'información de la institución que se compromete a mantener la obra'});return r}
+const API={respaldo,FONDO,CATS_RM,TOPE,PRESETS,EXCL,RUTA,es,reglas,presetDe,asegurar,calc,observaciones,docs,noAplica,estadoDoc,marcarDoc,word,monto};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaS31=API;
 })(typeof window!=='undefined'?window:this);

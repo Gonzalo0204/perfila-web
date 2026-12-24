@@ -61,7 +61,48 @@ function ejemplo(){const P=nuevo();Object.assign(P.meta,{region:'Metropolitana d
 // Guía SAR (MDS, 10-02-2015): el CEA usa el menor valor entre las atenciones del año 10 y la capacidad máxima del dispositivo. Igual que core/modalidades/sni.json → sar.
 const SAR={capMax:65676,pobMin:30000,fuente:'Guía SAR del MDS, 2015'};
 const nomAlt=(a,i)=>{const n=String((a||{}).nombre||'').trim();return /^A\d$/i.test(n)?n.toUpperCase():n||'A'+(i+1)};
+// ---------- Tablas de respaldo que pide un SAR (las arma y suma respaldo.js) ----------
+const RSP=()=>(typeof PerfilaResp!=='undefined'?PerfilaResp:(typeof require!=='undefined'?require('./respaldo.js'):null));
+const RE_CONS=/dise|consult|ito|inspec/i,RE_VEH=/veh|ambul/i;
+let EJ=null;const ejem=()=>EJ||(EJ=ejemplo());
+const invDe=(P,f)=>(P.inv||[]).filter(f).reduce((a,r)=>a+num(r.mercado),0);
+const esObra=r=>r.clase==='obra'&&!RE_CONS.test(r.item),esCons=r=>RE_CONS.test(r.item),esEq=r=>r.clase==='eq'&&!RE_VEH.test(r.item)&&!esCons(r),esEqm=r=>r.clase==='eqm',esVeh=r=>RE_VEH.test(r.item);
+// Valor copiado del caso Alejandro del Río: sirve para partir, pero no es del proyecto y así se imprime.
+const refSAR=(P,f)=>{if(!P.costosReferencia)return false;const a=num(f(P));return a>0&&Math.abs(a-num(f(ejem())))<1};
+const REFS={obra:P=>invDe(P,esObra),cons:P=>invDe(P,esCons),eq:P=>invDe(P,esEq),eqm:P=>invDe(P,esEqm),veh:P=>invDe(P,esVeh),pers:P=>(P.op||{}).pers,bys:P=>(P.op||{}).bys,pma:P=>((P.proyecto||{}).pma||[]).reduce((a,r)=>a+num(r[1]),0),aporte:P=>(P.fin||{}).minsalPers};
+const refs=P=>{const o={};Object.keys(REFS).forEach(k=>o[k]=refSAR(P,REFS[k]));o.inv=['obra','cons','eq','eqm','veh'].some(k=>o[k]);o.alguno=Object.keys(REFS).some(k=>o[k]);return o};
+// Un total de tabla reemplaza a los ítems de su grupo. El precio social se vuelve a estimar si el monto cambió.
+function ponInv(P,es,item,clase,total){const L=P.inv,i=L.findIndex(es),v=Math.round(total);if(i<0){if(v)L.push({item,mercado:v,social:0,clase});return}
+ const otros=L.filter((r,j)=>j!==i&&es(r));if(!otros.length&&Math.round(num(L[i].mercado))===v)return;if(!otros.length||num(L[i].mercado)!==v){L[i]=Object.assign({},L[i],{mercado:v,social:0})}P.inv=L.filter((r,j)=>j===i||!es(r))}
+function respaldo(P){const m=k=>refSAR(P,REFS[k]),areas=['Clínicos','Apoyo clínico','Administración','Servicios','Circulaciones y muros'],K=P.claves||{},propia=((P.proyecto||{}).pma||[]).length&&!m('pma');
+ return {
+  epi:{cap:3,base:[['Mortalidad','Infantil (0 a 9 años)'],['Mortalidad','Adolescencia (10 a 19 años)'],['Mortalidad','Adultos (20 a 64 años)'],['Mortalidad','Personas mayores (65 años y más)'],['Personas en control cardiovascular (PSCV)','Adultos (20 a 64 años)'],['Personas en control cardiovascular (PSCV)','Personas mayores (65 años y más)']]},
+  ...(K.reemplazaSapu===false?{}:{exist:{cap:3,total:P=>P.diag.supActual,manda:(P,T)=>{P.diag.supActual=T.exist.total},base:['Recintos clínicos','Recintos de apoyo clínico','Recintos administrativos','Recintos de servicio','Circulaciones'].map(x=>[x])}}),
+  pma:{cap:7,titulo:'Programa médico-arquitectónico recinto por recinto',areas,total:REFS.pma,ref:()=>m('pma'),fuente:'programa del proyecto sobre el prototipo SAR del MINSAL',
+   manda:(P,T)=>{P.proyecto.pma=RSP().filas(P,'pma').map(r=>[String(r[1]||r[0]||'Recinto')+(num(r[2])>1?' ('+fmt(num(r[2]))+')':''),Math.round(num(r[2])*num(r[3])*100)/100])},
+   base:propia?P.proyecto.pma.map(r=>['',r[0],1,num(r[1])||'']):[['Clínicos','Box de atención y de procedimientos'],['Clínicos','Sala de reanimación'],['Clínicos','Sala de observación'],['Apoyo clínico','Sala de radiología'],['Apoyo clínico','Laboratorio o toma de muestras'],['Administración','Sala de espera y admisión'],['Servicios','Recintos de apoyo, aseo y residuos'],['Servicios','Grupo electrógeno y estanque de agua potable'],['Circulaciones y muros','Circulaciones y muros']]},
+  dot:{cap:10,total:P=>P.op.pers,ref:()=>m('pers'),manda:(P,T)=>{P.op.pers=T.dot.total},base:['Médico','Enfermera o enfermero','Técnico en enfermería (TENS)','Tecnólogo médico','Conductor de ambulancia','Administrativo','Auxiliar de servicio'].map(x=>[x])},
+  eq:{cap:8,total:P=>invDe(P,r=>esEq(r)||esEqm(r)||esVeh(r)),ref:()=>m('eq')||m('eqm')||m('veh'),
+   manda:(P,T)=>{if(T.eq.completo)ponInv(P,esEq,'Equipos','eq',T.eq.total);if(T.eqm.completo)ponInv(P,esEqm,'Equipamiento','eqm',T.eqm.total);if(T.veh.completo)ponInv(P,esVeh,'Vehículos','eq',T.veh.total)},
+   base:[['Box de atención y de procedimientos','','eq'],['Sala de reanimación','','eq'],['Sala de observación','','eqm'],['Sala de radiología','','eq'],['Laboratorio o toma de muestras','','eq'],['Sala de espera y admisión','','eqm'],['Traslado de pacientes','Ambulancia','veh']]},
+  obra:{cap:8,total:REFS.obra,ref:()=>m('obra'),manda:(P,T)=>ponInv(P,esObra,'Obras civiles','obra',T.obra.total),base:['Obras preliminares','Obra gruesa','Terminaciones','Instalaciones','Obras exteriores','Gastos generales y utilidades'].map(x=>[x])},
+  cons:{cap:8,total:REFS.cons,ref:()=>m('cons'),manda:(P,T)=>{const esI=r=>esCons(r)&&/ito|inspec/i.test(r.item),esD=r=>esCons(r)&&!esI(r);if(T.dis.n)ponInv(P,esD,'Diseño y especialidades','obra',T.dis.total);if(T.ito.n)ponInv(P,esI,'ITO'+(T.itoMeses?' ('+T.itoMeses+' meses)':''),'obra',T.ito.total)},
+   base:['Arquitectura','Cálculo estructural','Especialidades de instalaciones','Inspección técnica de obras (ITO)'].map(x=>[x])},
+  sitio:{cap:7,base:['Uso de suelo','Coeficiente de constructibilidad','Coeficiente de ocupación de suelo','Altura máxima','Rasantes y distanciamientos','Antejardín','Estacionamientos'].map(x=>[x])},
+  // Decreto N° 58/2008 del MINSAL: solo salud.
+  norma:{cap:7,titulo:'Verificación de las Normas Técnicas Básicas',fuente:'Decretos indicados en la tabla y proyecto de arquitectura',base:NTB}}}
+const D58='Decreto N° 58/2008, MINSAL',NTB=[
+ ['Box de atención y de procedimientos: espacio para la camilla y el equipo clínico, lavamanos clínico, superficies lavables y energía de respaldo',D58],
+ ['Sala de reanimación: acceso directo desde las ambulancias, oxígeno y aspiración, monitor desfibrilador, carro de paro y energía de respaldo',D58],
+ ['Sala de observación: separación entre puestos, visión desde la estación de enfermería, oxígeno, aspiración y lavamanos clínico',D58],
+ ['Sala de radiología: blindaje según cálculo, señalética, sala de comando y autorización de instalación radiactiva','Decreto Supremo N° 133/1984, MINSAL'],
+ ['Laboratorio o toma de muestras: mesón lavable, lavamanos, refrigeración de muestras y manejo de residuos',D58],
+ ['Espera y admisión: tamaño según la hora de mayor demanda, accesibilidad universal y servicios higiénicos para público',D58],
+ ['Recintos de apoyo: aseo, material sucio y limpio, bodega de fármacos e insumos y estar del personal de turno',D58],
+ ['Sala de residuos de establecimientos de salud (REAS)','Decreto N° 6/2009, MINSAL'],
+ ['Instalaciones generales: grupo electrógeno, reserva de agua potable, gases clínicos, climatización y seguridad contra incendios',D58]];
 function calc(P){
+ if(RSP())RSP().aplica(P); // las tablas de respaldo completas mandan sobre los totales
  const inv=P.inv.map(r=>{const m=num(r.mercado);let s=num(r.social);const est=!s&&m>0;if(est)s=m*(FSOC[r.clase]||0.84);return {...r,mercado:m,social:s,estimado:est,frc:FRC[r.clase],anual:s*FRC[r.clase]}});
  const invM=inv.reduce((a,r)=>a+r.mercado,0),invS=inv.reduce((a,r)=>a+r.social,0);
  const sum=c=>inv.filter(r=>r.clase===c).reduce((a,r)=>a+r.social,0);
@@ -81,6 +122,21 @@ function calc(P){
  const finTot=finRows.reduce((a,r)=>[a[0]+r[1],a[1]+r[2]],[0,0]);
  return {inv,invM,invS,invTotal:invM+num(P.invOtros)+num(P.invAdm),CC,CE,Ceq,mM,CMm,CMs,COm,COs,at1,at10,den,topada,alts,best,sens,proy,finRows,finTot,opShare:alts[best].anual?(alts[best].comp.co/alts[best].anual):0};
 }
+
+/* Flujo anual de la alternativa seleccionada (10 años). El valor residual es el valor presente de las anualidades que restan de cada
+   activo, igual que en el SNI general: por eso el VAC llevado a costo anual es el mismo costo del CEA y se puede recalcular paso a paso. */
+function flujoDatos(P,C){const H=10,r=0.055,A=C.alts[C.best],a=P.alts[C.best];if(!A||!C.invM)return null;const an=n=>n<=0?0:(1-Math.pow(1+r,-n))/r,ter=num(a.valorTerreno),i0=ter+C.CC+C.CE+C.Ceq;
+ const vr=ter+C.CC*FRC.obra*an(20)+C.CE*FRC.eqm*an(5),co=C.COs.pers+C.COs.bys,cm=C.CMs,F=[[0,0,i0,0,0,0,i0,1]];
+ for(let t=1;t<=H;t++){const v=t===H?vr:0;F.push([t,Math.min(C.proy[t-1][2],SAR.capMax),0,co,cm,v,co+cm-v,Math.pow(1+r,-t)])}
+ const vac=F.reduce((x,f)=>x+f[6]*f[7],0),cae=vac*FRC.eq;return {H,F,vac,cae,cea:C.den?cae/C.den:0,vr}}
+function flujoSAR(P,C,E){const D=flujoDatos(P,C);if(!D)return [];const {H2,P_,T,CAP,bold}=E,n=nomAlt(P.alts[C.best],C.best),o=[H2('Flujo anual y verificación del CEA')];
+ o.push(T(['Año','Atenciones','Inversión $','Operación $','Mantención $','Valor residual $'],D.F.map(f=>[String(f[0]),f[0]?fmt(f[1]):'–',fmt(f[2]),fmt(f[3]),fmt(f[4]),fmt(f[5])]),[838,1300,1800,1700,1500,1700]));
+ o.push(CAP('Producción y costos anuales a precios sociales de la alternativa '+n,'elaboración propia'));
+ o.push(T(['Año','Costo neto $','Factor de descuento','Valor actual $'],D.F.map(f=>[String(f[0]),fmt(f[6]),f[7].toFixed(5).replace('.',','),fmt(f[6]*f[7])]).concat([bold(['VAC','','',fmt(D.vac)])]),[1338,2700,2100,2700]));
+ o.push(CAP('Flujo descontado de la alternativa '+n,'elaboración propia. Costo neto = inversión + operación + mantención − valor residual. Tasa social de descuento de 5,5%'));
+ o.push(T(['Paso','Cálculo','Resultado $'],[['1. Valor actual de costos (VAC)','Suma de los valores actuales del flujo',fmt(D.vac)],['2. Costo anual equivalente (CAE)','VAC × '+FRC.eq.toFixed(5).replace('.',',')+' (recuperación del capital a 10 años)',fmt(D.cae)],bold(['3. Costo equivalente por atención (CEA)','CAE ÷ '+fmt(C.den)+' atenciones',fmt(D.cea)])],[3338,3700,1800],{izq:[1]}));
+ o.push(CAP('Cálculo del CEA a partir del flujo','elaboración propia'));
+ o.push(P_('El valor residual del año 10 es el valor presente de los años de vida útil que le quedan a cada activo, más el terreno. Con ese criterio el flujo entrega el mismo costo equivalente por atención que la fórmula de la metodología.'));return o}
 
 function observaciones(P,C){
  const o=[],D=P.demanda,add=(cap,nivel,t)=>o.push({cap,nivel,t});
@@ -109,7 +165,8 @@ function observaciones(P,C){
  if(!num(P.diag.pobComuna))add(3,'error','Faltan los datos del Censo 2024 de la comuna: elige la comuna para completarlos.');
  if(!num(P.diag.pobreza))add(3,'aviso','Falta la tasa de pobreza comunal (estimación MDSF).');
  if(!P.diag.red.length)add(3,'aviso','Falta la producción de la red de urgencia comunal por establecimiento.');
- if(P.costosReferencia)add(8,'aviso','Inversión, dotación y costos de operación son de referencia (prototipo SAR, caso Alejandro del Río 2026). Reemplázalos por el presupuesto y la dotación del proyecto.');
+ if(refs(P).alguno)add(8,'error','La inversión, la dotación o los costos de operación siguen siendo los de otro proyecto (SAR Alejandro del Río). En el Word salen marcados como referenciales. Llena las tablas de respaldo con los datos de tu proyecto.');
+ if(RSP())o.push(...RSP().avisos(P));
  if(/\[(completar|establecimiento|comuna|hospitales|superficie|número)/i.test(JSON.stringify([P.textos,P.objetivos,P.problema])))add(1,'aviso','Hay textos con marcas [completar] por reemplazar.');
  if(P.meta.fuente&&!/31\.02/.test(P.meta.fuente))add(0,'error','La fuente elegida no corresponde a un SAR: la construcción de un SAR va por el SNI (Subtítulo 31.02) con RS del MDSF.');
  if(P.alts.some((a,i)=>i!==C.best&&a.cambiaLocalizacion))add(11,'aviso','Una alternativa cambia la localización: según el Apéndice 3 debería sumar costo usuario, lo que aumenta su CEA.');
@@ -173,7 +230,7 @@ function hojaRevision(P,D,o){const {Document,Paragraph,TextRun,Table,TableRow,Ta
  X.push(H('1. Datos y respaldos pendientes del documento'));
  const pend=o.pend||[];
  X.push(pend.length?TB(['ID','Capítulo','Dato o respaldo faltante','Acción requerida'],pend.map(e=>[e.id,e.cap,e.falta.charAt(0).toUpperCase()+e.falta.slice(1),acc(e.falta)]),[900,2400,3300,2638]):Pp('El documento no tiene datos pendientes.'));
- X.push(Pp('El Word para el Gobierno Regional no lleva marcas: el texto que dependía de un dato faltante se omitió. Completa cada pendiente en la app y vuelve a descargar.',{it:true}));
+ X.push(Pp('En los textos del Word, la oración que dependía de un dato faltante se omitió. En las tablas de respaldo, cada celda sin dato sale marcada. Completa los pendientes en la app y vuelve a descargar.',{it:true}));
  X.push(H('2. Observaciones del auditor'));
  const au=crit.concat(av);
  X.push(au.length?TB(['Severidad','Grupo','Criterio','Qué hacer'],au.map(x=>[x.nivel==='error'?'CRÍTICA':'Aviso',x.grupo||'',x.t||'',x.det||'']),[1200,1600,3200,3238]):Pp('Sin observaciones abiertas.'));
@@ -253,8 +310,8 @@ function buildDoc0(P,D,ctx){
  const CEdet=(P,campo,tc,falta)=>{const DT=(P.problema.det||{})[tc]||[],l=lines(P.problema[campo]);if(!l.length||!l.some(x=>DT.some(d=>PerfilaLimpio.mismaLinea(d.t,x))))return LIS(P.problema[campo],falta);return l.map(x=>{const d=DT.find(d=>PerfilaLimpio.mismaLinea(d.t,x));return d?P_([R(x.trim().replace(/[.\s]+$/,'')+'. ',{bold:true}),R(d.d)]):P_([R(x.trim(),{bold:true})])})};
  let nT=0;const CAP=(t,f)=>{nT++;return new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Tabla N° '+nT+' '+t+(f?' / Fuente: '+f:''),{size:17,it:true})]})};
  function T(head,rows,widths,o={}){
-  const cell=(x,w,h,i,b,kn)=>new TableCell({width:{size:w,type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,borders:{top:brd,bottom:brd,left:brd,right:brd},shading:(h||b)?{type:ShadingType.CLEAR,fill:GRH,color:'auto'}:undefined,margins:{top:40,bottom:40,left:80,right:80},
-   children:[new Paragraph({keepNext:!!kn,alignment:h?AlignmentType.CENTER:(i>0&&o.num!==false&&!(o.izq||[]).includes(i))?AlignmentType.RIGHT:AlignmentType.LEFT,children:[R(x,{size:18,bold:h||b})]})]});
+  const cell=(x,w,h,i,b,kn)=>new TableCell({width:{size:w,type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,borders:{top:brd,bottom:brd,left:brd,right:brd},shading:x&&x.__mk?{type:ShadingType.CLEAR,fill:'FFF2CC',color:'auto'}:(h||b)?{type:ShadingType.CLEAR,fill:GRH,color:'auto'}:undefined,margins:{top:40,bottom:40,left:80,right:80},
+   children:[new Paragraph({keepNext:!!kn,alignment:h?AlignmentType.CENTER:(i>0&&o.num!==false&&!(o.izq||[]).includes(i))?AlignmentType.RIGHT:AlignmentType.LEFT,children:x&&x.__mk?[...(x.v?[new TextRun({text:x.v+' ',size:18,bold:b})]:[]),new TextRun({text:x.__mk,size:w<1300?10:14,bold:true,color:'9C5700'})]:[R(x,{size:18,bold:h||b})]})]});
   const tr=[new TableRow({tableHeader:true,children:head.map((x,i)=>cell(x,widths[i],true,i,false,true))})];
   // Las filas finales van con el título de la tabla y una tabla corta no se parte entre dos páginas.
   const nR=rows.length,lar=rows.reduce((a,r)=>a+Math.max(...r.map((x,i)=>String(x).length/Math.max(1,widths[i]/95))),0),junta=nR<=14&&lar<=22;
@@ -262,10 +319,12 @@ function buildDoc0(P,D,ctx){
   return new Table({width:{size:widths.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:widths,alignment:AlignmentType.CENTER,rows:tr});
  }
  const bold=r=>{r._b=true;return r};
- const ES={H2,P_,T,CAP,LI,bold};
+ const ES={H2,P_,T,CAP,LI,bold,PEND,ZUSO};
+ // Tablas de respaldo del SAR. RF dice qué valores vienen de otro proyecto: se imprimen con su marca y los textos no los citan como propios.
+ const RS=RSP(),TR_=(ks,o)=>RS?RS.word(ES,P,ks,o):[],RF=refs(P),mR=(si,v)=>si&&RS?RS.marca('R',v):v;
  const FUND=(typeof PerfilaFund!=='undefined'?PerfilaFund:(typeof require!=='undefined'?require('./fund.js'):null));
  const FD=FUND?FUND(P,C,ctx&&ctx.com?ctx:null,{fmt,fmt1,pct,num}):{};
- const FU=k=>(FD[k]||[]).flatMap(x=>typeof x==='string'?[P_(x)]:x&&x.li?x.li.map(LI):x&&x.tbl?[T(x.tbl.head,x.tbl.rows,x.tbl.w,{num:x.tbl.num}),CAP(x.tbl.cap,x.tbl.src)]:[]);
+ const FU=k=>(FD[k]||[]).filter(x=>!(typeof x==='string'&&RF.alguno&&/^(ubic|pres|cons|obras|eqs|veh|presres|rrhhcosto|bys|fin|mant)$/.test(k)&&/\$\s?\d|\d m² del programa|concentran el \d/.test(x))).flatMap(x=>typeof x==='string'?[P_(x)]:x&&x.li?x.li.map(LI):x&&x.tbl?[T(x.tbl.head,x.tbl.rows,x.tbl.w,{num:x.tbl.num}),CAP(x.tbl.cap,x.tbl.src)]:[]);
  let nF=0;const FG=(ctx&&ctx.figs)||{};
  const FIG=(k,w=580)=>{const f=FG[k];if(!f||!f.png)return [];nF++;const h=Math.round(w*f.h/f.w);
   return [new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120},keepNext:true,children:[new ImageRun({type:'png',data:f.png,transformation:{width:w,height:h},altText:{title:f.titulo,description:f.titulo,name:'fig'+nF}})]}),
@@ -380,8 +439,8 @@ function buildDoc0(P,D,ctx){
    new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Figura '+nF+': '+(f.t||'Imagen del proyecto')+' / Fuente: '+(f.fuente||M.institucion||'elaboración propia'),{size:17,it:true})]})]});
  const G2=(typeof PerfilaG2!=='undefined'?PerfilaG2:(typeof require!=='undefined'?require('./gen2.js'):null));
  const G3=(typeof PerfilaV!=='undefined'?PerfilaV:(typeof require!=='undefined'?require('./gen3.js'):null));
- if(G3&&G3.esVia(P)){G3.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,RESUMEN,FOTOS,W,AZ,X3,P,M,K,com,ctx});}
- else if(G2&&G2.esGen(P)){G2.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,RESUMEN,FOTOS,W,AZ,X3,P,M,K,com,ctx});}
+ if(G3&&G3.esVia(P)){G3.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,ZUSO,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,RESUMEN,FOTOS,W,AZ,X3,P,M,K,com,ctx});}
+ else if(G2&&G2.esGen(P)){G2.doc({D,X,H1,H2,P_,R,T,CAP,FIG,FG,FU,PEND,FALTA,LI,LIS,txt,PP,bold,ZUSO,fmt,fmt1,fmt2,pct,num,lines,cap4,ganttT,RESUMEN,FOTOS,W,AZ,X3,P,M,K,com,ctx});}
  else{
  // ---------- Portada ----------
  const instLines=['MINISTERIO DE SALUD',servicio?'SERVICIO DE SALUD '+servicio.toUpperCase():'SERVICIO DE SALUD [COMPLETAR]',M.region?'REGIÓN '+M.region.toUpperCase().replace(/^REGIÓN\s+(DE\s+)?/,''):'REGIÓN [COMPLETAR]',(M.institucion||'').toUpperCase()].filter(Boolean);
@@ -439,7 +498,7 @@ function buildDoc0(P,D,ctx){
   X.push(T(['Año','Nacimientos','Tasa de natalidad (‰)','Defunciones','Tasa de mortalidad (‰)'],X3.vit.map(r=>[String(r[0]),fmt(r[1]),fmt1(r[1]/X3.com.pob*1000),fmt(r[2]),fmt1(r[2]/X3.com.pob*1000)]),[1238,1800,2000,1800,2000]));X.push(CAP('Natalidad y mortalidad general','INE, Estadísticas Vitales; tasas sobre población Censo 2024'));X.push(...FIG('vit'));X.push(...FU('vit'));
   {const ep=SAL()?SAL().epidemiologia(ES,X3,com):[];if(ep.length)X.push(...ep);else X.push(PEND('mortalidad infantil y mortalidad por grupos de edad (DEIS)'))}}
  else X.push(PEND('natalidad, mortalidad general, mortalidad infantil y mortalidad por grupos de edad (DEIS)'));
- X.push(H2('Morbilidad'));X.push(...FU('morb'));{const mb=SAL()?SAL().morbilidad(ES,X3,com):[];if(mb.length)X.push(...mb);else X.push(PEND('principales causas de morbilidad de la población (REM y DEIS)'))}
+ X.push(H2('Morbilidad'));X.push(...FU('morb'));{const mb=SAL()?SAL().morbilidad(ES,X3,com):[];if(mb.length)X.push(...mb);else X.push(PEND('principales causas de morbilidad de la población (REM y DEIS)'))}X.push(...TR_('epi'));
  // ---------- 6. Red de Urgencia de la Comuna ----------
  X.push(H1('Red de Urgencia de la Comuna'));
  if(X3){const u=X3.zona.flatMap(z=>z.est.filter(e=>e[3]).map(e=>[z.n,e[0],e[3]]));
@@ -474,7 +533,7 @@ function buildDoc0(P,D,ctx){
  X.push(H2('Centro de Salud '+(estab.replace(/^(CESFAM|CECOSF|CES|SAPU|SAR)\s+/i,'')||'[establecimiento]')));X.push(...txt(P.textos.oferta,'descripción del establecimiento'));
  X.push(H2('Administración actual'));X.push(M.institucion?P_(`El establecimiento es administrado por ${M.institucion}.`):PEND('entidad administradora'));X.push(...FU('admin'));
  X.push(H2('Ubicación Geográfica'));X.push(K.direccion?P_(`El establecimiento se ubica en ${K.direccion}, comuna de ${com}.`):PEND('dirección y ubicación del establecimiento'));
- X.push(H2('Descripción Física'));X.push(num(d.supActual)?P_(`El SAPU funciona actualmente en una superficie de ${fmt1(num(d.supActual))} m².`):PEND('superficie y recintos actuales'));X.push(...FU('fisica'));
+ X.push(H2('Descripción Física'));{const e=TR_('exist',{h2:false});if(e.length)X.push(...e);else if(num(d.supActual))X.push(P_(`El establecimiento funciona actualmente en una superficie de ${fmt1(num(d.supActual))} m².`));else X.push(PEND('superficie y recintos actuales'))}X.push(...FU('fisica'));
  X.push(H2('Oferta Actual'));X.push(num(De.produccion)?P_(`En el último año el SAPU realizó ${fmt(num(De.produccion))} atenciones de urgencia.`):PEND('producción actual de atenciones de urgencia'));X.push(...FU('oferta'));
  {const TR=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:null);const ev=P.ev||{};if(TR&&TR.evSeccion&&((ev.cat||[]).length||(ev.enc||[]).length||(ev.conteo||[]).length)){X.push(...TR.evSeccion({H2,P_,T,CAP,PEND,FIG},{ev,tema:'salud'}))}}
  // ---------- 9. Estimación de la Demanda ----------
@@ -484,48 +543,48 @@ function buildDoc0(P,D,ctx){
  X.push(T(['Año','Población objetivo','Atenciones esperadas'],C.proy.slice(0,11).map(r=>[String(r[0]),fmt(r[1]),fmt(r[2])]),[2238,3300,3300]));X.push(CAP('Proyección atenciones de urgencia','elaboración propia'));X.push(...FU('demanda'));
  X.push(H2('Estimación de Demanda y de Brechas'));const sup=P.proyecto.pma.reduce((a,r)=>a+num(r[1]),0);
  X.push(P_(`Las atenciones esperadas alcanzan ${fmt(C.at1)} en el año base, frente a una producción actual de ${fmt(num(De.produccion))} atenciones, lo que representa una brecha de ${fmt(C.at1-num(De.produccion))} atenciones al año.`));
- X.push(T(['Indicador','Situación actual','Con proyecto','Brecha'],[['Superficie (m²)',fmt1(num(d.supActual)),fmt1(sup),fmt1(sup-num(d.supActual))],['Atenciones al año',fmt(num(De.produccion)),fmt(C.at1),fmt(C.at1-num(De.produccion))]],[2838,2000,2000,2000]));X.push(CAP('Estimación de demanda y brechas','elaboración propia'));X.push(...FU('brecha'));
- X.push(H2('Recursos Humanos'));X.push(...FU('rrhh'));X.push(...LIS(P.proyecto.rrhh,'recursos humanos adicionales'));if(P.proyecto.rrhhCosto)X.push(...PP(P.proyecto.rrhhCosto));
+ X.push(T(['Indicador','Situación actual','Con proyecto','Brecha'],[['Superficie (m²)',num(d.supActual)||!RS?fmt1(num(d.supActual)):RS.marca('P'),mR(RF.pma,fmt1(sup)),num(d.supActual)||!RS?mR(RF.pma,fmt1(sup-num(d.supActual))):RS.marca('P')],['Atenciones al año',fmt(num(De.produccion)),fmt(C.at1),fmt(C.at1-num(De.produccion))]],[2838,2000,2000,2000]));X.push(CAP('Estimación de demanda y brechas','elaboración propia'));X.push(...FU('brecha'));
+ X.push(H2('Recursos Humanos'));X.push(...FU('rrhh'));if(P.costosReferencia&&String(P.proyecto.rrhh||'').trim()===ejem().proyecto.rrhh)X.push(PEND('recursos humanos adicionales del proyecto'));else X.push(...LIS(P.proyecto.rrhh,'recursos humanos adicionales'));X.push(P_('La dotación por estamento y turno, con sus horas y su costo, se presenta en "Costos Operacionales y de Mantención".'));if(P.proyecto.rrhhCosto)X.push(...PP(P.proyecto.rrhhCosto));
  // ---------- 10. Infraestructura ----------
  X.push(H1('Infraestructura'));
  X.push(P_('Se incorpora el modelo prototipo propuesto por el MINSAL en el terreno en donde se emplazará el SAR.'));X.push(...FU('infra'));
- X.push(P.proyecto.pma.length?T(['Recinto','m²'],P.proyecto.pma.map(r=>[r[0],fmt1(num(r[1]))]).concat([bold(['Total',fmt1(sup)])]),[6338,2500]):PEND('programa médico-arquitectónico (PMA)'));if(P.proyecto.pma.length)X.push(CAP('PMA SAR','prototipo SAR MINSAL'));
+ X.push(...TR_('pma',{h2:false}));
  X.push(H2('Demanda de Equipos y Equipamiento'));X.push(...FU('equipos'));
- {const eq=C.inv.filter(r=>r.clase==='eq'&&!/veh|ambul/i.test(r.item)).reduce((a,r)=>a+r.mercado,0),eqm=C.inv.filter(r=>r.clase==='eqm').reduce((a,r)=>a+r.mercado,0);
-  X.push(P_([R(`El proyecto considera equipos por ${$(eq)} y equipamiento por ${$(eqm)}. `),FALTA('listado de equipos y equipamiento por recinto')]));}
+ X.push(...TR_('eq',{h2:false}));
  // ---------- 11. Proyecto Definitivo ----------
  X.push(H1('Proyecto Definitivo'));
  X.push(...txt(P.textos.alternativaBase,'situación base optimizada'));
  X.push(P_('Se analizaron las siguientes alternativas de solución:'));
  X.push(T(['Alternativa','Descripción','Terreno'],P.alts.map(a=>[a.nombre,a.desc||'–',(a.terreno||'–')+(num(a.valorTerreno)?' ('+$(num(a.valorTerreno))+')':'')]),[1500,4638,2700],{num:false}));X.push(CAP('Alternativas de solución','elaboración propia'));X.push(...FU('alts'));
  X.push(H2('Estado y condiciones del terreno'));X.push(...txt(P.textos.localizacion,'estado y condiciones del terreno'));X.push(...FU('terreno'));
- X.push(H2('Ubicación del proyecto'));const rolV=/[1-9]/.test(String(K.rol||''))&&/^\d{1,6}(\s*-\s*\d{1,5})?$/.test(String(K.rol||'').trim())?K.rol:'';X.push(K.direccion||rolV?P_(`El proyecto se emplaza en ${K.direccion||'[dirección]'}`+(rolV?`, rol de avalúo ${rolV}`:'')+(num(K.supTerreno)?`, en un terreno de ${fmt(num(K.supTerreno))} m²`:'')+'.'):PEND('dirección, rol y superficie del terreno'));X.push(...FU('ubic'));
- X.push(H2('Autorización Sanitaria'));X.push(...FU('autsan'));
+ X.push(H2('Ubicación del proyecto'));const rolV=/[1-9]/.test(String(K.rol||''))&&/^\d{1,6}(\s*-\s*\d{1,5})?$/.test(String(K.rol||'').trim())?K.rol:'';X.push(K.direccion||rolV?P_(`El proyecto se emplaza en ${K.direccion||'[dirección]'}`+(rolV?`, rol de avalúo ${rolV}`:'')+(num(K.supTerreno)?`, en un terreno de ${fmt(num(K.supTerreno))} m²`:'')+'.'):PEND('dirección, rol y superficie del terreno'));X.push(...FU('ubic'));X.push(...TR_('sitio'));
+ X.push(H2('Autorización Sanitaria'));X.push(...FU('autsan'));X.push(...TR_('norma',{h2:false}));
  // ---------- 12. Presupuesto ----------
  X.push(H1('Presupuesto'));X.push(...FU('pres'));
  const by=re=>C.inv.filter(r=>re.test(r.item));const sumM=a=>a.reduce((x,r)=>x+r.mercado,0);
  const cons=by(/dise|consult|ito|inspec/i),obras=C.inv.filter(r=>r.clase==='obra'&&!cons.includes(r)),eqs=C.inv.filter(r=>(r.clase==='eq'||r.clase==='eqm')&&!/veh|ambul/i.test(r.item)),veh=by(/veh|ambul/i);
- X.push(H2('Consultorías'));X.push(sumM(cons)?P_('Contempla las consultorías de diseño y de inspección técnica de obras:'):PEND('consultorías de diseño e inspección'));if(sumM(cons))X.push(T(['Consultorías','Costo total $'],cons.map(r=>[r.item,fmt(r.mercado)]).concat([bold(['Total consultorías',fmt(sumM(cons))])]),[5838,3000]));X.push(...FU('cons'));
- X.push(H2('Obras civiles'));X.push(sumM(obras)?P_(`Considera la ejecución de la totalidad de las obras definidas en los proyectos de arquitectura, cálculo estructural y especialidades, por un monto de ${$(sumM(obras))}.`):PEND('presupuesto de obras civiles'));X.push(...FU('obras'));
- X.push(H2('Equipos y equipamientos'));X.push(sumM(eqs)?P_(`Se incorporan los montos propuestos para equipos y equipamientos, alcanzando un total de ${$(sumM(eqs))}.`):PEND('equipos y equipamientos'));if(sumM(eqs))X.push(T(['Ítem','Costo total $'],eqs.map(r=>[r.item,fmt(r.mercado)]).concat([bold(['Total equipos y equipamiento',fmt(sumM(eqs))])]),[5838,3000]));X.push(...FU('eqs'));
- X.push(H2('Vehículos'));X.push(sumM(veh)?P_(`Para la implementación del modelo SAR se incorpora un vehículo equipado como ambulancia básica, cuyo valor es de ${$(sumM(veh))}.`):PEND('vehículos'));X.push(...FU('veh'));
+ // Cada total se imprime después de la tabla que lo origina.
+ X.push(H2('Consultorías'));X.push(...FU('cons'));X.push(...TR_('cons',{h2:false}));
+ X.push(H2('Obras civiles'));X.push(P_('Considera la ejecución de la totalidad de las obras definidas en los proyectos de arquitectura, cálculo estructural y especialidades.'));X.push(...TR_('obra',{h2:false}));X.push(...FU('obras'));
+ X.push(H2('Equipos y equipamientos'));X.push(P_('El detalle por recinto se presenta en "Demanda de Equipos y Equipamiento". Los totales por clase de bien son los siguientes:'));if(sumM(eqs))X.push(T(['Ítem','Costo total $'],eqs.map(r=>[mR(esEq(r)?RF.eq:RF.eqm,r.item),fmt(r.mercado)]).concat([bold(['Total equipos y equipamiento',fmt(sumM(eqs))])]),[5838,3000]),CAP('Totales de equipos y equipamiento','elaboración propia, valores con IVA'));else X.push(PEND('equipos y equipamientos'));X.push(...FU('eqs'));
+ X.push(H2('Vehículos'));X.push(sumM(veh)?P_(`Para la implementación del modelo SAR se incorpora un vehículo equipado como ambulancia básica${RF.veh?'':`, cuyo valor es de ${$(sumM(veh))}`}.`):PEND('vehículos'));X.push(...FU('veh'));
  X.push(H2('Gastos administrativos'));X.push(num(P.invAdm)?P_(`Contempla los gastos asociados a impresiones y publicaciones necesarias para la gestión del proyecto, por ${$(num(P.invAdm))}.`):PEND('gastos administrativos'));X.push(...FU('adm'));
  X.push(H2('Otros Gastos'));X.push(num(P.invOtros)?P_(`Incluye los permisos requeridos para la ejecución de la obra, los aportes financieros reembolsables y otros gastos asociados, por ${$(num(P.invOtros))}.`):PEND('otros gastos (permisos y aportes reembolsables)'));X.push(...FU('otros'));
- X.push(T(['Ítem','Monto $'],[['Consultorías',fmt(sumM(cons))],['Obras civiles',fmt(sumM(obras))],['Equipos y equipamientos',fmt(sumM(eqs))],['Vehículos',fmt(sumM(veh))],['Gastos administrativos',fmt(num(P.invAdm))],['Otros gastos',fmt(num(P.invOtros))],bold(['Total',fmt(C.invTotal)])],[5838,3000]));X.push(CAP('Resumen del presupuesto','elaboración propia, valores con IVA'));X.push(...FU('presres'));
+ X.push(T(['Ítem','Monto $'],[[mR(RF.cons,'Consultorías'),fmt(sumM(cons))],[mR(RF.obra,'Obras civiles'),fmt(sumM(obras))],[mR(RF.eq||RF.eqm,'Equipos y equipamientos'),fmt(sumM(eqs))],[mR(RF.veh,'Vehículos'),fmt(sumM(veh))],['Gastos administrativos',fmt(num(P.invAdm))],['Otros gastos',fmt(num(P.invOtros))],bold(['Total',fmt(C.invTotal)])],[5838,3000]));X.push(CAP('Resumen del presupuesto','elaboración propia, valores con IVA'));X.push(...FU('presres'));
  // ---------- 13. Carta Gantt ----------
  X.push(H1('Carta Gantt'));X.push(...FU('gantt'));ganttT();
  // ---------- 14. Costos ----------
  X.push(H1('Costos'));X.push(...FU('costos'));
- X.push(H2('Costos de Inversión'));X.push(P_(`Los costos de inversión representan el valor de los recursos empleados en la etapa de ejecución para la adquisición del activo fijo. Para el SAR ${nomSAR||''} el costo total de inversión alcanza la suma de ${$(C.invTotal)}.`.replace('SAR  ','SAR ')));
+ X.push(H2('Costos de Inversión'));X.push(P_(`Los costos de inversión representan el valor de los recursos empleados en la etapa de ejecución para la adquisición del activo fijo. Para el SAR ${nomSAR||''} el costo total de inversión ${RF.inv?'se presenta en el resumen del presupuesto, con sus montos referenciales por validar':`es el total del resumen del presupuesto`}.`.replace('SAR  ','SAR ')));
  X.push(H2('Costos Operacionales y de Mantención'));X.push(P_('En este acápite se valorizan el recurso humano y los bienes y servicios de consumo para operar el SAR. Estos costos son solventados en parte por el Ministerio de Salud y la diferencia por la entidad administradora.'));
- X.push(num(C.COm.pers)?P_(`El costo anual de recursos humanos asciende a ${$(C.COm.pers)}.`):PEND('costo anual de recursos humanos'));X.push(...FU('rrhhcosto'));
- X.push(H2('Costos de Bienes y Servicios de Consumo'));X.push(num(C.COm.bys)?P_(`Corresponden a la compra de bienes de consumo y servicios necesarios para el funcionamiento del SAR, por ${$(C.COm.bys)} al año.`):PEND('bienes y servicios de consumo'));X.push(...FU('bys'));
+ X.push(...TR_('dot',{h2:false}));X.push(...FU('rrhhcosto'));
+ X.push(H2('Costos de Bienes y Servicios de Consumo'));X.push(num(C.COm.bys)?P_(`Corresponden a la compra de bienes de consumo y servicios necesarios para el funcionamiento del SAR${RF.bys?'':`, por ${$(C.COm.bys)} al año`}.`):PEND('bienes y servicios de consumo'));X.push(...FU('bys'));
  X.push(H2('Costos de Operación'));
- X.push(T(['Ítem','Costo anual $'],[['Recursos humanos',fmt(C.COm.pers)],['Bienes y servicios de consumo',fmt(C.COm.bys)],bold(['Total costo de operación',fmt(C.COm.pers+C.COm.bys)])],[5838,3000]));X.push(CAP('Costos de operación','elaboración propia'));
+ X.push(T(['Ítem','Costo anual $'],[[mR(RF.pers,'Recursos humanos'),fmt(C.COm.pers)],[mR(RF.bys,'Bienes y servicios de consumo'),fmt(C.COm.bys)],bold(['Total costo de operación',fmt(C.COm.pers+C.COm.bys)])],[5838,3000]));X.push(CAP('Costos de operación','elaboración propia'));
  X.push(H2('Costos de Mantención'));X.push(P_('Se refiere a los recursos destinados a preservar la óptima operación de la infraestructura física, de los equipos y del equipamiento.'));
  X.push(T(['Ítem','% de la inversión','Costo anual $'],[['Obras civiles',fmt2(num(P.mant.obra))+'%',fmt(C.mM.obra)],['Equipos',fmt2(num(P.mant.eq))+'%',fmt(C.mM.eq)],['Equipamiento',fmt2(num(P.mant.eqm))+'%',fmt(C.mM.eqm)],bold(['Total mantención','',fmt(C.CMm)])],[4238,2300,2300]));X.push(CAP('Costos de mantención','Metodología APS 2025'));X.push(...FU('mant'));
  X.push(P_('Para efecto del financiamiento operacional de esta estrategia, la entidad administradora recibirá un aporte financiero vía convenio, que se redefine anualmente en el programa ministerial. La diferencia es financiada por la entidad administradora.'));
- X.push(T(['Ítem anual','Costo $','Aporte MINSAL $','Aporte local $'],C.finRows.map(r=>[r[0],fmt(r[1]),fmt(r[2]),fmt(r[1]-r[2])]).concat([bold(['Total',fmt(C.finTot[0]),fmt(C.finTot[1]),fmt(C.finTot[0]-C.finTot[1])])]),[2838,2000,2000,2000]));X.push(CAP('Financiamiento de la operación','elaboración propia'));X.push(...FU('fin'));
+ X.push(T(['Ítem anual','Costo $','Aporte MINSAL $','Aporte local $'],C.finRows.map(r=>[mR(RF.aporte||RF.pers,r[0]),fmt(r[1]),fmt(r[2]),fmt(r[1]-r[2])]).concat([bold(['Total',fmt(C.finTot[0]),fmt(C.finTot[1]),fmt(C.finTot[0]-C.finTot[1])])]),[2838,2000,2000,2000]));X.push(CAP('Financiamiento de la operación','elaboración propia'));X.push(...FU('fin'));
  // ---------- 15. Evaluación Social ----------
  X.push(H1('Evaluación Social'));X.push(...FU('eval'));
  X.push(P_('Una vez estimados los costos del proyecto, interesa conocer el costo unitario de la atención para el establecimiento SAR. Para ello se calcula el Costo Equivalente por Atención (CEA). Los costos estimados se corrigen por precios sociales para dar cuenta del verdadero costo que tiene para la sociedad el uso de esos recursos, y su suma anualizada se divide por el número de atenciones esperadas.'));
@@ -535,10 +594,13 @@ function buildDoc0(P,D,ctx){
  X.push(H2('Precios Sociales'));X.push(...FU('precios'));
  X.push(T(['Tasas y parámetros','Valor'],[['Tasa social de descuento','5,5%'],['Factor ajuste tasa de cambio','1,00'],['Tasa arancelaria promedio','0,71%'],['Impuesto al valor agregado','19%'],['Factor corrección MOC',fmt2(num(P.op.fPers))],['Factor corrección MOSC','0,95'],['Factor corrección MONC','0,91'],['Costo social carbono equivalente ($/ton)','71.801']],[5838,3000]));X.push(CAP('Precios sociales','MDSF, Precios Sociales 2026'));
  X.push(H2('Consolidado de Precios Sociales'));
- X.push(T(['Ítem','Precio de mercado $','Precio social $'],C.inv.filter(r=>r.mercado).map(r=>[r.item,fmt(r.mercado),fmt(r.social)]).concat([bold(['Total',fmt(C.invM),fmt(C.invS)])]),[3838,2500,2500]));X.push(CAP('Consolidado de precios sociales','elaboración propia'));
+ const f4=x=>x.toFixed(4).replace('.',',');X.push(T(['Ítem','Precio de mercado $','Factor','Precio social $'],C.inv.filter(r=>r.mercado).map(r=>[mR(esObra(r)?RF.obra:esCons(r)?RF.cons:esVeh(r)?RF.veh:esEqm(r)?RF.eqm:RF.eq,r.item),fmt(r.mercado),f4(r.social/r.mercado),fmt(r.social)]).concat([bold(['Total',fmt(C.invM),C.invM?f4(C.invS/C.invM):'–',fmt(C.invS)])]),[3438,2200,1000,2200]));X.push(CAP('Consolidado de precios sociales','elaboración propia. Factor = precio social dividido por precio de mercado'));
+ X.push(T(['Costo anual','Precio de mercado $','Factor','Precio social $'],[[mR(RF.pers,'Recursos humanos'),C.COm.pers,C.COs.pers],[mR(RF.bys,'Bienes y servicios de consumo'),C.COm.bys,C.COs.bys],['Mantención',C.CMm,C.CMs]].filter(r=>r[1]).map(r=>[r[0],fmt(r[1]),f4(r[2]/r[1]),fmt(r[2])]).concat([bold(['Total anual',fmt(C.COm.pers+C.COm.bys+C.CMm),'',fmt(C.COs.pers+C.COs.bys+C.CMs)])]),[3438,2200,1000,2200]));X.push(CAP('Costos anuales a precios sociales','elaboración propia'));
  X.push(H2('Estructura de Costos y Cálculo de Indicadores'));
  {const rr=(n,k)=>[n].concat(C.alts.map(a=>fmt(a.comp[k])));const aw=Math.floor(4400/P.alts.length),cws=[W-aw*P.alts.length].concat(Array(P.alts.length).fill(aw));
  X.push(T(['Componente anual ($ sociales)'].concat(P.alts.map(a=>a.nombre)),[rr('Terreno (CT×0,055)','ter'),rr('Construcción (CC×0,06881)','cc'),rr('Equipamiento (CE×0,09963)','ce'),rr('Equipos (Ceq×0,13267)','ceq'),rr('Costo de operación (CO)','co'),rr('Costo de mantención (CM)','cm'),bold(['Costo anual equivalente'].concat(C.alts.map(a=>fmt(a.anual)))),['Atenciones esperadas'].concat(C.alts.map(()=>fmt(C.den))),bold(['CEA'].concat(C.alts.map(a=>$(a.cea))))],cws));X.push(CAP('Estructura de costos y cálculo del CEA','elaboración propia'));}
+ if(RF.alguno)X.push(P_('El costo equivalente por atención se calculó con los valores marcados como referenciales en este documento. Es un resultado preliminar y se vuelve a calcular cuando esos valores se reemplazan por los del proyecto.'));
+ X.push(...flujoSAR(P,C,{H2,P_,T,CAP,bold}));
  {const AG=(typeof PerfilaAg!=='undefined'?PerfilaAg:null);const aj=String((P.textos||{}).altJust||'').trim()||(AG&&AG.altJustSar?AG.altJustSar(P):'');if(aj){X.push(H2('Fundamento de la elección entre alternativas'));aj.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>X.push(P_(x)))}}
  X.push(...FU('estructura'));
  // ---------- Conclusiones ----------
@@ -546,7 +608,7 @@ function buildDoc0(P,D,ctx){
  X.push(H1('Conclusiones'));
  X.push(P_(`De acuerdo con los antecedentes presentados en el estudio preinversional, el proyecto busca reducir el déficit de atención de urgencia de la comuna de ${com}, cuya demanda esperada alcanza ${fmt(C.at1)} atenciones al año frente a una producción actual de ${fmt(num(De.produccion))}.`));
  X.push(P_(`Para la evaluación se analizaron ${P.alts.length} alternativas: `+P.alts.map((a,i)=>`${a.nombre}, ${(a.desc||'').replace(/\.$/,'')}, con un CEA de ${$(C.alts[i].cea)}`).join('; ')+'.'));
- const empA=C.alts.length>1&&C.alts.every(x=>Math.abs(x.cea-A.cea)/A.cea<0.001);X.push(P_(`${empA?'La alternativa seleccionada':'La alternativa de menor costo equivalente por atención'} es ${an.nombre}, con ${$(A.cea)} por atención y una inversión total de ${$(C.invTotal)}.${empA?' Las alternativas tienen un costo similar, por lo que la elección se apoya en las condiciones del terreno y la localización.':''} Los resultados de la evaluación social respaldan la construcción del SAR${nomSAR?' '+nomSAR:''} en la comuna de ${com}.`));
+ const empA=C.alts.length>1&&C.alts.every(x=>Math.abs(x.cea-A.cea)/A.cea<0.001);X.push(P_(`${empA?'La alternativa seleccionada':'La alternativa de menor costo equivalente por atención'} es ${an.nombre}, con ${$(A.cea)} por atención y una inversión total de ${$(C.invTotal)}.${empA?' Las alternativas tienen un costo similar, por lo que la elección se apoya en las condiciones del terreno y la localización.':''} ${RF.alguno?'Estos valores son preliminares hasta validar los costos referenciales. ':''}Los resultados de la evaluación social respaldan la construcción del SAR${nomSAR?' '+nomSAR:''} en la comuna de ${com}.`));
  X.push(P_('En síntesis:'));X.push(...FU('concl'));
  }
  {const PD=P.pptoDet;if(PD&&(PD.items||[]).length&&((G3&&G3.esVia(P))||(G2&&G2.esGen(P)))){
@@ -612,6 +674,6 @@ function generar(P,soloVacios){
  K.generado=true;return P;
 }
 
-const API={SAR,contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
+const API={respaldo,refs,flujoDatos,SAR,contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PreinvGen=API;
 })();

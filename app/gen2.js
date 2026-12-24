@@ -59,7 +59,33 @@ const fraseDem=P=>(DEP()&&DEP().frase(P))||(FTE()&&FTE().frase(P))||'';
 const vidaObra=a=>num(a&&a.vida)||VIDA.obra;
 const vidaDe=(k,a)=>k==='obra'?vidaObra(a):VIDA[k];
 // ---------- cálculo ----------
+// ---------- Tablas de respaldo del SNI (respaldo.js las arma y las suma) ----------
+const RSP=()=>(typeof PerfilaResp!=='undefined'?PerfilaResp:(typeof require!=='undefined'?require('./respaldo.js'):null));
+// Tipologías que son un edificio: llevan programa de recintos, dotación por turno y normas del terreno. El resto es obra lineal o espacio público.
+const EDIF=/^(cosam|hospital|edu-|cultura$|patrimonio$|adulto-mayor|sede-social|complejo-fronterizo|casetas|matadero|bomberos|carabineros|pdi|justicia|poder-judicial|penitenciario|edif-publica|mercado|cesfam|cecosf|posta)/;
+const esEdif=P=>EDIF.test((P.g||{}).tip||'')||((P.g||{}).tip==='deporte'&&/gimnasio|polideportivo|piscina|recinto cerrado|camarin|estadio/i.test([(P.meta||{}).nombre].concat(((P.g||{}).alts||[]).slice(0,1).map(a=>a&&a.nombre+' '+a.desc)).join(' ')));
+const partSum=(P,k)=>((P.g||{}).partidas||[]).filter(r=>!k||r[1]===k).reduce((a,r)=>a+num(r[2]),0);
+// Monto que Perfila repartió con porcentajes a partir de un costo total: es referencial hasta que se cambie.
+function reparto(P,k,base,f){const g=P.g||{},a=(g.alts||[])[0]||{};return !!g.costosRef&&num(g[base])>0&&!partSum(P)&&num(a[k])===Math.round(num(g[base])*f)}
+const refAlt=(P,k)=>({obra:()=>reparto(P,k,'invEstimada',.8),eqm:()=>reparto(P,k,'invEstimada',.08),eq:()=>reparto(P,k,'invEstimada',.07),otros:()=>reparto(P,k,'invEstimada',.05),pers:()=>reparto(P,k,'opEstimada',.7),bys:()=>reparto(P,k,'opEstimada',.2),mant:()=>reparto(P,k,'opEstimada',.1)})[k]();
+function respaldo(P){const g=P.g||{},ed=esEdif(P),a0=()=>(g.alts||[])[0]||{},con=partSum(P)>0,edu=/^edu-/.test(g.tip||''),T=tipo(g.tip)||{},nueva=/^construcci/i.test(String(g.accion||(P.meta||{}).nombre||''));
+ const pon=(k,v)=>{const a=(g.alts||[])[0];if(a&&num(a[k])!==Math.round(v))a[k]=Math.round(v)};
+ const c={
+  // Con un edificio se describe la red actual; en obra lineal, el tramo que se interviene. En obra nueva lineal no hay nada que describir.
+  ...(ed||!nueva?{exist:ed?{cap:6,base:(((P.ev||{}).cat||[]).filter(r=>r&&r[0]).slice(0,6).map(r=>[String(r[0])])).concat(((P.ev||{}).cat||[]).some(r=>r&&r[0])?[]:['Recintos principales','Recintos de apoyo','Recintos administrativos','Recintos de servicio','Circulaciones'].map(x=>[x]))}
+   :{cap:6,lineal:true,titulo:'Situación actual por tramo o elemento',col:'Tramo o elemento',base:['Superficie o tramo que se interviene','Elementos y equipamiento existentes','Iluminación','Drenaje y evacuación de aguas','Accesibilidad'].map(x=>[x]),fuente:'levantamiento en terreno'}}:{}),
+  ...(ed?{pma:{cap:7,areas:['Recintos principales','Apoyo','Administración','Servicios','Circulaciones y muros'],base:['Recintos principales','Apoyo','Administración','Servicios','Circulaciones y muros'].map(x=>[x])},
+   sitio:{cap:7,base:['Uso de suelo','Coeficiente de constructibilidad','Coeficiente de ocupación de suelo','Altura máxima','Rasantes y distanciamientos','Antejardín','Estacionamientos'].map(x=>[x])},
+   norma:{cap:7,base:[['Accesibilidad universal: ruta accesible, servicios higiénicos y estacionamiento para personas con discapacidad','OGUC, artículos 2.2.8 y 4.1.7'],['Seguridad contra incendio: resistencia al fuego y vías de evacuación','OGUC, Título 4, capítulos 2 y 3']].concat(/^(hospital|cosam)/.test(g.tip||'')?[['Normas Técnicas Básicas de los establecimientos asistenciales','Decreto N° 58/2008, MINSAL']]:edu?[['Planta física: superficies de salas, patios y servicios higiénicos según capacidad','Decreto N° 548/1988, MINEDUC']]:[])}}:{}),
+  eq:{cap:7,titulo:ed?'':'Equipos y equipamiento',total:()=>num(a0().eq)+num(a0().eqm),ref:()=>refAlt(P,'eq')||refAlt(P,'eqm'),manda:con?null:(P,T)=>{if(T.eqm.completo)pon('eqm',T.eqm.total);if(T.eq.completo||T.veh.completo)pon('eq',T.eq.total+T.veh.total)},base:(ed?['Recintos principales','Recintos de apoyo','Administración']:['Obra completa']).map((x,i)=>[x,'',i?'eqm':'eq'])},
+  // El presupuesto por partida se sube o se escribe en su propia tabla (g.partidas): esta solo aparece mientras no exista.
+  ...(con?{}:{obra:{cap:7,total:()=>num(a0().obra),ref:()=>refAlt(P,'obra'),manda:(P,T)=>pon('obra',T.obra.total),base:['Obras preliminares','Obra gruesa','Terminaciones','Instalaciones','Obras exteriores','Gastos generales y utilidades'].map(x=>[x])},
+   cons:{cap:7,titulo:'Consultorías, gastos administrativos y otros',total:()=>num(a0().otros),ref:()=>refAlt(P,'otros'),manda:(P,T)=>pon('otros',T.cons.total),base:(g.etapa==='diseno'?['Arquitectura','Cálculo estructural','Especialidades de instalaciones']:[]).concat(['Inspección técnica de obras (ITO)','Gastos administrativos']).map(x=>[x])}}),
+  ...(ed||num(a0().pers)?{dot:{cap:10,total:()=>num(a0().pers),ref:()=>refAlt(P,'pers'),manda:(P,T)=>pon('pers',T.dot.total),base:(ed?['Dirección o administración','Personal profesional','Personal técnico','Auxiliares de servicio']:['Personal de operación']).map(x=>[x])}}:{}),
+  mant:{cap:10,total:()=>num(a0().mant),ref:()=>refAlt(P,'mant'),manda:(P,T)=>pon('mant',T.mant.total),base:['Inspección y aseo','Reparaciones menores','Reposición de elementos','Mantención de equipos'].map(x=>[x])}};
+ return c}
 function calc(P){
+ if(RSP())RSP().aplica(P);
  if(DEP())DEP().sync(P);if(FTE())FTE().sync(P); // g.coef es un resultado cuando la demanda se calcula
  const g=P.g,T=tipo(g.tip)||{},S31=(typeof PerfilaS31!=='undefined'?PerfilaS31:null),H=(S31&&S31.es(P)&&num(S31.reglas(P).horizonte))||num(T.horizonte)||20,r=TSD,cb=g.enfoque==='CB';
  const pob=num(g.pobObj),cr=num(g.crec)/100,coef=coefDe(P),b0=num(g.base)||2026,cd=FTE()?FTE().crec(P)/100:cr;
@@ -170,6 +196,7 @@ function observaciones(P,C){
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)){const np=PerfilaS31.docs(P).filter(([k])=>PerfilaS31.estadoDoc(P,k).st==='pend').length;if(np)add(11,'aviso',`${np===1?'Queda 1 antecedente':`Quedan ${np} antecedentes`} de la carpeta digital del BIP por adjuntar.`)}
  else if(R.length&&pend)add(11,'aviso',`${pend===1?'Queda 1 antecedente':`Quedan ${pend} antecedentes`} RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))O.push(...PerfilaS31.observaciones(P));
+ if(RSP())O.push(...RSP().avisos(P));
  if(typeof PerfilaCoh!=='undefined')O.push(...PerfilaCoh.avisos(P,{oferta:6,terreno:7,base:5}));
  if(typeof PerfilaPpto!=='undefined')O.push(...PerfilaPpto.avisos(P,7));
  return O;
@@ -334,6 +361,8 @@ function doc(E){
  X.push(new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2'}));
  X.push(new Paragraph({pageBreakBefore:true,children:[]}));
  // 1. Antecedentes generales
+ // Tablas de respaldo de la alternativa 1, que es la presupuestada. mR marca los montos que Perfila repartió con porcentajes.
+ const RS=RSP(),TR_=ks=>RS?RS.word(E,P,ks):[],mR=(k,t)=>RS&&k&&C.best===0&&refAlt(P,k)?RS.marca('R',t):t;
  X.push(H1('Antecedentes generales de la iniciativa'));
  X.push(H2('Identificación'));
  X.push(TB(['Campo','Detalle'],[['Nombre',M.nombre||'[por definir]'],['Código BIP',S.bip||'Por asignar'],['Sector / subsector',etiqueta(P).sector+' / '+etiqueta(P).sub],['Tipología',etiqueta(P).nombre],['Etapa a la que postula',etapaNom(g.etapa)],['Institución responsable',M.institucion||'[por definir]'],['Unidad técnica',M.unidadTecnica||'[por definir]'],['Fuente de financiamiento',M.fuente||'[por definir]'],['Localización','Comuna de '+com+(reg?', Región '+reg:'')+(PM?'. '+PM.lista(P).length+' recintos, detallados en la tabla siguiente':'')]],[3000,5838],{num:false}));X.push(CAP('Identificación de la iniciativa','elaboración propia'));if(PM)X.push(...PM.tablaWord(E,P));
@@ -409,6 +438,7 @@ function doc(E){
   const mioW=K.catProy&&K.catProy.n&&frO?` El recinto que interviene el proyecto (${K.catProy.n}) no se incluye en esa tabla, que reúne los demás recintos del entorno.`:'';
   X.push(P_(cco&&cco.total&&yaCero&&/\d+\s+recintos?/i.test(ofW)?`Por lo anterior, la oferta efectiva cuantificada para el balance es de ${fmt(C.of)} ${ua}${C.of>0?', según la capacidad informada por el formulador':''}.`:cco&&cco.total?`${frO&&ofW.includes(TRo.catFrase(cco).replace(/^el catastro registra /,''))?'':`Según el catastro, ${TRo.catFrase(cco).replace(/^el catastro registra /,'existen ')}. `}${frO?`La existencia física de un recinto no equivale por sí sola a oferta disponible: solo se considera la capacidad cuantificada recinto por recinto, que se presenta en la tabla siguiente.${mioW}${ofW.includes(frO)?'':' '+frO}`:`Su existencia física no equivale a oferta disponible: mientras su capacidad y su estado no se verifiquen con fichas de terreno, la oferta efectiva cuantificada para el balance es de ${fmt(C.of)} ${ua}${C.of>0?', según la capacidad informada por el formulador':''}.${frC&&!ofW.includes(frC)?' '+frC:''}`}`:`La capacidad actual se estima en ${fmt(C.of)} ${ua}.`));if(/^(salud|educacion)$/.test(S.tema||''))X.push(...FIG('oferta'))} // el mapa de salud y educación solo es oferta del mismo servicio en esas tipologías; en el resto el catastro ya va en el área de influencia
  if(!apsRed)X.push(...tablaOferta(E,C.oferta,u));
+ X.push(...TR_('exist'));
  X.push(H2('Demanda'));X.push(...txt(fixW('demandaDesc',g.demandaDesc),'método de estimación de la demanda'));
  {const D=DEP(),fr=fraseDem(P);if(C.sinDem)X.push(PEND('demanda anual en '+u+' y su fuente'));if(fr){if(!yaExplica(g.demandaDesc,fr))X.push(P_(fr));
   if(g.dep&&D.activa(P)&&g.dep.modo==='org'){X.push(TB(['Organización','Personas','Veces por semana','Horas por vez','Horas de uso al año','Respaldo'],D.filas(P).map(r=>[r[0]||'Por identificar',fmt(num(r[1])),D.dec(r[2]),D.dec(r[3]),fmt(num(r[1])*num(r[2])*num(r[3])*num(g.dep.sem)),r[4]||'Por adjuntar']).concat([['Total',fmt(D.filas(P).reduce((a,r)=>a+num(r[1]),0)),'','',fmt(D.anualOrg(P)),'']]),[2438,1100,1200,1100,1400,1600],{izq:[5]}));X.push(CAP('Demanda de las organizaciones deportivas del área de influencia','elaboración propia en base a la información de las organizaciones'))}}}
@@ -429,6 +459,7 @@ function doc(E){
  X.push(H2('Alternativas analizadas'));
  X.push(TB(['Alternativa','Descripción','Inversión $'],g.alts.map((a,i)=>[a.nombre||'Alternativa '+(i+1),(CH?CH.descCorta(a.desc,P,i):a.desc)||'–',fmt(C.alts[i].invM)]),[1800,5038,2000],{num:false}));X.push(CAP('Alternativas de solución','elaboración propia'));
  X.push(H2('Localización y terreno'));X.push(...txt(g.terreno,'terreno: propiedad, superficie, rol y factibilidades de servicios'));if(PM)X.push(...PM.tablaWord(E,P,'Localización y situación de los terrenos'));X.push(...FIG('ubic'));if(FOTOS)X.push(...FOTOS());if(PF&&PF.terrenoReq)X.push(...PF.terrenoReq(E,S));
+ X.push(...TR_(['sitio','pma'].concat(C.best===0?['eq']:[],['norma'])));
  // 9. Evaluación social
  X.push(H1('Evaluación social'));
  X.push(H2('Precios sociales'));
@@ -479,8 +510,9 @@ function doc(E){
  // 10. Presupuesto y cronograma
  X.push(H1('Presupuesto y cronograma'));
  X.push(H2('Presupuesto de la alternativa seleccionada'));
- if(A&&A.invM){X.push(TB(['Ítem','Monto $','%'],[['Obras civiles',A.inv.obra],['Equipamiento',A.inv.eqm],['Equipos',A.inv.eq],['Consultorías, gastos administrativos y otros',A.inv.otros],['Terreno',A.inv.ter]].filter(r=>r[1]).map(r=>[r[0],fmt(r[1]),pct(r[1]/A.invM)]).concat([bold(['Total',fmt(A.invM),'100,0%'])]),[4838,2500,1500]));X.push(CAP('Presupuesto de inversión','elaboración propia, valores con IVA'));}
+ if(A&&A.invM){X.push(TB(['Ítem','Monto $','%'],[['Obras civiles',A.inv.obra,'obra'],['Equipamiento',A.inv.eqm,'eqm'],['Equipos',A.inv.eq,'eq'],['Consultorías, gastos administrativos y otros',A.inv.otros,'otros'],['Terreno',A.inv.ter]].filter(r=>r[1]).map(r=>[mR(r[2],r[0]),fmt(r[1]),pct(r[1]/A.invM)]).concat([bold(['Total',fmt(A.invM),'100,0%'])]),[4838,2500,1500]));X.push(CAP('Presupuesto de inversión','elaboración propia, valores con IVA'));}
  else X.push(PEND('presupuesto por asignación'));
+ if(C.best===0)X.push(...TR_(['obra','cons']));
  {const PA=(g.partidas||[]).filter(r=>num(r[2])>0),tp=PA.reduce((a,r)=>a+num(r[2]),0);if(PA.length&&tp){const CN={obras_civiles:'Obras civiles',equipamiento:'Equipamiento',equipos:'Equipos',asesorias:'Consultorías',gastos_administrativos:'Gastos administrativos',otros:'Otros'};
   X.push(P_('El presupuesto por partida de la alternativa seleccionada, con gastos generales, utilidades e IVA incluidos en cada monto, es el siguiente:'));
   X.push(TB(['Partida','Categoría','Monto $','%'],PA.map(r=>[String(r[0]),CN[r[1]]||String(r[1]||''),fmt(num(r[2])),pct(num(r[2])/tp)]).concat([bold(['Total','',fmt(tp),'100,0%'])]),[3838,2000,1700,1300],{izq:[1]}));X.push(CAP('Presupuesto por partida','elaboración propia, valores con IVA'));if(PM)X.push(...PM.tablaInversion(E,P,C));
@@ -489,9 +521,10 @@ function doc(E){
  // 11. Operación
  X.push(H1('Operación y sostenibilidad'));
  X.push(H2('Costos anuales de operación y mantención'));
- if(A&&A.coM){X.push(TB(['Ítem','Costo anual $'],[['Recursos humanos',fmt(num(an.pers))],['Bienes y servicios de consumo',fmt(num(an.bys))],['Mantención',fmt(num(an.mant))],bold(['Total',fmt(A.coM)])],[5838,3000]));X.push(CAP('Costos de operación y mantención','elaboración propia'));}
+ if(A&&A.coM){X.push(TB(['Ítem','Costo anual $'],[[mR('pers','Recursos humanos'),fmt(num(an.pers))],[mR('bys','Bienes y servicios de consumo'),fmt(num(an.bys))],[mR('mant','Mantención'),fmt(num(an.mant))],bold(['Total',fmt(A.coM)])],[5838,3000]));X.push(CAP('Costos de operación y mantención','elaboración propia'));}
  else X.push(PEND('costos anuales de operación y mantención'));
  {const AP=typeof PerfilaAPS!=='undefined'?PerfilaAPS:(typeof require!=='undefined'?require('./aps.js'):null);if(AP&&AP.es(P))X.push(...AP.wordSust(E,P,C,X3))}
+ if(C.best===0)X.push(...TR_(['dot','mant']));
  X.push(H2('Modelo de gestión'));X.push(...txt(g.gestion,'modelo de gestión: quién opera, horarios, dotación y tarifas si corresponde'));
  X.push(H2('Financiamiento de la operación'));X.push(...txt(g.finOp,'institución que financia la operación y mantención, y respaldo del compromiso'));
  if(PF&&PF.climaSeccion){S.clima=CH?CH.clima(an&&an.desc):'';X.push(...PF.climaSeccion(E,S))}
@@ -535,6 +568,6 @@ function mkFUG(E){const {P_,X3,com}=E;
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={edadDe,pobUV,politicaDe,alcanceDe,coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+const API={respaldo,refAlt,edadDe,pobUV,politicaDe,alcanceDe,coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);
