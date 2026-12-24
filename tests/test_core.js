@@ -28,7 +28,7 @@ const ok = (nombre, fn) => { fn(); n++; console.log('  ✓', nombre); };
 const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map };
 ctx.globalThis = ctx; ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['puntos.js', 'gen2.js', 'gen3.js']) vm.runInContext(fs.readFileSync(path.join(dir, '..', 'app', f), 'utf8'), ctx, { filename: f });
+for (const f of ['crecim.js', 'puntos.js', 'gen2.js', 'gen3.js']) vm.runInContext(fs.readFileSync(path.join(dir, '..', 'app', f), 'utf8'), ctx, { filename: f });
 const V = ctx.PerfilaV, G2 = ctx.PerfilaG2;
 
 console.log('\nMotor Core');

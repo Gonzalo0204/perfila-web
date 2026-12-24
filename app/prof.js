@@ -420,7 +420,7 @@ function evolucion(E,S){
  const c24=X.com&&X.com.pob;
  if(c24){const d=c24/pc[ix(2024)]-1;out.push(P_(`El Censo 2024 registró ${fmt(c24)} personas en la comuna, ${Math.abs(d)<0.01?'prácticamente igual a':(d>0?pct(d)+' más que':pct(-d)+' menos que')} la estimación del INE para ese año. Este estudio usa el Censo 2024 como población base, por ser el dato más reciente, y la tasa de crecimiento para proyectarla en el horizonte de evaluación.`))}
  if(S.H&&S.crecUsada!=null){const us=num(S.crecUsada)/100,dif=1-Math.pow((1+r35)/(1+us),num(S.H));
-  out.push(P_(`La tasa usada en la proyección de este estudio es de ${String(S.crecUsada).replace('.',',')}% anual, que corresponde a la región entre los censos 2017 y 2024. ${Math.abs(dif)<0.005?`Es equivalente a la tasa comunal que proyecta el INE (${pct(r35,2)}).`:`La tasa comunal que proyecta el INE es de ${pct(r35,2)}: con ella, la población y la demanda del último año del horizonte serían ${pct(Math.abs(dif))} ${dif>0?'menores':'mayores'}${Math.abs(dif)<=0.2?', diferencia que queda dentro del rango del análisis de sensibilidad':''}.`}`))}
+  out.push(P_(`La tasa usada en la proyección de este estudio es de ${String(S.crecUsada).replace('.',',')}% anual${S.crecCensal===false?'':', que corresponde a la región entre los censos 2017 y 2024'}. ${Math.abs(dif)<0.005?`Es equivalente a la tasa comunal que proyecta el INE (${pct(r35,2)}).`:`La tasa comunal que proyecta el INE es de ${pct(r35,2)}: con ella, la población y la demanda del último año del horizonte serían ${pct(Math.abs(dif))} ${dif>0?'menores':'mayores'}${Math.abs(dif)<=0.2?', diferencia que queda dentro del rango del análisis de sensibilidad':''}.`}`))}
  return out;
 }
 
