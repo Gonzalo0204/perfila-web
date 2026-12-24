@@ -45,6 +45,7 @@ Las reglas y textos de la app que valen solo para FRIL, Circular 33 o FNDR 8 % (
 | Flujo e interfaz | `app/index.html`, `appflow.js`, `shell.js`, `theme.css` |
 | Limpieza y coherencia de textos | `app/limpieza.js`, `coheren.js`, `core/textos.js`, `core/prompts_campos.js` |
 | Presupuesto (lectura, ortografía de partidas y control de sumas) y planillas | `app/ppto.js`, `planillas.js` |
+| Crecimiento de la población entre censos | `app/crecim.js` |
 | Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` |
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
 | Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` (lo propio de cada vía, en `obsvias.js`) |
@@ -114,6 +115,7 @@ node tests/test_fuentes_calidad.js   # demanda con fuente
 node tests/test_guias.js             # guías por tipología
 node tests/test_oferta.js            # oferta desde el catastro
 node tests/test_prc.js               # Plan Regulador
+node tests/test_crecimiento.js       # tasa de crecimiento entre censos y su fuente
 node tests/test_partidas.js          # partidas del Excel: ortografía y descuadres, en todas las vías
 node tests/test_via_fril.js          # app: solo FRIL
 node tests/test_via_c33.js           # app: solo Circular 33

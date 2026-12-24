@@ -91,6 +91,7 @@ function observaciones(P,C){
  if(num(D.pobObj)&&num(D.pobSectores)&&Math.abs(num(D.pobSectores)-num(D.pobObj))/num(D.pobObj)>0.15&&!String(D.respaldo).trim())add(5,'aviso',`Los sectores del área de influencia suman ${fmt(num(D.pobSectores))} habitantes según el Censo, distinto de la población objetivo de ${fmt(num(D.pobObj))}. Respáldala con la población inscrita validada (FONASA) o con el criterio de asignación usado.`);
  if(num(D.pobObj)&&C.proy[10]&&C.proy[10][1]<SAR.pobMin)add(5,'aviso',`La población objetivo llega a ${fmt(C.proy[10][1])} personas en 10 años. La ${SAR.fuente} pide en general 30.000 habitantes: con menos, el Servicio de Salud debe fundar el proyecto por acceso o vulnerabilidad.`);
  if(C.topada)add(5,'aviso',`La demanda del año 10 (${fmt(C.at10)} atenciones) supera la capacidad máxima de un SAR (${fmt(SAR.capMax)} al año, según la ${SAR.fuente}). El costo por atención se calcula con esa capacidad. Revisa la población objetivo o explica cómo se cubre la demanda restante.`);
+ {const a=D.fuenteCrec||num(D.pobObj)?PerfilaCrec.aviso(P,D.crec):'';if(a)add(5,'aviso',a)}
  if(num(D.crec)>2.5)add(5,'aviso',`La tasa de crecimiento de ${String(D.crec).replace('.',',')}% anual es alta: ninguna región creció más de 2% al año entre los censos 2017 y 2024.`);
  if(!String(P.textos.politica).trim()||!String(P.textos.alcance).trim())add(1,'error','Faltan los textos de política sectorial o alcance (responde las preguntas clave para generarlos).');
  if(!lines(P.objetivos.especificos).length)add(2,'error','Faltan los objetivos específicos.');
