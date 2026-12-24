@@ -45,8 +45,10 @@ await ok('cada punto tiene tema, texto corto, fuente conocida y origen válido',
     // Lo que se atribuye a un analista solo puede venir de una revisión real; y al revés.
     assert.equal(p[3] === 'real', /^OBS/.test(p[2]), p[1]); if (/^EJ/.test(p[2])) assert.equal(p[3], 'inf');
   });
-  // Norma citada como tal: con página, salvo los instructivos regionales que no la tienen en el texto disponible.
-  L.filter((p) => !p[3] && !/^(C33|FRIL|F8)/.test(p[2])).forEach((p) => assert.match(p[2], / \d/, p[1]));
+  // Norma citada como tal: con página, salvo los instructivos regionales y las RIS cuyo texto disponible no la conserva (SIN_PAG).
+  const libre = new Set(['C33', 'FRIL', 'F8', ...GU.SIN_PAG]);
+  L.filter((p) => !p[3]).forEach((p) => p[2].split(/;\s*/).forEach((f) => assert.ok(libre.has(f.split(' ')[0]) || / \d/.test(f), `${p[2]}: ${p[1]}`)));
+  assert.ok(GU.SIN_PAG.every((k) => /^RIS /.test(GU.FTE[k])));
 });
 await ok('las tipologías con guía existen en el catálogo y no se repiten', () => {
   const C = [...GU.conGuia()]; assert.equal(new Set(C).size, C.length); C.forEach((id) => assert.ok(IDS.includes(id), id));
@@ -62,7 +64,7 @@ await ok('nada de RS, RATE, SEREMI ni MDSF en FRIL, Circular 33, 8% y menor a 5.
 await ok('cada proyecto recibe solo la guía de su tipología', () => {
   const plaza = proy(ctx, 'espacio-publico'), esc = proy(ctx, 'edu-basica');
   assert.match(GU.paraCampo(plaza, 'g.ofertaDesc'), /espacios públicos del barrio/); assert.doesNotMatch(GU.paraCampo(plaza, 'g.ofertaDesc'), /servicios higiénicos y patios|recinto escolar/);
-  assert.match(GU.paraCampo(esc, 'g.ofertaDesc'), /servicios higiénicos y patios/); assert.equal(GU.deProyecto(proy(ctx, 'riego')), null);
+  assert.match(GU.paraCampo(esc, 'g.ofertaDesc'), /servicios higiénicos y patios/); assert.equal(GU.deProyecto(proy(ctx, 'riego')).id, 'riego'); assert.equal(GU.deProyecto(proy(ctx, 'energia-distrital')), null);
   assert.match(GU.paraCampo(proy(ctx, 'fril-cancha'), 'v.situacion'), /recinto escolar/); assert.equal(GU.deProyecto(proy(ctx, 'sar')).id, 'sar');
 });
 await ok('el Redactor recibe la guía de esa sección, después de la parte en caché', async () => {

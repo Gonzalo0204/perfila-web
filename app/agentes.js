@@ -516,7 +516,7 @@ async function orquestar(sample,P,eng,opts){const o=opts||{},step=m=>{o.onStep&&
   if(/^(edif-publica|justicia|poder-judicial|justicia-juvenil|penitenciario|carabineros|pdi)$/.test(P.g.tip||'')&&/diseno|ejecucion/.test(P.g.etapa||''))nor.push('Edificación pública: adjunta el acta de consulta a involucrados firmada (2 representantes de funcionarios, 2 del comité paritario y una vocería de género).');
   nor.push('Plazos NIP 2026: primer RATE en 10 días hábiles; 60 días hábiles para responder observaciones o queda OT automático.')}
  // Guía de la tipología: antecedentes que se suelen pedir, con su fuente (sin IA).
- if(GU()){const D=GU().deProyecto(P);GU().requisitos(P).forEach(r=>nor.push(`${r.o==='real'?'Suelen observarlo los analistas':D?'Guía de '+D.nombre.toLowerCase():'Guía de la vía'}: ${r.t} (${r.fuente})`))}
+ if(GU()){const D=GU().deProyecto(P);GU().requisitos(P).forEach(r=>nor.push(`${r.o==='real'?'Suelen observarlo los analistas':D?'Guía de la tipología ('+D.nombre+')':'Guía de la vía'}: ${r.t} (${r.fuente})`))}
  pasos.push({agente:'Normativo',estado:nor.some(x=>/^Pendiente/.test(x))?'aviso':'ok',items:nor.length?nor:['Sin anexos que revisar para esta vía.']});
  // 3. Cálculo
  const V=vista(P,C0),obsE=(eng.observaciones?eng.observaciones(P,C0):[]).filter(x=>x.nivel==='error');
