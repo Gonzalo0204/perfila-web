@@ -100,7 +100,7 @@ const BNUP=/^(fril-luminarias|fril-veredas|fril-paradero|c33-vial)$/;
 const MAG_FIJA=/^(fril-luminarias|fril-veredas|fril-paradero|fril-conserva|c33-cons|c33-vial|c33-emerg)$/;
 
 // Lo que la IA debe saber de una vía y no vale para las demás.
-const GUIA_IA={f8:'Es un concurso para financiar actividades de una organización, no una obra: no hables de situación base optimizada, alternativas, terreno, infraestructura ni operación y mantención. Sin el proyecto, la organización sigue con sus propios medios. No la llames territorial o funcional si DATOS no lo dice.\n'};
+const GUIA_IA={f8:'Es un concurso para financiar actividades de una organización, no una obra: no hables de situación base optimizada, alternativas, terreno, infraestructura ni operación y mantención. Sin el proyecto, la organización sigue con sus propios medios. No la llames territorial o funcional si DATOS no lo dice. El calendario y el responsable de cada actividad están en la sección "Actividades", y los costos en "Presupuesto": remite a esas y no a "Descripción del proyecto".\n'};
 const guiaIA=via=>GUIA_IA[via]||'';
 const API={sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaVia=API;
