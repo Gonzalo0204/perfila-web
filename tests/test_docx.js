@@ -343,4 +343,17 @@ await ok('el anexo del presupuesto está en el índice y no repite el resumen', 
   const w = await word(P); assert.equal((w.match(/Anexo: presupuesto detallado por partida/g) || []).length, 2); assert.equal((w.match(/Resumen del presupuesto \//g) || []).length, 1);
 });
 
+await ok('regenerar una sección entrega texto aunque la IA marque datos faltantes, en todas las vías', async () => {
+  const A = ctx.PerfilaAg, V = ctx.PerfilaV, obs = [{ t: 'Volver a redactar la sección completa.', sug: '' }];
+  const S = menor(), via = (tip) => { const P = JSON.parse(JSON.stringify(menor())); delete P.g; delete P.s31; P.v = V.nuevoV(tip); return P; };
+  const casos = [[S, 'g.alts.1.desc'], ...['fril', 'c33', 'f8'].map((v) => Object.values(V.TIPOS || {}).find((t) => t.via === v)).filter(Boolean).map((t) => [via(t.id), 'v.alt2.desc'])];
+  assert.ok(casos.length > 1, 'faltan vías que probar');
+  for (const [P, k] of casos) {
+    let pr = '';
+    const t = await A.redactor(async (p) => { pr = p; return { text: 'La alternativa 2 repone por completo el recinto existente, con [DATO PENDIENTE: partidas]. Su materialidad es [DATO PENDIENTE: material].' }; }, P, G, k, obs, { obligatoria: 1 });
+    assert.equal(t, 'La alternativa 2 repone por completo el recinto existente.', k);
+    assert.match(pr, /ALTERNATIVA QUE DEBES DESCRIBIR: \{"alternativa":2/); assert.match(pr, /un solo párrafo de 60 a 110 palabras/);
+    assert.equal(P.revNotas[k].length, 2, 'lo que falta queda en la hoja de revisión interna');
+  }
+});
 console.log(`\n${n} pruebas OK`);
