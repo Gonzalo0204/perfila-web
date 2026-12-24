@@ -130,7 +130,7 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
     const montoUtm = montoUtmCalc;
     const montoClp = matriz.monto_clp;
 
-    if (montoUtm > topeUtm) {
+    if (montoClp > topeClp) { // en pesos: las UTM vienen redondeadas a 2 decimales
       errors.push(
         `[QA-FRIL-01 TOPE UTM] El proyecto FRIL (${montoUtm} UTM ≈ $${montoClp.toLocaleString("es-CL")}) supera el tope máximo de ${topeUtm} UTM ($${topeClp.toLocaleString("es-CL")} a enero 2026).`
       );
@@ -187,7 +187,7 @@ export function runQAAudit(projectData, masterParams, matriz = calcularMatriz(pr
     const montoUtm = montoUtmCalc;
     const montoClp = matriz.monto_clp;
 
-    if (montoUtm >= topeUtm) {
+    if (montoClp >= topeClp) { // en pesos: $348.754.999 se redondea a 5.000,00 UTM, pero está bajo el tope
       errors.push(
         `[QA-M5K-01 TOPE UTM] Un proyecto menor a 5.000 UTM (${montoUtm} UTM ≈ $${montoClp.toLocaleString("es-CL")}) debe ser estrictamente inferior a ${topeUtm} UTM ($${topeClp.toLocaleString("es-CL")} a enero 2026).`
       );

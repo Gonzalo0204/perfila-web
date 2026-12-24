@@ -35,7 +35,9 @@ Reglas normativas, QA y redacción por capítulos. Ninguna cifra la calcula el m
 
 ```
 node tests/test_core.js                                   # motor y paridad con la web, sin IA
-ANTHROPIC_API_KEY=MOCK node tests/test_menor_5000.js      # flujo completo sin gastar IA
+node tests/test_generar_informe.js                        # informe FRIL completo, IA simulada
+node tests/test_menor_5000.js                             # informe menor a 5.000 UTM, IA simulada
+node tools/informe.mjs datos.json                         # informe con IA real (gasta créditos)
 node tools/core_sql.mjs                                   # regenera supabase/core.sql si cambia el JSON
 ```
 
