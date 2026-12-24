@@ -68,6 +68,11 @@ const partSum=(P,k)=>((P.g||{}).partidas||[]).filter(r=>!k||r[1]===k).reduce((a,
 // Monto que Perfila repartió con porcentajes a partir de un costo total: es referencial hasta que se cambie.
 function reparto(P,k,base,f){const g=P.g||{},a=(g.alts||[])[0]||{};return !!g.costosRef&&num(g[base])>0&&!partSum(P)&&num(a[k])===Math.round(num(g[base])*f)}
 const refAlt=(P,k)=>({obra:()=>reparto(P,k,'invEstimada',.8),eqm:()=>reparto(P,k,'invEstimada',.08),eq:()=>reparto(P,k,'invEstimada',.07),otros:()=>reparto(P,k,'invEstimada',.05),pers:()=>reparto(P,k,'opEstimada',.7),bys:()=>reparto(P,k,'opEstimada',.2),mant:()=>reparto(P,k,'opEstimada',.1)})[k]();
+// Anexos del SNI para el cierre del Word (cierre.js): los de salud los declara aps.js y los del menor a 5.000 UTM, s31.js.
+function cierre(P){const ed=esEdif(P);return {anexos:[['Terreno y antecedentes legales',ed?'Ficha de visita a terreno con fotografías, certificados de dominio vigente y de gravámenes, y Certificado de Informaciones Previas':'Ficha de visita a terreno con fotografías y mediciones, y certificado de dominio o de bien nacional de uso público',['exist','sitio']],
+  ['Presupuesto, equipos y cotizaciones','Presupuesto por partida, listado completo de equipos y equipamiento, y cotizaciones de respaldo',['eq','obra','cons',/^Presupuesto (de inversión|detallado)/]],
+  ...(ed?[['Cumplimiento normativo','Matriz de verificación de las exigencias del sector, con el plano o el documento que acredita cada una',['norma','pma']]]:[['Diseño y especificaciones técnicas','Planos y especificaciones técnicas, con el cumplimiento de la normativa aplicable',[/^Marco normativo/]]]),
+  ['Memoria de cálculo','Planilla con la demanda, los precios sociales, el flujo anual y los indicadores de la evaluación',[/^(Costos por alternativa|Costos de las alternativas|Indicadores|Flujo)/]]]}}
 function respaldo(P){const g=P.g||{},ed=esEdif(P),a0=()=>(g.alts||[])[0]||{},con=partSum(P)>0,edu=/^edu-/.test(g.tip||''),T=tipo(g.tip)||{},nueva=/^construcci/i.test(String(g.accion||(P.meta||{}).nombre||''));
  const pon=(k,v)=>{const a=(g.alts||[])[0];if(a&&num(a[k])!==Math.round(v))a[k]=Math.round(v)};
  const c={
@@ -406,7 +411,7 @@ function doc(E){
  X.push(H2('Objetivos específicos'));X.push(...LIS(P.objetivos.especificos,'objetivos específicos'));X.push(...FIG('objetivos'));
  // 4. Antecedentes comunales
  X.push(H1('Antecedentes comunales'));cap4(k=>FUG(k));
- if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com))}}
+ if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com));X.push(...SA.conectividad(E,P,X3,com));X.push(...TR_('epi'))}}
  // 5. Problema
  X.push(H1('Identificación del problema'));
  X.push(P.problema.central?P_([R('Problema central: ',{bold:true}),String(P.problema.central).trim().split(/\n\s*\n/)[0]]):PEND('problema central')); // como texto (md): limpia marcadores y markdown
@@ -584,6 +589,6 @@ function mkFUG(E){const {P_,X3,com}=E;
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={respaldo,estimar,estCampos:()=>[EST2],refAlt,edadDe,pobUV,politicaDe,alcanceDe,coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+const API={respaldo,cierre,estimar,estCampos:()=>[EST2],refAlt,edadDe,pobUV,politicaDe,alcanceDe,coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);

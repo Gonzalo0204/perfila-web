@@ -14,3 +14,9 @@ Para sumar otro Servicio de Salud, crear su ficha con la misma forma y agregarla
 ## Producción APS y red comunal (17-dic)
 - `prod.py <Informe-Produccion-2024-2025.pdf> src/aps/prod.json`: lee el informe de producción del SSMSO (pirámides de inscritos 2025 por comuna y producción por establecimiento: morbilidad, controles, interconsultas, SAPU, enfermera, matrona, kinesiólogo, nutricionista, psicólogo, salud mental).
 - `apsred.py src/aps/prod.json src/aps ../../app/datos_comunales.json`: agrega `ssi["14"].pirIns`, `ssi["14"].prod` y `ssi["14"].com["13201"]` (per cápita por programa y CESFAM, padrón 2018-2026, subredes por distrito censal, coherencia territorial y adolescentes REM P6) desde las planillas de Puente Alto.
+
+## Estacionalidad y defunciones por edad, sexo y causa (24-dic)
+`python3 -I estacion.py src/estacion.json ../../app/datos_comunales.json` agrega a cada comuna:
+- `uem`: [1 si son dispositivos APS (SAPU, SAR, SUR) y 0 si son todos, 12 meses de atenciones, 12 meses de causas respiratorias, 5 causas × 5 tramos de edad] (DEIS 2025). Las causas van en el orden respiratorias, circulatorias, trauma, salud mental y diarrea. Comprueba que los meses sumen el total anual de `urg`.
+- `dfn`: por tramo (0-4, 5-14, 15-64, 65+): [hombres, mujeres, [[capítulo, defunciones] × 3]] (DEIS, defunciones 2024 y 2025). `dfnCap` en la raíz trae los nombres de los capítulos.
+`src/estacion.json` son sumas por comuna de los archivos AtencionesUrgencia2025.zip y DEFUNCIONES_FUENTE_DEIS_2024_2026_22122026.zip de repositoriodeis.minsal.cl.

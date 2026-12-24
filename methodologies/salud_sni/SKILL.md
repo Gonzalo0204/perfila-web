@@ -34,9 +34,14 @@ SAR (`respaldo(P)` en `app/gen.js`) y CESFAM (`app/aps.js`, sobre las del SNI) p
 - Si la zona del Plan Regulador no nombra el equipamiento de salud, la revisión pide el Certificado de Informaciones Previas.
 - El SAR imprime el flujo de 10 años: su VAC llevado a costo anual es el mismo costo del CEA.
 
+## Análisis y cierre del Word
+Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anexos y la hoja de ruta. SAR: `cierre(P)` en `app/gen.js`. CESFAM: en `app/aps.js`.
+- Solo en salud: distancia y tiempo de traslado en la red, focos de demanda, equidad frente al Servicio de Salud, epidemiología del DEIS por edad y sexo, y estacionalidad. Los minutos y las distancias por calles se miden en terreno: no se estiman.
+- La dotación compara la situación actual con la propuesta y calcula el gasto adicional.
+
 ## No mezclar
 - La población FONASA es del CESFAM; el coeficiente 1,3 es del SAR.
 - Una ambulancia por Circular 33 usa las reglas de Circular 33, no estas.
 
 ## Prueba
-`node tests/test_respaldo.js`, `node tests/test_via_sar.js` (app) y `node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)
+`node tests/test_respaldo.js`, `node tests/test_analisis.js`, `node tests/test_via_sar.js` (app) y `node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)

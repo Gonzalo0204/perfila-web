@@ -12,6 +12,9 @@
 ## Tablas de respaldo
 Las del SNI general (`respaldo(P)` en `app/gen2.js`). Los recintos cerrados (gimnasio, piscina, estadio) llevan además programa de recintos, normas del terreno y normativa. Las canchas al aire libre llevan el estado por elemento.
 
+## Análisis y cierre del Word
+Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anexos y la hoja de ruta. Usa `cierre(P)` de `app/gen2.js` y el vocabulario deportivo de `app/analisis.js`.
+
 ## No mezclar
 - Una cancha de menos de 5.000 UTM usa `sni_menor_5000`: horizonte de 10 años y regla del 50 % deportivo.
 

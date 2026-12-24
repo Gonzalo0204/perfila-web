@@ -12,7 +12,7 @@ const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app')
 export const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map, WeakMap, Uint8Array, Uint16Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, setTimeout, clearTimeout, Promise, Error, TypeError, Symbol, Buffer, atob, btoa, Blob, URL, structuredClone, queueMicrotask, Intl, isFinite, isNaN, parseFloat, parseInt };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx; ctx.PerfilaTxt = T;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'puntos.js', 'prc.js', 'viascfg.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', 'guias.js', 'agentes.js', 'ppto.js', 'xlsx.mini.min.js', 'planillas.js', 'obsvias.js', 'observaciones.js'])
+for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'analistab.js', 'analisis.js', 'cierre.js', 'aps.js', 'gen.js', 'puntos.js', 'prc.js', 'viascfg.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', 'guias.js', 'agentes.js', 'ppto.js', 'xlsx.mini.min.js', 'planillas.js', 'obsvias.js', 'observaciones.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 export const G = ctx.PreinvGen, G2 = ctx.PerfilaG2, V = ctx.PerfilaV;

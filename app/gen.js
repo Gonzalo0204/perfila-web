@@ -107,9 +107,21 @@ const refsWord=P=>{const o=refs(P),R=RSP(),e=k=>!!(R&&R.estimada(P,k));listaE(P)
 // Un total de tabla reemplaza a los ítems de su grupo. El precio social se vuelve a estimar si el monto cambió.
 function ponInv(P,es,item,clase,total){const L=P.inv,i=L.findIndex(es),v=Math.round(total);if(i<0){if(v)L.push({item,mercado:v,social:0,clase});return}
  const otros=L.filter((r,j)=>j!==i&&es(r));if(!otros.length&&Math.round(num(L[i].mercado))===v)return;if(!otros.length||num(L[i].mercado)!==v){L[i]=Object.assign({},L[i],{mercado:v,social:0})}P.inv=L.filter((r,j)=>j===i||!es(r))}
+// Anexos, unidad responsable e impacto propios del SAR para el cierre del Word (cierre.js).
+function cierre(P){const SAL='Departamento de Salud o Corporación Municipal',SS='Unidad de Calidad del Servicio de Salud',R=RSP(),u=k=>REFS[k]&&refSAR(P,REFS[k])||esEst(P,{pers:'op.pers',bys:'op.bys',aporte:'fin.minsalPers'}[k]||k),x=(k,o)=>u(k)?[o]:[];return {
+ anexos:[['Terreno y antecedentes legales','Ficha de visita a terreno con fotografías y tiempos de traslado medidos, certificados de dominio vigente y de gravámenes, y Certificado de Informaciones Previas',['tras','foco','exist','sitio']],
+  ['Equipos y equipamiento','Listado completo por recinto, con especificación técnica y cotizaciones o convenios marco',['eq']],
+  ['Autorización Sanitaria','Matriz de verificación de los Decretos N° 58/2008, N° 133/1984 y N° 6/2009, con el plano o la especificación que acredita cada exigencia',['norma','pma']],
+  ['Memoria de cálculo','Planilla con la demanda, los precios sociales, el flujo anual y los indicadores VAC, CAE y CEA',[/^(Costos de las alternativas|Estructura de costos y cálculo|Producción y costos|Flujo|Cálculo del CEA)/]]],
+ unidad:{exist:SAL+', con la Dirección de Obras Municipales',dot:SAL,eq:'Unidad de compras del '+SAL,mant:SAL,norma:SS,epi:'Dirección del establecimiento (registros REM)',tras:SAL+', con el SAMU',docs:'Secretaría Comunal de Planificación (SECPLA) y '+SAL},
+ impacto:{dot:'Recalcula el costo de operación y el CEA',eq:'Recalcula la inversión, la mantención y el CEA',obra:'Recalcula la inversión y el CEA',norma:'Acredita el cumplimiento normativo que exigen los RIS',epi:'Justifica los recintos de observación y reanimación'},
+ extra:[].concat(x('pers',{bloque:'dot',dato:'Remuneraciones vigentes de la dotación',tabla:/^Costos de operación/,unidad:SAL,impacto:'Recalcula el costo de operación y el CEA'}),
+  x('bys',{dato:'Gasto anual en bienes y servicios de consumo',tabla:/^Costos de operación/,unidad:SAL,impacto:'Recalcula el costo de operación y el CEA'}),
+  x('aporte',{dato:'Convenio o carta del Servicio de Salud con el aporte a la operación',tabla:/^Financiamiento de la operación/,unidad:'Servicio de Salud',impacto:'Define el gasto que asume la entidad administradora'}))}}
 function respaldo(P){const m=k=>refSAR(P,REFS[k]),areas=['Clínicos','Apoyo clínico','Administración','Servicios','Circulaciones y muros'],K=P.claves||{},propia=((P.proyecto||{}).pma||[]).length&&!m('pma');
  return {
-  epi:{cap:3,base:[['Mortalidad','Infantil (0 a 9 años)'],['Mortalidad','Adolescencia (10 a 19 años)'],['Mortalidad','Adultos (20 a 64 años)'],['Mortalidad','Personas mayores (65 años y más)'],['Personas en control cardiovascular (PSCV)','Adultos (20 a 64 años)'],['Personas en control cardiovascular (PSCV)','Personas mayores (65 años y más)']]},
+  tras:{cap:3,base:(P,X)=>SAL()?SAL().baseTras(P,X):[]},foco:{cap:3,base:(P,X)=>SAL()?SAL().baseFoco(P,X):[]},
+  epi:{cap:3,base:(P,X)=>SAL()?SAL().baseEpi(P,X,'sar'):[]},
   ...(K.reemplazaSapu===false?{}:{exist:{cap:3,total:P=>P.diag.supActual,manda:(P,T)=>{P.diag.supActual=T.exist.total},base:['Recintos clínicos','Recintos de apoyo clínico','Recintos administrativos','Recintos de servicio','Circulaciones'].map(x=>[x])}}),
   pma:{cap:7,titulo:'Programa médico-arquitectónico recinto por recinto',areas,total:REFS.pma,ref:()=>m('pma'),fuente:'programa del proyecto sobre el prototipo SAR del MINSAL',
    manda:(P,T)=>{P.proyecto.pma=RSP().filas(P,'pma').map(r=>[String(r[1]||r[0]||'Recinto')+(num(r[2])>1?' ('+fmt(num(r[2]))+')':''),Math.round(num(r[2])*num(r[3])*100)/100])},
@@ -237,7 +249,7 @@ function contexto(P,DC){if(!DC||!DC.com)return null;const K=P.claves||{},D=P.dem
  const vit=Object.entries(c0.vit||{}).map(([y,v])=>[+y,v[0],v[1]]).sort((a,b)=>a[0]-b[0]);
  const hosp=(DC.hosp&&DC.hosp[c0.ssc])||[];
  const regL=all.filter(c=>c.r===c0.r),ext=multi(c0,regL,all,DC);
- return Object.assign({pNom:[(P.meta||{}).nombre,(P.g||{}).lugar,(P.claves||{}).lugar].filter(Boolean).join(' '),ss:c0.ss||'',ssComunas:ssC.map(c=>c.n),ssCut:ssC.map(c=>cutOf(DC,c)),cut:cutOf(DC,c0),regCut:regL.map(c=>cutOf(DC,c)),ssPob:ssTabla.reduce((a,r)=>a+r[1],0),ssTabla,urgSS,zona,vit,com,reg,pais,provincia:c0.pv||'',hospitales:hosp.map(h=>h[0]),hospSS:hosp,c0,fuentes:DC.fuentes||{},siedu:DC.siedu||{},sal:SAL()?SAL().ctx(DC,c0,ssC):null},ext)}
+ return Object.assign({pNom:[(P.meta||{}).nombre,(P.g||{}).lugar,(P.claves||{}).lugar].filter(Boolean).join(' '),ss:c0.ss||'',ssComunas:ssC.map(c=>c.n),ssCut:ssC.map(c=>cutOf(DC,c)),cut:cutOf(DC,c0),regCut:regL.map(c=>cutOf(DC,c)),ssPob:ssTabla.reduce((a,r)=>a+r[1],0),ssTabla,urgSS,zona,vit,com,reg,pais,provincia:c0.pv||'',hospitales:hosp.map(h=>h[0]),hospSS:hosp,c0,dfnCap:DC.dfnCap||[],redGeo:ssC.flatMap(c=>(c.est||[]).map(e=>({n:e[0],t:e[1],u:e[3]||'',c:c.n,p:e[5]!=null&&e[6]!=null?[e[5],e[6]]:null}))),edGeo:(c0.edu||[]).filter(e=>e[2]!=null&&e[3]!=null).map(e=>[e[2],e[3]]),fuentes:DC.fuentes||{},siedu:DC.siedu||{},sal:SAL()?SAL().ctx(DC,c0,ssC):null},ext)}
 const SAL=()=>(typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null));
 const cutOf=(DC,c)=>{for(const k in DC.com)if(DC.com[k]===c)return k;return ''};
 const popOf=c=>c.pir?c.pir.reduce((x,y)=>x+y,0):0;
@@ -331,7 +343,7 @@ function buildDoc0(P,D,ctx){
  const md=(s,o={})=>{const out=[];const re=/\[(?:DATO PENDIENTE|Completar|PENDIENTE)\s*:?\s*([^\]]*)\]|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/gi;let i=0,m;s=String(s);if(L0&&CC&&CC.total){const r=L0.corregirConteoRecintos(s,CC);if(r.cambios.length){s=r.texto;r.cambios.forEach(c=>LREV.push('Conteo de recintos: '+c))}const q=L0.sinNegacionCatastro(s,CC.total);if(q.quitadas.length){s=q.texto;q.quitadas.forEach(c=>LREV.push('Se quitó porque el catastro sí registra recintos: '+c))}}if(L0&&L0.esMeta(s)){const r=L0.sinMeta(s);r.quitadas.forEach(q=>LREV.push('Nota editorial retirada del Word: '+q));s=r.texto}if(MARCA.test(s))s=sinMarcas(s);if(/(á|án)\s+(con|mediante|en|por)(\s+y\s+con)?\s*[.;]/.test(s))s=sinTruncas(s);s=redac(cortadas(s));
   while((m=re.exec(s))){if(m.index>i)out.push(R(s.slice(i,m.index),o));if(m[1]!==undefined)out.push(PRUN(m[1]||'dato faltante'));else if(m[2]!==undefined)out.push(R(m[2],Object.assign({},o,{bold:true})));else out.push(R(m[3],Object.assign({},o,{it:true})));i=re.lastIndex}
   if(i<s.length)out.push(R(s.slice(i).replace(/\*\*|(^|\s)\*(?=\s)/g,'$1'),o));return out.length?out:[R('',o)]};
- const P_=(t,o={})=>{const ch=[].concat(...(Array.isArray(t)?t:[t]).map(x=>typeof x==='string'?md(x):[x])),p=new Paragraph({spacing:{after:160,line:264},alignment:o.al||AlignmentType.JUSTIFIED,children:ch});if(ch.every(x=>x&&x.__v))p.__vacio=1;return p};
+ const P_=(t,o={})=>{const t0=t;const ch=[].concat(...(Array.isArray(t)?t:[t]).map(x=>typeof x==='string'?md(x):[x])),p=new Paragraph({spacing:{after:160,line:264},alignment:o.al||AlignmentType.JUSTIFIED,children:ch});if(ch.every(x=>x&&x.__v))p.__vacio=1;else{const t=[].concat(t0).filter(x=>typeof x==='string').join(' ');p.__w=t.split(/\s+/).filter(Boolean).length;if(typeof t0==='string'&&!Object.keys(o).length)p.__s=t0;if(/:\s*$/.test(t))p.__lead=1}return p};
  const PPs=t=>(L0&&L0.sinListas?L0.sinListas(t):String(t||'')).split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).map(s=>P_(s.replace(/\n/g,' ')));
  // Una tabla Markdown dentro de un texto se vuelve tabla nativa de Word (con su título); nunca se imprimen las barras.
  const PP=t=>{const s=String(t||'');if(!L0||s.indexOf('|')<0)return PPs(s);const out=[];L0.partirTablas(s).forEach((x,i,a)=>{if(x.t==='txt'){let v=x.s;if(a[i+1]&&a[i+1].t==='tabla')v=v.replace(/(^|[.!?]\s+)[^.!?\n]*:\s*$/,'$1');out.push(...PPs(v))}else if(x.head.length&&x.rows.length){const n=x.head.length,w0=Math.floor(W/n);out.push(T(x.head,x.rows,Array(n).fill(w0).map((v,k)=>k===0?W-w0*(n-1):v),{num:false}));out.push(CAP(x.head.length>1?x.head[0]+' por '+x.head.slice(1).join(', ').toLowerCase():x.head[0],'elaboración propia'))}});return out};
@@ -347,7 +359,7 @@ function buildDoc0(P,D,ctx){
  const LI=t=>new Paragraph({numbering:{reference:'bul',level:0},spacing:{after:60,line:264},alignment:AlignmentType.JUSTIFIED,children:md(String(t))});
  const LIS=(t,falta)=>{const l=lines(t);return l.length?l.map(LI):[PEND(falta)]};
  const CEdet=(P,campo,tc,falta)=>{const DT=(P.problema.det||{})[tc]||[],l=lines(P.problema[campo]);if(!l.length||!l.some(x=>DT.some(d=>PerfilaLimpio.mismaLinea(d.t,x))))return LIS(P.problema[campo],falta);return l.map(x=>{const d=DT.find(d=>PerfilaLimpio.mismaLinea(d.t,x));return d?P_([R(x.trim().replace(/[.\s]+$/,'')+'. ',{bold:true}),R(d.d)]):P_([R(x.trim(),{bold:true})])})};
- let nT=0;const CAP=(t,f)=>{nT++;return new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Tabla N° '+nT+' '+t+(f?' / Fuente: '+f:''),{size:17,it:true})]})};
+ let nT=0;const CAP=(t,f)=>{nT++;return Object.assign(new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Tabla N° '+nT+' '+t+(f?' / Fuente: '+f:''),{size:17,it:true})]}),{__c:t,__n:nT})};
  function T(head,rows,widths,o={}){
   const cell=(x,w,h,i,b,kn)=>new TableCell({width:{size:w,type:WidthType.DXA},verticalAlign:VerticalAlign.CENTER,borders:{top:brd,bottom:brd,left:brd,right:brd},shading:x&&x.__mk?{type:ShadingType.CLEAR,fill:'FFF2CC',color:'auto'}:(h||b)?{type:ShadingType.CLEAR,fill:GRH,color:'auto'}:undefined,margins:{top:40,bottom:40,left:80,right:80},
    children:[new Paragraph({keepNext:!!kn,alignment:h?AlignmentType.CENTER:(i>0&&o.num!==false&&!(o.izq||[]).includes(i))?AlignmentType.RIGHT:AlignmentType.LEFT,children:x&&x.__mk?[...(x.v?[new TextRun({text:x.v+' ',size:18,bold:b})]:[]),new TextRun({text:x.__mk,size:w<1300?10:14,bold:true,color:'9C5700'})]:[R(x,{size:18,bold:h||b})]})]});
@@ -355,7 +367,7 @@ function buildDoc0(P,D,ctx){
   // Las filas finales van con el título de la tabla y una tabla corta no se parte entre dos páginas.
   const nR=rows.length,lar=rows.reduce((a,r)=>a+Math.max(...r.map((x,i)=>String(x).length/Math.max(1,widths[i]/95))),0),junta=nR<=14&&lar<=22;
   rows.forEach((r,ri)=>tr.push(new TableRow({cantSplit:true,children:r.map((x,i)=>cell(x,widths[i],false,i,r._b,junta||ri>=nR-2))})));
-  return new Table({width:{size:widths.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:widths,alignment:AlignmentType.CENTER,rows:tr});
+  return Object.assign(new Table({width:{size:widths.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:widths,alignment:AlignmentType.CENTER,rows:tr}),{__t:{h:head,r:rows}});
  }
  const bold=r=>{r._b=true;return r};
  const ES={H2,P_,T,CAP,LI,bold,PEND,ZUSO};
@@ -366,11 +378,11 @@ function buildDoc0(P,D,ctx){
  const FU=k=>(FD[k]||[]).filter(x=>!(typeof x==='string'&&RF.alguno&&/^(ubic|pres|cons|obras|eqs|veh|presres|rrhhcosto|bys|fin|mant)$/.test(k)&&/\$\s?\d|\d m² del programa|concentran el \d/.test(x))).flatMap(x=>typeof x==='string'?[P_(x)]:x&&x.li?x.li.map(LI):x&&x.tbl?[T(x.tbl.head,x.tbl.rows,x.tbl.w,{num:x.tbl.num}),CAP(x.tbl.cap,x.tbl.src)]:[]);
  let nF=0;const FG=(ctx&&ctx.figs)||{};
  const FIG=(k,w=580)=>{const f=FG[k];if(!f||!f.png)return [];nF++;const h=Math.round(w*f.h/f.w);
-  return [new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120},keepNext:true,children:[new ImageRun({type:'png',data:f.png,transformation:{width:w,height:h},altText:{title:f.titulo,description:f.titulo,name:'fig'+nF}})]}),
-   new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Figura '+nF+': '+f.titulo+' / Fuente: '+f.fuente,{size:17,it:true})]})]};
+  return [Object.assign(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120},keepNext:true,children:[new ImageRun({type:'png',data:f.png,transformation:{width:w,height:h},altText:{title:f.titulo,description:f.titulo,name:'fig'+nF}})]}),{__fi:1}),
+   Object.assign(new Paragraph({spacing:{before:60,after:220},alignment:AlignmentType.CENTER,children:[R('Figura '+nF+': '+f.titulo+' / Fuente: '+f.fuente,{size:17,it:true})]}),{__f:k})]};
  const $=v=>'$'+fmt(v);
  const X=[];
- const X3=ctx&&ctx.com?ctx:null;
+ const X3=ctx&&ctx.com?ctx:null;ES.X3=X3;
  const cap4=(FU,op)=>{
  X.push(H2('Localización'));
  const supK=num(d.superficie)||(X3&&X3.km2)||0,pobK=num(d.pobComuna)||(X3&&X3.com.pob)||0;
@@ -457,7 +469,7 @@ function buildDoc0(P,D,ctx){
  const GT=RcG&&RcG.actividades.length?RcG.actividades.map(a=>[a.actividad,a.mes_inicio,a.mes_termino]):P.gantt;
  {const nm=Math.max(12,...GT.map(g=>num(g[2])));const cw=Math.floor(5400/nm),gw=[W-cw*nm].concat(Array(nm).fill(cw));
  const gc=(w,fill,t,center,b)=>new TableCell({width:{size:w,type:WidthType.DXA},margins:{left:center?0:80,right:0},borders:{top:brd,bottom:brd,left:brd,right:brd},shading:fill?{type:ShadingType.SOLID,fill,color:fill}:undefined,children:[new Paragraph({alignment:center?AlignmentType.CENTER:AlignmentType.LEFT,children:t?[R(t,{size:center?14:17,bold:b,color:fill==='1F4E79'?'FFFFFF':undefined})]:[]})]});
- X.push(new Table({width:{size:gw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:gw,rows:[new TableRow({tableHeader:true,children:[gc(gw[0],GRH,'Actividad / Mes',false,true)].concat(Array.from({length:nm},(_,i)=>gc(cw,GRH,String(i+1),true,true)))}),...GT.map(([n,a,b])=>new TableRow({cantSplit:true,children:[gc(gw[0],null,n)].concat(Array.from({length:nm},(_,i)=>gc(cw,(i+1>=num(a)&&i+1<=num(b))?'1F4E79':null,(i+1>=num(a)&&i+1<=num(b))?'■':'',true)))}))]}));
+ X.push(Object.assign(new Table({width:{size:gw.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:gw,rows:[new TableRow({tableHeader:true,children:[gc(gw[0],GRH,'Actividad / Mes',false,true)].concat(Array.from({length:nm},(_,i)=>gc(cw,GRH,String(i+1),true,true)))}),...GT.map(([n,a,b])=>new TableRow({cantSplit:true,children:[gc(gw[0],null,n)].concat(Array.from({length:nm},(_,i)=>gc(cw,(i+1>=num(a)&&i+1<=num(b))?'1F4E79':null,(i+1>=num(a)&&i+1<=num(b))?'■':'',true)))}))]}),{__t:{h:['Actividad / Mes'].concat(Array.from({length:nm},(_,i)=>String(i+1))),r:GT.map(([n,a,b])=>[n].concat(Array.from({length:nm},(_,i)=>i+1>=num(a)&&i+1<=num(b)?'■':'')))}}));
  X.push(CAP('Carta Gantt','elaboración propia'));}
  // Plazo con fechas y estados de pago: los calcula el motor (core/calc_engine.js), sin IA.
  {const PC=typeof PerfilaCore!=='undefined'?PerfilaCore:null,cr=P.crono||{};
@@ -510,9 +522,10 @@ function buildDoc0(P,D,ctx){
  X.push(H2('Red de Atención de Urgencia de la Red'));
  if(X3&&X3.urgSS.length){const cnt=t=>X3.urgSS.filter(r=>r[2]===t).length;
   X.push(P_(`La red de urgencia del Servicio de Salud ${X3.ss} cuenta con `+[['UEH','unidades de emergencia hospitalaria'],['SAR','SAR'],['SAPU','SAPU'],['SUR','servicios de urgencia rural (SUR)']].filter(([t])=>cnt(t)).map(([t,n])=>`${cnt(t)} ${n}`).join(', ').replace(/, ([^,]*)$/,' y $1')+'.'+(K.hospitales?` La red de urgencia de la comuna deriva los casos de mayor complejidad a ${K.hospitales}.`:'')));
-  X.push(T(['Comuna','Dispositivo de urgencia','Tipo'],X3.urgSS.map(r=>[r[0],r[1],r[2]]),[2300,5138,1400],{num:false}));X.push(CAP('Dispositivos de urgencia de la red','DEIS, establecimientos de salud vigentes'));X.push(...FU('urg'));}
+  X.push(T(['Comuna','Dispositivo de urgencia','Tipo'],X3.urgSS.map(r=>[r[0],r[1],r[2]]),[2300,5138,1400],{num:false}));X.push(CAP('Dispositivos de urgencia de la red','DEIS, establecimientos de salud vigentes'));X.push(...FU('urg'));if(SAL())X.push(...SAL().equidad(ES,X3,com));}
  else X.push(K.hospitales?P_(`La red de urgencia de la comuna deriva los casos de mayor complejidad a ${K.hospitales}.`):PEND('dispositivos de urgencia de la red (APS, SAPU, SAR y hospitales)'));
  if(SAL())X.push(...SAL().servicio(ES,X3,com));
+ if(SAL())X.push(...SAL().conectividad(ES,P,X3,com));
  X.push(H2('Subred'));
  if(X3&&X3.zona.length){X.push(P_(`A continuación se presentan los establecimientos públicos de salud ${X3.zona.length>1?'de las comunas del área de influencia':'de la comuna'}, según su nivel de atención.`));
   const rows=[];X3.zona.forEach(z=>{const by=[1,2,3].map(n=>z.est.filter(e=>e[2]===n).map(e=>e[0]));const nr=Math.max(1,...by.map(b=>b.length));for(let i=0;i<nr;i++)rows.push([i===0?z.n:'',by[0][i]||'',by[1][i]||'',by[2][i]||''])});
@@ -657,6 +670,9 @@ function buildDoc0(P,D,ctx){
   PD.items.forEach(r=>{const c=r[6]||'';if(c!==cap){cierra();cap=c;sub=0;if(c)rows.push(bold([c.split(' ')[0],c.replace(/^\S+\s+/,''),'','','','']))}sub+=num(r[5]);rows.push([String(r[0]||''),String(r[1]||''),String(r[2]||''),fmt2(num(r[3])),fmt(Math.round(num(r[4]))),fmt(Math.round(num(r[5])))])});cierra();
   X.push(T(['Cód.','Partida','Unidad','Cantidad','P. unitario $','Total $'],rows,[850,3150,800,1000,1400,1638],{izq:[1,2]}));X.push(CAP('Presupuesto detallado por partida','presupuesto oficial del proyecto'));
   if((G3&&G3.esVia(P))||((P.g||{}).partidas||[]).some(r=>num(r&&r[2])>0))X.push(P_('El resumen con gastos generales, utilidades e IVA se presenta en "Presupuesto".'));else{X.push(T(['Resumen','Monto $'],RESUMEN(PD.total,num(PD.gg)*100),[5838,3000]));X.push(CAP('Resumen del presupuesto','presupuesto oficial del proyecto'))}}}
+ // Anexos y hoja de ruta (cierre.js) y, al final, el análisis después de cada tabla y gráfico (analisis.js y analistab.js). Los escribe el código, sin IA.
+ if(typeof PerfilaCierre!=='undefined')PerfilaCierre.word({X,H1,P_,T,CAP},P);
+ if(typeof PerfilaAnalisis!=='undefined')PerfilaAnalisis.inserta(X,P,G3&&G3.esVia(P)?G3.calc(P):G2&&G2.esGen(P)?G2.calc(P):C,X3,P_);
  {const ti=X.findIndex(x=>x instanceof TableOfContents);if(ti>=0&&TOC.length)X[ti]=new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2',cachedEntries:TOC.map(e=>({title:e.title,level:e.level,page:''}))})}
  const doc=new Document({creator:'Perfila',title:'Preinversional '+(M.nombre||''),
   styles:{default:{document:{run:{font:'Arial',size:SZ}}},paragraphStyles:[
@@ -718,6 +734,6 @@ function generar(P,soloVacios){
  K.generado=true;return P;
 }
 
-const API={respaldo,refs,estimar,estCampos:()=>[...Object.keys(EST).filter(k=>/\./.test(k)),'inv'],flujoDatos,SAR,contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
+const API={respaldo,cierre,refs,estimar,estCampos:()=>[...Object.keys(EST).filter(k=>/\./.test(k)),'inv'],flujoDatos,SAR,contexto,aggDC,PROBLEMAS,clavesVacias,generar,nuevo,ejemplo,calc,observaciones,buildDoc,hojaRevision,CAPS,CLASES,fmt,fmt1,pct,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PreinvGen=API;
 })();

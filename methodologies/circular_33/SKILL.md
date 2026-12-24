@@ -23,9 +23,12 @@ Recupera lo existente: el Word no promete rebajes, pavimentos táctiles ni obras
 Las declara `respaldo(P)` en `app/viascfg.js`. Conservación y emergencia: estado o daño por elemento y mantención por tarea. Activos: estado de los activos actuales (su operación se compara en las cotizaciones). Estudios: ninguna, porque se detallan en su presupuesto.
 - Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta. El costo de reposición y las cotizaciones los entrega el formulador.
 
+## Análisis y cierre del Word
+Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anexos y la hoja de ruta. Lo propio está en `cierre(P)` de `app/viascfg.js`, con anexos distintos para conservación, activos y estudios. En activos y estudios el análisis no habla de obras ni de planos.
+
 ## No mezclar
 - El 30 % no se aplica a compras ni a estudios. Las cotizaciones no se exigen a una conservación.
 - Ninguna de las cuatro lleva RS ni RATE.
 
 ## Prueba
-`node tests/test_respaldo.js`, `node tests/test_via_c33.js` (app) y `node tests/test_modalidades.js` (sección Circular 33)
+`node tests/test_respaldo.js`, `node tests/test_analisis.js`, `node tests/test_via_c33.js` (app) y `node tests/test_modalidades.js` (sección Circular 33)

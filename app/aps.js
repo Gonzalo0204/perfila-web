@@ -19,8 +19,17 @@ const F_MET='MDSF, Metodología de formulación y evaluación de proyectos de At
 
 const es=P=>!!(P&&P.g&&TIPOS.includes(P.g.tip));
 // Tablas de respaldo propias de la atención primaria: se suman a las del SNI (gen2.js). El Decreto N° 58/2008 y la epidemiología son solo de salud.
+// Anexos y responsables propios de la atención primaria (cierre.js). El Decreto N° 58/2008 y los REM son solo de salud.
+function cierre(){const SAL='Departamento de Salud o Corporación Municipal';return {
+ anexos:[['Terreno y antecedentes legales','Ficha de visita a terreno con fotografías, certificados de dominio vigente y de gravámenes, y Certificado de Informaciones Previas',['tras','foco','exist','sitio']],
+  ['Equipos y equipamiento','Listado completo por recinto, con especificación técnica y cotizaciones o convenios marco',['eq']],
+  ['Autorización Sanitaria','Matriz de verificación de las Normas Técnicas Básicas (Decreto N° 58/2008) y del manejo de residuos (Decreto N° 6/2009), con el plano que acredita cada exigencia',['norma','pma']],
+  ['Memoria de cálculo','Planilla con la demanda por programa, los precios sociales, el flujo anual y los indicadores de la evaluación',[/^(Costos por alternativa|Indicadores|Flujo|Costo equivalente por atención)/]]],
+ unidad:{exist:SAL+', con la Dirección de Obras Municipales',dot:SAL,mant:SAL,norma:'Unidad de Calidad del Servicio de Salud',epi:'Dirección del establecimiento (registros REM)',tras:SAL},
+ impacto:{norma:'Acredita el cumplimiento normativo que exigen los RIS',epi:'Justifica los box y las horas por programa'}}}
 function respaldo(P){const g=(typeof PerfilaG2!=='undefined'&&PerfilaG2.respaldo)?PerfilaG2.respaldo(P):{},de=(k,base)=>Object.assign({cap:7},g[k],{base}),D='Decreto N° 58/2008, MINSAL',ar=['Clínicos','Apoyo clínico','Administración','Servicios','Circulaciones y muros'];return {
- epi:{cap:6,base:[['Mortalidad','Infantil (0 a 9 años)'],['Mortalidad','Adolescencia (10 a 19 años)'],['Mortalidad','Adultos (20 a 64 años)'],['Mortalidad','Personas mayores (65 años y más)'],['Personas en control cardiovascular (PSCV)','Adultos (20 a 64 años)'],['Personas en control cardiovascular (PSCV)','Personas mayores (65 años y más)']]},
+ epi:{cap:6,base:(P,X)=>typeof PerfilaSalud!=='undefined'?PerfilaSalud.baseEpi(P,X,'aps'):[]},
+ tras:{cap:6,base:(P,X)=>typeof PerfilaSalud!=='undefined'?PerfilaSalud.baseTras(P,X):[]},foco:{cap:6,base:(P,X)=>typeof PerfilaSalud!=='undefined'?PerfilaSalud.baseFoco(P,X):[]},
  pma:{cap:7,titulo:'Programa médico-arquitectónico recinto por recinto',areas:ar,base:[['Clínicos','Box de atención'],['Clínicos','Box dental'],['Clínicos','Box ginecológico'],['Clínicos','Sala de procedimientos'],['Apoyo clínico','Farmacia y bodegas'],['Administración','Admisión, espera y oficinas'],['Servicios','Servicios higiénicos, aseo y residuos'],['Circulaciones y muros','Circulaciones y muros']]},
  norma:{cap:7,titulo:'Verificación de las Normas Técnicas Básicas',base:[['Box de atención: superficie, lavamanos clínico, superficies lavables e iluminación',D],['Sala de procedimientos: lavamanos clínico, superficies lavables y energía de respaldo',D],['Espera y admisión: accesibilidad universal y servicios higiénicos para público',D],['Recintos de aseo, material sucio y limpio, y bodega de fármacos e insumos',D],['Sala de residuos de establecimientos de salud (REAS)','Decreto N° 6/2009, MINSAL'],['Accesibilidad universal del edificio','OGUC, artículos 2.2.8 y 4.1.7']]},
  exist:de('exist',[['Box de atención'],['Box dental'],['Box ginecológico'],['Salas de procedimientos y tratamiento'],['Farmacia y bodegas'],['Admisión, espera y oficinas'],['Servicios higiénicos, aseo y residuos'],['Circulaciones']]),
@@ -154,6 +163,6 @@ function wordSust(E,P,C,X3){const S=sust(P,C,X3);if(!S||(!S.ingT&&!S.gasT))retur
  o.push(P_(S.bal>=0?'Los ingresos cubren el gasto de operación y mantención, por lo que la operación es sustentable sin aportes adicionales.':`El balance presenta un déficit anual de $${fmt(-S.bal)}, que debe cubrir la entidad administradora con su aporte municipal. El compromiso consta en la carta de financiamiento de la operación y mantención que exige la RIS de Atención Primaria.`));
  return o}
 
-const API={respaldo,TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,oferta,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
+const API={respaldo,cierre,TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,oferta,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PerfilaAPS=API;
 })();

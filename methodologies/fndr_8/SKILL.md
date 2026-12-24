@@ -16,8 +16,11 @@
 La declara `respaldo(P)` en `app/viascfg.js`: solo honorarios por persona (actividad, horas y valor hora). Su suma debe ser igual a la categoría Honorarios del presupuesto.
 - Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta.
 
+## Análisis y cierre del Word
+Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anexos y la hoja de ruta. Lo propio está en `cierre(P)` de `app/viascfg.js`. El análisis no habla de obras, precios sociales ni valor residual.
+
 ## No mezclar
 - Es un concurso: sin VAC, CAE, tasa social, alternativas, operación municipal, RS ni RATE.
 
 ## Prueba
-`node tests/test_respaldo.js`, `node tests/test_via_f8.js` (app) y `node tests/test_modalidades.js` (sección FNDR 8 %)
+`node tests/test_respaldo.js`, `node tests/test_analisis.js`, `node tests/test_via_f8.js` (app) y `node tests/test_modalidades.js` (sección FNDR 8 %)
