@@ -17,6 +17,10 @@ Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.
 2. La urgencia y la extensión horaria no entran en la demanda.
 3. Diseño y ejecución se postulan por separado.
 
+## Textos del SAR
+- No se afirma que el Servicio de Salud ya incluyó el dispositivo en su planificación: eso lo acredita el oficio de visación, que parte como pendiente.
+- Si las alternativas tienen el mismo costo equivalente por atención, se elige por el terreno y la localización, nunca "por menor costo".
+
 ## No mezclar
 - La población FONASA es del CESFAM; el coeficiente 1,3 es del SAR.
 - Una ambulancia por Circular 33 usa las reglas de Circular 33, no estas.

@@ -39,7 +39,7 @@ function agrega(R,L){let n=R.obs.reduce((a,o)=>Math.max(a,+String(o.id).replace(
 function secciones(P){const A=AG(),L=[],ya=new Set(),mas=(k,t)=>{if(ya.has(k))return;ya.add(k);L.push([k,t])};A.campos(P).forEach(x=>mas(...x));
  let alt=true;const V=root.PerfilaV;
  // En las vías GORE, los textos que esa tipología no imprime en el Word no se ofrecen: corregirlos no cambiaría el documento.
- if(P.v&&P.v.via&&V){const kd=(V.tipo(P.v.tip)||{}).kind;try{alt=!!(V.conAlts(kd)&&V.evalAlts(P))}catch(e){alt=false}const no={f8:['v.descripcion','v.terrenoTxt','v.mantTxt'],anf:['v.terrenoTxt'],estudio:['v.terrenoTxt','v.mantTxt']}[kd]||[];if(!alt)no.push('v.altJust');
+ if(P.v&&P.v.via&&V){const kd=(V.tipo(P.v.tip)||{}).kind;try{alt=!!(V.conAlts(kd)&&V.evalAlts(P))}catch(e){alt=false}const no=root.PerfilaVia?root.PerfilaVia.sinWord(kd).slice():[];if(!alt)no.push('v.altJust');
   no.forEach(k=>{ya.add(k);const i=L.findIndex(x=>x[0]===k);if(i>=0)L.splice(i,1)})}
  if(alt)A.altCampos(P).filter(([k])=>get(P,k.replace(/\.[^.]+$/,''))).forEach(x=>mas(...x));
  mas('objetivos.especificos','Objetivos específicos');if(!(P.v&&P.v.via)&&P.diag&&P.diag.influencia!==undefined)mas('diag.influencia','Área de influencia');

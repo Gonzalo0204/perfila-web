@@ -116,6 +116,7 @@ node tests/test_guias.js             # guías por tipología
 node tests/test_oferta.js            # oferta desde el catastro
 node tests/test_prc.js               # Plan Regulador
 node tests/test_crecimiento.js       # tasa de crecimiento entre censos y su fuente
+node tests/test_remisiones.js        # remisiones, enumeraciones y campos que imprime cada vía
 node tests/test_partidas.js          # partidas del Excel: ortografía y descuadres, en todas las vías
 node tests/test_via_fril.js          # app: solo FRIL
 node tests/test_via_c33.js           # app: solo Circular 33
