@@ -156,8 +156,9 @@ function tree(titulo,top,center,bottom,lbl,col){const W=1400,H=1080,[c,g]=mk(W,H
 // La caja central lleva una frase corta (máx. 25 palabras, core/textos.js), no el párrafo completo: antes se cortaba con "…".
 const nodoF=(c,t,ed)=>(ed&&String(c||'').trim())||(typeof window!=='undefined'&&window.PerfilaTxt?window.PerfilaTxt.resumirNodo(t):String(c||t||''));
 function figArbol(P){const pr=P.problema||{};const ca=lin(pr.causas),ef=lin(pr.efectos);if(!pr.central||!ca.length)return null;return tree('Árbol de problemas',ef,nodoF(pr.centralCorto,pr.central,(P.edit||{})['problema.centralCorto']),ca,['EFECTOS','PROBLEMA CENTRAL','CAUSAS'],['#C55A11','#1F4E79','#548235'])}
-function figObjetivos(P){const o=P.objetivos||{},es=lin(o.especificos),ef=lin((P.problema||{}).efectos);if(!o.general||!es.length)return null;
- const DE=((P.problema||{}).det||{}).e||[];const fines=ef.map(t=>{const d=DE.find(x=>x.t===t.trim());return d&&d.f?d.f:t}).map(t=>t.replace(/^(Atenciones que no cumplen)/i,'Atenciones que cumplen').replace(/^Congestión de/i,'Descongestión de').replace(/^Insatisfacción/i,'Satisfacción').replace(/^Derivación de/i,'Resolución local de').replace(/^Traslados por medios propios/i,'Traslados oportunos y seguros').replace(/^Largos tiempos de espera/i,'Menores tiempos de espera').replace(/^Mayor riesgo/i,'Menor riesgo').replace(/^Menor capacidad/i,'Mayor capacidad'));
+// Fines y medios: reflejo positivo del árbol de problemas (coheren.js); nunca un efecto negativo como fin.
+function figObjetivos(P){const o=P.objetivos||{},CH=window.PerfilaCoh,es=CH?lin(CH.medios(P).join('\n')):lin(o.especificos),ef=lin((P.problema||{}).efectos);if(!o.general||!lin(o.especificos).length)return null;
+ const fines=CH?lin(CH.fines(P).join('\n')):ef;
  return tree('Árbol de objetivos',fines,nodoF(o.generalCorto,o.general,(P.edit||{})['objetivos.generalCorto']),es,['FINES','OBJETIVO GENERAL','MEDIOS'],['#C55A11','#1F4E79','#548235'])}
 // Mapa del área de influencia (intercomunal / regional)
 function figZona(ctx,GEO,P){const D=P.demanda||{};const zn=(D.zonaPob||[]).map(r=>r[0]);if(!(D.alcance==='intercomunal'&&zn.length>1))return null;const DC=ctx._DC;

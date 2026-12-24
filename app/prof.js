@@ -61,7 +61,7 @@ const TEMAS={
   normas:[['Ley N° 19.712 del Deporte','Fomento de la actividad física y el deporte','La iniciativa amplía la oferta de recintos de uso público, en línea con la política del sector.'],
    ['Reglamentos técnicos de las federaciones deportivas','Dimensiones y estándares de las superficies de juego','Las medidas de las canchas y sus zonas de seguridad se ajustan a los reglamentos oficiales.'],
    ['DS N° 1 de 2022 (Ministerio del Medio Ambiente)','Norma de emisión lumínica','La iluminación deportiva se diseña con proyectores de haz controlado.']],
-  optim:[['Redistribución de horarios en los recintos existentes','Los recintos cercanos ya operan cerca de su capacidad en los horarios de mayor demanda.'],
+  optim:[['Redistribución de horarios en los recintos existentes','Reordena el uso de los recintos existentes, pero no agrega capacidad ni mejora su estándar.'],
    ['Convenios de uso con establecimientos educacionales','El acceso es restringido a horarios fuera de la jornada escolar y no asegura continuidad.'],
    ['Mantención menor de la infraestructura existente','No modifica la superficie, los estándares ni la iluminación, que son las causas del déficit.']],
   benef:['Aumento de las horas disponibles para la práctica deportiva de la población objetivo.','Práctica de disciplinas que hoy no tienen recinto adecuado en el área de influencia.','Mejores condiciones de seguridad para los usuarios.','Fortalecimiento de clubes y organizaciones deportivas locales.','Beneficios en salud física y mental asociados a la actividad regular.'],
@@ -116,8 +116,8 @@ const TEMAS={
   normas:[['DFL N° 1 de 2005 (MINSAL) y Código Sanitario','Organización de la red asistencial','El establecimiento se integra a la red del Servicio de Salud.'],
    ['DS N° 58 de 2008 (MINSAL)','Normas técnicas básicas para la autorización sanitaria de establecimientos de atención abierta','El programa arquitectónico cumple los recintos y condiciones exigidos para la autorización.'],
    ['Orientaciones técnicas de diseño de establecimientos de atención primaria (MINSAL)','Programa médico arquitectónico y estándares de superficie','La superficie se dimensiona con la población asignada y el programa del Servicio de Salud.']],
-  optim:[['Extensión horaria y redistribución de boxes','Aumenta la producción en forma marginal, porque los recintos ya operan con alta ocupación.'],
-   ['Derivación a otros establecimientos de la red','Los establecimientos cercanos también están sobre su capacidad y la derivación aumenta los costos de traslado.'],
+  optim:[['Extensión horaria y redistribución de boxes','Aumenta la producción en forma marginal y depende de la disponibilidad de personal.'],
+   ['Derivación a otros establecimientos de la red','No agrega capacidad a la red y aumenta los costos de traslado de los usuarios.'],
    ['Arriendo de recintos complementarios','No cumplen las condiciones de autorización sanitaria y fragmentan la atención.']],
   benef:['Mayor capacidad de atención para la población asignada.','Menores tiempos de espera.','Mejores condiciones para el trabajo de los equipos de salud.','Cumplimiento de la normativa sanitaria y de accesibilidad.'],
   tec:'El diseño sigue el programa médico arquitectónico validado por el Servicio de Salud, con eficiencia energética y accesibilidad universal.'},
@@ -127,9 +127,9 @@ const TEMAS={
   normas:[['DFL N° 2 de 2009 (MINEDUC), Ley General de Educación','Derecho a la educación y requisitos del reconocimiento oficial','El establecimiento mantiene las condiciones del reconocimiento oficial.'],
    ['DS N° 548 de 1988 (MINEDUC)','Normas para la planta física de los locales educacionales','Las superficies por alumno y los recintos cumplen la norma.'],
    ['Ley N° 21.040 de Nueva Educación Pública','Administración de los establecimientos públicos','La iniciativa se coordina con el Servicio Local de Educación Pública cuando corresponde.']],
-  optim:[['Redistribución de cursos y jornadas','Los recintos ya operan en su capacidad y no permiten jornada completa para todos los cursos.'],
+  optim:[['Redistribución de cursos y jornadas','Reordena el uso de los recintos existentes, pero no agrega superficie ni corrige su estándar.'],
    ['Reparaciones menores','No resuelven las deficiencias estructurales ni normativas del edificio.'],
-   ['Traslado de alumnos a otros establecimientos','Aumenta los tiempos de viaje y no hay capacidad disponible en el área.']],
+   ['Traslado de alumnos a otros establecimientos','Aumenta los tiempos de viaje de los estudiantes y no mejora el establecimiento.']],
   benef:['Mejores condiciones para el aprendizaje y la convivencia escolar.','Cumplimiento de la normativa de planta física y seguridad.','Mayor retención y asistencia de los estudiantes.','Espacios disponibles para la comunidad fuera del horario escolar.'],
   tec:'Se usan soluciones de confort térmico, iluminación natural y materiales de alta durabilidad.'},
  comunitario:{nom:'equipamiento comunitario',
@@ -215,9 +215,11 @@ function pobSexoEdad(X3,total){
 }
 
 // ---------- secciones ----------
+// Sin iluminación en el presupuesto detallado, los textos de la tipología no la mencionan como parte del proyecto.
+const COH=()=>typeof PerfilaCoh!=='undefined'?PerfilaCoh:null,luz=(S,t)=>S.sinLuz&&COH()?COH().sinLuz(t):t;
 function marcoConceptual(E,S,titulo){
  const {H2,P_}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
- out.push(H2(titulo||'Marco conceptual'));T.intro.forEach(p=>out.push(P_(p)));
+ out.push(H2(titulo||'Marco conceptual'));T.intro.forEach(p=>out.push(P_(luz(S,p))));
  if(S.tema!=='general')out.push(P_(`En ese marco se formula la iniciativa "${S.nombre||'[nombre]'}", que busca resolver el problema de ${T.nom} identificado en ${S.lugar?S.lugar+', ':'la '}comuna de ${S.com}.`));
  return out;
 }
@@ -248,6 +250,7 @@ function marcoNormativo(E,S){
  if(S.kind==='anf')L=[N_C33,N_COMPRA].concat(T.normas.filter(n=>n!==N_C33&&n!==N_COMPRA));
  else if(S.kind==='f8')L=T.normas.slice();
  else{L=T.normas.concat(S.tema==='alumbrado'||S.tema==='seguridad'?[N_OBRA[2]]:N_OBRA);L.push(N_COMPRA);if(S.via==='c33')L.push(N_C33);if(S.via==='sni')L.push(N_SNI)}
+ if(S.sinLuz)L=L.filter(n=>!/lum[ií]nica|alumbrado/i.test(n[0]+n[1]));
  if(!L.length)return out;
  out.push(H2('Marco normativo y cumplimiento regulatorio'));
  out.push(P_(`El diseño y la ejecución de la iniciativa se rigen por el marco legal y técnico vigente. La tabla resume las normas aplicables, la materia que regulan y la forma en que el proyecto las cumple.`));
@@ -296,7 +299,7 @@ function beneficios(E,S){
  const {H2,P_,LI}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
  out.push(H2('Beneficios esperados'));
  out.push(P_(`La iniciativa genera los siguientes beneficios para la población objetivo${S.benefDir?' ('+fmt(num(S.benefDir))+' beneficiarios directos)':''}. Algunos no son cuantificables en dinero con la información disponible, por lo que la evaluación se realiza con el enfoque de costo-eficiencia, que supone beneficios similares entre alternativas:`));
- T.benef.forEach(b=>out.push(LI(b)));
+ T.benef.forEach(b=>out.push(LI(luz(S,b))));
  out.push(P_(`A mediano plazo, estos beneficios se traducen en una mejor calidad de vida en ${S.lugar||'el área de influencia'} y en una mayor confianza de la comunidad en la gestión de la institución responsable.`));
  return out;
 }
@@ -304,7 +307,7 @@ function optimizacion(E,S){
  const {H2,P_,T:TB,CAP,PEND}=E,T=TEMAS[S.tema]||TEMAS.general,out=[];
  out.push(H2(S.titOpt||'Optimización de la situación actual'));
  out.push(P_(`La situación base optimizada corresponde a las medidas administrativas o pequeñas inversiones que permitirían resolver o atenuar el problema sin ejecutar el proyecto. Se analizaron las siguientes:`));
- out.push(TB(['Medida de optimización','Limitación'],T.optim.map(x=>[x[0],x[1]]),[3800,5038],{num:false}));out.push(CAP('Medidas de optimización de la situación actual','elaboración propia'));
+ out.push(TB(['Medida de optimización','Limitación'],T.optim.map(x=>[x[0],luz(S,x[1])]),[3800,5038],{num:false}));out.push(CAP('Medidas de optimización de la situación actual','elaboración propia'));
  if(num(S.costoOpt))out.push(P_(`El costo anual de mantener estas medidas se estima en $${fmt(num(S.costoOpt))}, sin que el problema se resuelva de forma permanente.`));
  out.push(P_([E.R('Evaluación. ',{bold:true}),E.R(`Ninguna de las medidas modifica la causa estructural del problema: ${S.causa||'la falta de infraestructura o equipamiento adecuado'}. Además, dependen de la disponibilidad presupuestaria anual y de la rotación de personal, por lo que sus resultados no son estables en el tiempo.`)]));
  out.push(P_([E.R('Conclusión. ',{bold:true}),E.R(`La optimización de la situación actual es insuficiente y se descarta como solución definitiva. Se mantiene como situación base de comparación, y se requiere una inversión para cerrar la brecha de forma permanente.`)]));
@@ -334,9 +337,9 @@ function justificacion(E,S){
  out.push(P_(loc.join(' ')));if(PM)out.push(...PM.tablaWord(E,E.P,'Localización de los recintos'));
  out.push(H2('Tamaño'));
  const cant=num(S.cant);
- out.push(P_(S.tamano||[`El proyecto considera ${cant?fmt(cant)+' '+(S.unidad||''):'la magnitud definida en el diseño'}${bd?` para atender a ${fmt(bd)} beneficiarios directos`:''}.`,S.deficit?`Este tamaño cubre el déficit de ${fmt(num(S.deficit))} ${S.unidad||''} estimado en el diagnóstico.`:'',`Se ajusta a la superficie disponible y a los estándares de la tipología, sin sobredimensionar la inversión ni los costos de operación${b?`: una solución mayor elevaría el CAE por sobre los ${$(b.cae)} anuales de la alternativa seleccionada sin aumentar la población atendida`:''}.`].filter(Boolean).join(' ')));
+ out.push(P_(S.tamano||[`El proyecto considera ${cant?fmt(cant)+' '+(S.unidad||''):'la magnitud definida en el diseño'}${bd?` para atender a ${fmt(bd)} beneficiarios directos`:''}.`,S.deficit?`La solución se orienta a reducir el déficit de ${fmt(num(S.deficit))} ${S.unidad||''} estimado en el diagnóstico.`:'',`Se ajusta a la superficie disponible y a los estándares de la tipología, sin sobredimensionar la inversión ni los costos de operación${b?`: una solución mayor elevaría el CAE por sobre los ${$(b.cae)} anuales de la alternativa seleccionada sin aumentar la población atendida`:''}.`].filter(Boolean).join(' ')));
  out.push(H2('Tecnología y normativa'));
- out.push(P_(T.tec+(b?` La solución elegida tiene una vida útil de ${b.vida} años${o&&o.vida!==b.vida?` (frente a ${o.vida} de la otra alternativa)`:''} y un costo de mantención anual estimado de ${$(b.mant)}${b.desc?`; ${b.desc.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())}`:''}.`:'')+' La tecnología cumple el marco normativo descrito en este estudio.'));
+ out.push(P_(luz(S,T.tec)+(b?` La solución elegida tiene una vida útil de ${b.vida} años${o&&o.vida!==b.vida?` (frente a ${o.vida} de la otra alternativa)`:''} y un costo de mantención anual estimado de ${$(b.mant)}${b.desc?`; ${b.desc.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())}`:''}.`:'')+' La tecnología cumple el marco normativo descrito en este estudio.'));
  out.push(H2('Operación y sostenibilidad'));
  const pm=num(S.opAnual)&&num(S.monto)?num(S.opAnual)/num(S.monto):0;
  out.push(P_(`La operación y mantención estará a cargo de ${S.mantResp||'la institución responsable'}${num(S.opAnual)?`, con un costo anual estimado de ${$(S.opAnual)}${pm?` (${pct(pm)} de la inversión)`:''}`:''}, que se compromete mediante el certificado firmado por la autoridad. ${pm&&pm<=0.03?'Es un monto acotado, financiable con el presupuesto corriente de la institución.':'El monto queda incorporado en el presupuesto anual de la institución.'} Con ello la inversión mantiene su capacidad de servicio durante toda su vida útil y los beneficios del proyecto se sostienen en el tiempo.`));
@@ -377,7 +380,8 @@ function evolucion(E,S){
  out.push(CAP('Evolución y proyección de la población','INE, Estimaciones y proyecciones de población 2002-2035, base Censo 2017'));
  const c24=X.com&&X.com.pob;
  if(c24){const d=c24/pc[ix(2024)]-1;out.push(P_(`El Censo 2024 registró ${fmt(c24)} personas en la comuna, ${Math.abs(d)<0.01?'prácticamente igual a':(d>0?pct(d)+' más que':pct(-d)+' menos que')} la estimación del INE para ese año. Este estudio usa el Censo 2024 como población base, por ser el dato más reciente, y la tasa de crecimiento para proyectarla en el horizonte de evaluación.`))}
- if(S.H&&S.crecUsada!=null)out.push(P_(`La tasa usada en la proyección de este estudio es de ${String(S.crecUsada).replace('.',',')}% anual; la tasa comunal proyectada por el INE (${pct(r35,2)}) sirve como contraste para verificar que la demanda no esté sobrestimada.`));
+ if(S.H&&S.crecUsada!=null){const us=num(S.crecUsada)/100,dif=1-Math.pow((1+r35)/(1+us),num(S.H));
+  out.push(P_(`La tasa usada en la proyección de este estudio es de ${String(S.crecUsada).replace('.',',')}% anual, que corresponde a la región entre los censos 2017 y 2024. ${Math.abs(dif)<0.005?`Es equivalente a la tasa comunal que proyecta el INE (${pct(r35,2)}).`:`La tasa comunal que proyecta el INE es de ${pct(r35,2)}: con ella, la población y la demanda del último año del horizonte serían ${pct(Math.abs(dif))} ${dif>0?'menores':'mayores'}${Math.abs(dif)<=0.2?', diferencia que queda dentro del rango del análisis de sensibilidad':''}.`}`))}
  return out;
 }
 
@@ -449,7 +453,11 @@ function postulacionSNI(E,S){const {H2,P_,T:TB,CAP}=E,out=[];if(S.via!=='sni')re
  return out}
 
 /* Cambio climático y requisitos del diseño (observaciones MDSF a El Volcán, 2026). */
-function climaSeccion(E,S){const {H2,P_,PEND}=E;return [H2('Mitigación y adaptación al cambio climático'),P_(`En concordancia con la Ley Marco de Cambio Climático (Ley N° 21.455), el proyecto debe indicar si mitiga emisiones o se adapta a los efectos del cambio climático. ${({deporte:'En un recinto deportivo esto incluye la eficiencia energética de la iluminación, la ventilación natural, la captación de aguas lluvia y la sombra en espacios exteriores.',espacio:'En un espacio público esto incluye la arborización con especies de bajo consumo hídrico, el riego eficiente, las superficies permeables y la sombra.',alumbrado:'En alumbrado público esto incluye luminarias LED de alta eficiencia y control de flujo, que reducen el consumo eléctrico y las emisiones asociadas.',vial:'En proyectos viales esto incluye la gestión de aguas lluvia, los pavimentos de mayor vida útil y la infraestructura para movilidad activa.'})[S.tema]||'Se consideran criterios de eficiencia energética e hídrica, materiales de larga vida útil y medidas frente a eventos climáticos extremos.'}`),PEND('medidas concretas de mitigación o adaptación del proyecto y, si aplica, su costo')]}
+function climaSeccion(E,S){const {H2,P_,PEND}=E,out=[H2('Mitigación y adaptación al cambio climático')],ley='En concordancia con la Ley Marco de Cambio Climático (Ley N° 21.455), ',ps=String(S.clima||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+ // El texto del formulador manda; si no hay, se declara el enfoque según la tipología. Nunca se imprime la instrucción ("el proyecto debe indicar…").
+ if(ps.length){ps.forEach((p,i)=>out.push(P_(i?p:/21\.455/.test(p)?p:ley+'se analizó la relación del proyecto con la mitigación y la adaptación. '+p)));return out}
+ const T={alumbrado:'el proyecto aporta a la mitigación, porque las luminarias LED reducen el consumo eléctrico y las emisiones asociadas respecto de las tecnologías de descarga.',espacio:'el proyecto se orienta a la adaptación, mediante el uso de especies de bajo consumo hídrico, sombra y superficies permeables cuando el diseño las considera.',agua:'el proyecto se orienta a la adaptación, porque mejora la continuidad del abastecimiento frente a la menor disponibilidad de las fuentes.'}[S.tema];
+ out.push(P_(ley+(T||'se analizó la relación del proyecto con la mitigación y la adaptación. Por su escala, la iniciativa no tiene como objetivo reducir emisiones ni la vulnerabilidad climática del territorio, por lo que se clasifica como neutra respecto de ambos enfoques.')));out.push(PEND('medidas concretas de mitigación o adaptación del proyecto y, si aplica, su costo'));return out}
 function tdrDiseno(E,S){const {H2,P_,T:TB,CAP}=E,out=[];if(S.etapa!=='diseno')return out;
  out.push(H2('Contenidos mínimos de los términos de referencia del diseño'));
  out.push(P_('Los términos de referencia y el presupuesto de la consultoría de diseño deben incluir los productos y aprobaciones que el analista exige, con valores determinados por especialidad:'));
