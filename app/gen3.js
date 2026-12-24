@@ -286,11 +286,11 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
  if(['obra','cons','vial'].includes(k)&&typeof PerfilaOferta!=='undefined'){const O2=PerfilaOferta.calc(P);if(O2.aplica&&O2.modo!=='man'&&O2.v){
   if(num(v.cant)&&O2.v>=num(v.cant)&&!(CALV()&&CALV().activa(P)))add(1,'aviso',`Con los datos de hoy, lo que ya existe en el sector (${fmt(O2.v)} ${T.unidad||''}) es igual o mayor que lo que propone el proyecto (${fmt(num(v.cant))}). No es un error del formulario, pero el analista preguntará por qué se necesita más. Corrige en el catastro los recintos cerrados, en mal estado o que no son de uso público. Si aun así alcanza y lo que existe está en mal estado, elige "Lo que existe está malo o no cumple" en la pregunta "¿Qué problema resuelve el proyecto?".`);
   if(O2.estimada)add(1,'aviso',PerfilaOferta.avisoEst(O2))}}
- if(CALV())CALV().avisos(P).forEach(x=>add(1,x.nivel,x.t,x.decide));
+ if(CALV())CALV().avisos(P).forEach(x=>{add(1,x.nivel,x.t,x.decide);if(x.fix)Object.assign(O[O.length-1],{fix:x.fix,asp:x.asp})});
  if(!(P.gantt||[]).length)add(4,'error','Falta el cronograma.');
  if(k!=='f8'&&k!=='estudio'&&!String(v.mantResp||'').trim())add(4,'aviso','Indica quién se hace cargo de la operación y mantención.');
  if(conAlts(k)&&C.total){const EA=evalAlts(P,C);if(EA){if(EA.best===1)add(3,'aviso',`La alternativa 2 (${EA.alts[1].nombre}) tiene menor CAE que la del presupuesto. Ajusta el presupuesto a esa solución o justifica por qué se elige la alternativa 1.`);if(EA.mantEst)add(4,'aviso','La mantención anual de las alternativas se estimó en 1,5% de la inversión: ingresa el costo real en el paso de operación.')}}
- const D=docsDe(P),pend=D.filter(([key])=>(v.docs[key]||'pend')==='pend').length;if(pend)add(5,'aviso',`Quedan ${pend} antecedentes por adjuntar.`);
+ const D=docsDe(P),pend=D.filter(([key])=>(v.docs[key]||'pend')==='pend').length;if(pend)add(5,'aviso',`${pend===1?'Queda 1 antecedente':`Quedan ${pend} antecedentes`} por adjuntar.`);
  if(typeof PerfilaCoh!=='undefined'&&['obra','cons','vial'].includes(k))O.push(...PerfilaCoh.avisos(P,{oferta:1,terreno:3}));
  return O}
 
@@ -372,7 +372,7 @@ function doc(E){
   alt:k==='anf'&&cB?(cB.prov||'la cotización de menor costo'):'',difPct:k==='anf'&&cB&&cO?(C.igual?(cB.vac-cO.vac)/cO.vac:(cB.cae-cO.cae)/cO.cae):null,
   ea:(()=>{try{return conAlts(k)?evalAlts(P,C):null}catch(e){return null}})(),monto:C.total||C.monto,utmTot:C.totUTM,tope:num(v.umbralUTM),problema:P.problema&&P.problema.central,
   causa:k==='anf'?'la falta o el mal estado de los activos necesarios para prestar el servicio':existeDe(P)?'el deterioro y el estándar insuficiente de la infraestructura existente':'la falta de infraestructura adecuada en el sector'};
- S.sinLuz=typeof PerfilaCoh!=='undefined'&&!PerfilaCoh.conLuz(P);
+ S.sinLuz=typeof PerfilaCoh!=='undefined'&&!PerfilaCoh.conLuz(P);S.deCal=!!(CALV()&&CALV().solo(P)&&CALV().filas(P).length);if(S.deCal)S.aspCal=CALV().aspectos(P);
  // El catastro automático (DEIS/MINEDUC) solo es la oferta del mismo servicio en salud y educación; en deporte, plazas, vialidad, etc. no aplica (pedido de Gonzalo, 15-dic).
  if(/^(general|comunitario)$/.test(S.tema)&&/\b(cesfam|cecosf|posta|postas|sapu|sar|cosam|consultorio|hospital|centro de salud)\b/i.test(String(M.nombre||'')))S.tema='salud';// conservación o equipamiento de un recinto de salud (C33/FRIL)
  if(!/^(salud|educacion)$/.test(S.tema||''))S.equip=null;

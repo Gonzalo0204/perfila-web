@@ -61,7 +61,7 @@ function fixCifras(P){const TX=window.PerfilaTxt,g=P.g;if(!TX||!g||!PerfilaG2.es
  const OC=PerfilaOferta.calc(P);if(OC.aplica)ks.forEach(k=>{const v=get(P,k);if(typeof v!=='string')return;const d=PerfilaOferta.alinear(v,OC);if(d!==v){set(P,k,d);n++}});
  if(!CF)return n;
  const prev=cfPrevias(P,CF),of=x=>({oferta:x.oferta_actual,deficit:[x.deficit_anio_base,x.deficit_anio_1,x.deficit_ultimo_anio]}),mismo=x=>!(x.deficit_anio_base<0)===!(CF.deficit_anio_base<0),coef=String(Math.round(num(CF.coeficiente_demanda)*100)/100).replace('.',',');
- const arregla=(v,k)=>{const r=TX.corregirCifrasDemanda(v,CF,CF.unidad,{previas:prev,quitar:!(window.PerfilaAg&&PerfilaAg.escrito(P,k))});let t=r.texto;
+ const CHf=window.PerfilaCoh,arregla=(v,k)=>{v=CHf?CHf.aniosCifras(CHf.pulirDoc(v,P),CF.proyeccion):v;const r=TX.corregirCifrasDemanda(v,CF,CF.unidad,{previas:prev,quitar:!(window.PerfilaAg&&PerfilaAg.escrito(P,k))});let t=r.texto;
   if(r.cambios.length){P.revNotas=P.revNotas||{};P.revNotas[k]=(P.revNotas[k]||[]).concat(r.cambios.map(c=>'Cifra corregida: '+c)).slice(-12)}
   prev.forEach(a=>{t=PerfilaDep.reCifras(t,a,CF);if(mismo(a)&&a.oferta_actual)t=PerfilaOferta.reCifras(t,of(a),of(CF))});
   if(!(window.PerfilaFte&&PerfilaFte.activa(P)))t=t.replace(/(coeficiente[^.\d]{0,60}?)(\d+(?:,\d+)?)(?=\s+[^.\d]{0,40}?por\s+(?:habitante|persona))/gi,(m,a)=>a+coef);

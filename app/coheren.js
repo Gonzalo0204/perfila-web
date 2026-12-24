@@ -130,7 +130,33 @@ function pulirDoc(t,P){let s=String(t==null?'':t);if(!s)return s;
  s=s.replace(/(\b\d+) (recintos[^.;]{0,120}?), de los cuales \1 se ubican (dentro de)/g,'$1 $2, todos $3');
  // Sin ninguna ficha verificada, el catastro es de escritorio.
  if(/catastro de terreno/i.test(s)&&!((P||{}).ev||{cat:[]}).cat?.some(r=>r&&r[6]&&r[6].o==='ver'))s=s.replace(/catastro de terreno/gi,m=>m[0]==='C'?'Catastro de escritorio':'catastro de escritorio');
- return s}
+ if(!P||!P.g||!((P.g.op||{}).unidad))s=s.replace(/\b(mediante|por|a trav[eé]s de) las unidades municipales (?:señaladas|indicadas|mencionadas)/gi,'$1 sus unidades competentes');
+ return porCalidad(s,P)}
+// Proyecto fundado solo en calidad: ninguna frase puede apoyarlo en una falta de oferta. Las que la niegan ("no responde a un déficit de cantidad") quedan igual.
+const NIEGA=/\b(no|ni|sin|tampoco|nunca)\b/i,CALEX='déficit de calidad de la infraestructura existente',FALTA_OF='(?:oferta|capacidad|cobertura|cantidad|recintos|servicio(?:\\s+[^.,;"“«]{1,60}?)?)(?=\\s*[,.;)]|\\s+(?:cuy[oa]s?|que|en|del?)\\b|\\s*$)';
+const RX_FALTA=new RegExp('\\b(?:(del?\\s+la|del|a\\s+la|al|la|el|una|un)\\s+)?(?:brecha|d[eé]ficit)\\s+de\\s+'+FALTA_OF.replace('(?=','(?:\\s+y\\s+(?:de\\s+)?(?:el|la|del|un|una)?\\s*(?:brecha|d[eé]ficit)\\s+de\\s+'+FALTA_OF+')?(?='),'gi');
+function porCalidad(t,P){const s=String(t==null?'':t),QC=typeof PerfilaCal!=='undefined'?PerfilaCal:null;if(!s||s.length<40||!/brecha|d[eé]ficit/i.test(s)||!QC||!P||!QC.solo(P))return s;
+ return s.split(/(?<=[.!?])(\s+)(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>{if(NIEGA.test(o))return o;const x=o.replace(RX_FALTA,(m,a)=>{const q=String(a||'').toLowerCase().replace(/\s+/g,' '),y=(q==='de la'||q==='del'?'del ':q==='a la'||q==='al'?'al ':q==='la'||q==='el'?'el ':q?'un ':'')+CALEX;return /^[A-ZÁÉÍÓÚ]/.test(m)?cap1(y):y}).replace(/(infraestructura existente) de proximidad/g,'$1');
+  return x===o?o:x.replace(/((?:cuyo detalle )?se (?:presenta|detalla|desarrolla|describe)n?) en las? secci(?:[oó]n|ones) ["“«][^"”»]+["”»](?:\s+y\s+["“«][^"”»]+["”»])?/i,'$1 en la sección "Déficit de calidad"')}).join('')}
+
+// La justificación repetía el capítulo del terreno entero cuando la localización no diferencia a las alternativas.
+const altBreve=t=>String(t==null?'':t).replace(/Respecto de la localizaci[oó]n, [\s\S]{400,}?La localizaci[oó]n no diferencia a las alternativas\./,'Respecto de la localización, ambas alternativas usan el terreno que se describe en la sección "Terreno". La localización no diferencia a las alternativas.');
+
+/* ---------- Años de las cifras de demanda ---------- */
+// pr: [[año, demanda, déficit]…], la misma proyección de las tablas. Si una oración da las cifras correctas corridas de año (quedó escrita con otro año base), se corrige el año.
+const NO_ANIO=/(censo|encuesta|casen|metodolog[ií]a|ley|decreto|erd|pladeco|estrategia|plan|ris|nip)\b[^,;.]{0,40}$/i;
+function aniosCifras(t,pr){const s=String(t==null?'':t);if(s.length<40||!(pr||[]).length||!/demanda|d[eé]ficit|balance|super[aá]vit|holgura|usuari/i.test(s))return s;
+ const M=new Map();pr.forEach(r=>{new Set([r[1],Math.abs(r[2])].map(x=>Math.round(x)).filter(x=>x>=1000)).forEach(v=>M.set(v,M.has(v)&&M.get(v)!==r[0]?0:r[0]))});
+ return s.split(/(?<=[.!?])(\s+)(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>{const re=new Set((o.match(/(?<![\d.,$])\d{1,3}(?:\.\d{3})+(?![\d.]*\d)/g)||[]).map(x=>M.get(+x.replace(/\./g,''))).filter(Boolean));if(!re.size)return o;
+  const RY=/(\b(?:en|de|al?|para|hacia|hasta|desde|años?|y|entre)\s+|\()(20\d\d)(?!\d|\s*,?\s*(?:MDSF|INE))/gi,Y=[];let m;while((m=RY.exec(o)))if(!NO_ANIO.test(o.slice(0,m.index)))Y.push([m.index+m[1].length,+m[2]]);
+  const ys=new Set(Y.map(y=>y[1]));if(!ys.size||[...re].every(y=>ys.has(y)))return o;
+  const d=[-1,1,-2,2,-3,3].find(k=>[...re].every(y=>ys.has(y+k)));if(!d)return o;
+  let x=o;Y.slice().reverse().forEach(([i,y])=>{if(re.has(y-d))x=x.slice(0,i)+(y-d)+x.slice(i+4)});return x}).join('')}
+// Distancias que los textos repiten del catastro, cuando el punto del proyecto se mueve. M: {antes: ahora} en metros.
+function textoDist(t,M){return String(t==null?'':t).replace(/(\b(?:a|hasta)\s+)(\d{1,3}(?:\.\d{3})*|\d+)(?=\s+(?:y a\s+[\d.]+\s+)?m(?:etros)?\b)/gi,(m,a,n)=>{const v=M[+n.replace(/\./g,'')];return v?a+milesTxt(v):m})}
+// Lleva el punto del proyecto al recinto que el formulador marcó como propio: distancias del catastro y las que citan los textos.
+function moverPunto(P,campos){const K=P.claves||{},x=K.catProy;if(!x||!Array.isArray(x.p)||!Array.isArray(K.ubic))return 0;const F=()=>((P.ev||{}).cat||[]).filter(r=>r&&Array.isArray(r[5])),radio=()=>{const L=F().map(r=>nume(r[3]));return L.length?Math.ceil(Math.max(...L)/100)*100:0},a=F().map(r=>nume(r[3])),r0=radio();
+ redistancia(P,K.ubic,x.p);const M={};F().forEach((r,i)=>{if(a[i])M[a[i]]=nume(r[3])});if(r0&&!M[r0])M[r0]=radio();K.ubic=[+x.p[0],+x.p[1]];let n=0;(campos||[]).forEach(([v,put])=>{if(typeof v!=='string')return;const w=textoDist(v,M);if(w!==v){put(w);n++}});return n}
 
 /* ---------- Comparaciones territoriales ---------- */
 // v: [año, valor, mínimo, máximo] de una estimación comunal; ref: valor regional. Si la referencia cae en el intervalo, no hay diferencia que afirmar.
@@ -199,7 +225,8 @@ function textoBase(t,b,a,H){let s=String(t==null?'':t);if(!s||b===a)return s;con
 function avisos(P,c){const O=[],F=c.oferta==null?[]:getFaltan(P);
  if(F.length){const n=F.length,u=n===1;O.push({cap:c.oferta,nivel:'aviso',fix:'cat',t:`${u?'Hay 1 recinto cercano que no está':`Hay ${n} recintos cercanos que no están`} en tu tabla del catastro. Los que ya pusiste están bien: ${u?'este es otro, que aparece':'estos son otros, que aparecen'} en el mapa a menos de ${milesTxt(radioCat(P))} m del proyecto. ${u?'Decide si lo agregas':'Decide si agregas cada uno'} o no corresponde.`})}
  const mio=c.oferta==null?null:propio(P);if(mio)O.push({cap:c.oferta,nivel:'aviso',decide:1,fix:'propio',fila:mio.fila,t:`"${mio.n}" está en la misma calle que tu proyecto, a ${milesTxt(mio.d)} m del punto que marcaste, y hoy se cuenta como otro recinto del sector. ¿Es el que vas a intervenir?`});
- const pr=c.terreno==null?null:proyLejos(P);if(pr)O.push({cap:c.terreno,nivel:'aviso',t:`El punto del proyecto en el mapa está a ${milesTxt(pr.d)} m de "${pr.n}", que marcaste como el recinto de tu proyecto. Mueve el punto hasta ese recinto: las distancias del catastro se miden desde ahí.`})
+ const pr=c.terreno==null?null:proyLejos(P);if(pr){const multi=typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P);O.push(Object.assign({cap:c.terreno,nivel:'aviso',decide:1,t:`El punto del proyecto en el mapa está a ${milesTxt(pr.d)} m de "${pr.n}", que marcaste como el recinto de tu proyecto. Uno de los dos está mal ubicado. Las distancias a los demás recintos se miden desde ese punto, así que hoy salen de otro lugar.`},multi?{}:{fix:'mover'}))}
+ const pl=/\b(multicanchas|canchas|plazas|sedes|gimnasios|parques|juntas)\b/i.exec(String((P.meta||{}).nombre||'')),PTn=typeof PerfilaPuntos!=='undefined'?PerfilaPuntos:null;if(pl&&PTn&&!PTn.multi(P)&&Array.isArray((P.claves||{}).ubic))O.push({cap:0,nivel:'aviso',t:`El nombre de la iniciativa dice "${pl[1]}", en plural, pero el proyecto tiene un solo punto en el mapa. Si es una sola, escríbelo en singular. Si son varias en lugares distintos, agrega cada punto. Si están todas en el mismo terreno, déjalo así.`});
  const s=c.terreno==null?null:supExcedida(P);if(s)O.push({cap:c.terreno,nivel:'aviso',t:`La superficie del terreno (${milesTxt(s.sup)} m²) es menor que la partida "${s.t}" (${milesTxt(s.q)} m²). Corrige la superficie o la cubicación: el analista compara ambas.`});
  if(c.base!=null&&P.g){const a=anioOperacion(P),b=nume(P.g.base);if(a&&b&&a>b+1)O.push({cap:c.base,nivel:'aviso',fix:'base',anio:a-1,t:`El año base debería ser ${a-1}, no ${b}. Con ${b}, la evaluación cuenta usuarios desde ${b+1}, pero según tu carta Gantt la obra recién empieza a funcionar en ${a}. Cambiarlo no altera los costos (VAC y CAE).`})}
  return O}
@@ -210,6 +237,6 @@ const RX_USO=/\b(uso|usos|destino|zonificaci[oó]n)\b.{0,90}\b(plan regulador|PR
 function usoSuelo(t,z){const s=String(t==null?'':t);if(!z||!z.cod||!RX_USO.test(s))return s;const zona=new RegExp('\\bzona\\s+'+String(z.cod).replace(/[^\w]/g,'\\$&')+'(?!\\w)','i');
  return s.split(/(?<=[.!?])(\s+)(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(o=>!RX_USO.test(o)||zona.test(o)?o:z.ok?`El predio se emplaza en la zona ${z.cod} del plan regulador, que admite el uso de ${z.uso}, por lo que el proyecto no requiere modificar la normativa.`:`El predio se emplaza en la zona ${z.cod} del plan regulador, y la compatibilidad de uso se acredita con el Certificado de Informaciones Previas (CIP).`).join('')}
 
-const API={avisos,sinRepetir,proyLejos,redistancia,textoBase,metros,supExcedida,anioOperacion,faltantes,radioCat,setFaltan,getFaltan,usoSuelo,alinear,positivo,fines,medioDe,medios,proceso,existe,altDef,ALT0,textoProceso,descCorta,clima,iluminacion,conLuz,propio,bip,pulirDoc,enMargen,permisos,sinLuz,refsTema,metodologia,CONTEXTO};
+const API={altBreve,porCalidad,aniosCifras,textoDist,moverPunto,avisos,sinRepetir,proyLejos,redistancia,textoBase,metros,supExcedida,anioOperacion,faltantes,radioCat,setFaltan,getFaltan,usoSuelo,alinear,positivo,fines,medioDe,medios,proceso,existe,altDef,ALT0,textoProceso,descCorta,clima,iluminacion,conLuz,propio,bip,pulirDoc,enMargen,permisos,sinLuz,refsTema,metodologia,CONTEXTO};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaCoh=API;
 })(typeof window!=='undefined'?window:globalThis);

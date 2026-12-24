@@ -165,7 +165,8 @@ export function limpiarDistanciaDoble(t) {
 const NIEGA_RX = /(\bno\s+(se\s+)?(ha(n|bría|brían)?\s+)?(sido\s+)?(identific|registr|observ|encontr|detect|reconoc|catastr|levant|exist|hay\b|cuenta|dispone|presta)\p{L}*\s+(con\s+|de\s+)?((ning[uú]n|otros?|actualmente|hoy|a\s+la\s+fecha)\s+)*|\bcarece(n)?\s+de\s+|\bning[uú]n(a)?\s+)(\p{L}+\s+){0,2}?(recintos?|espacios?\s+(deportivos?|p[uú]blicos?|comunitarios?|recreativos?)|instalaciones|equipamientos?|canchas?|infraestructura\s+(deportiva|comunitaria))\b(?![^.]*\b(en\s+buen\s+estado|habilitad|certificad|adecuad|en\s+condiciones))/iu;
 const NIEGA_CTX = /catastr|oferta|identific|registr|exist|\bhay\b|prest|levant|entorno|[aá]rea de influencia/i;
 export { NIEGA_RX, NIEGA_CTX };
-const NIEGA_RECINTOS = { test: (x) => (NIEGA_RX.test(String(x || '')) && NIEGA_CTX.test(String(x || ''))) || /no corresponde informar distancias/i.test(String(x || '')) };
+const SI_HAY = /recintos?\s+fuera\s+de\s+(ella|la\s+unidad|esa\s+unidad|dicha\s+unidad)/i;
+const NIEGA_RECINTOS = { test: (x) => (NIEGA_RX.test(String(x || '')) && NIEGA_CTX.test(String(x || '')) && !SI_HAY.test(String(x || ''))) || /no corresponde informar distancias/i.test(String(x || '')) };
 export function contradiceCatastro(texto, nRecintos) {
   return Number(nRecintos) > 0 && NIEGA_RECINTOS.test(String(texto || ''));
 }
