@@ -60,7 +60,17 @@ Las condiciones que impiden postular se preguntan en el paso 1 y las declara la 
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
 | Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` (lo propio de cada vía, en `obsvias.js`) |
 | Cálculo, QA común y redacción | `core/calc_engine.js`, `qa_validator.js`, `chapter_runner.js`, `llm_writer.js`, `agents/editor_agent.js`, `elegibilidad.js` |
+| Límites por plan (cupo de preinversionales con IA) | `supabase/planes.sql` (la regla y los valores), `api/claude.js` (la aplica), `app/plan.js` (avisos y cupo a la vista), `perfila-admin.js` (panel) |
 | De la app al motor | `core/desde_web.js`, `api/informe.js` |
+
+### Límites por plan
+
+- La regla y los valores (cupo, vías, días de prueba, usuarios) están solo en `supabase/planes.sql`, en la tabla `planes`. Un valor ya instalado se cambia en esa tabla de Supabase: volver a correr el archivo no lo pisa.
+- Se cuenta un proyecto una sola vez, la primera vez que usa IA, e incluye 100 usos. Una llamada que falla no descuenta. El modo manual, sin IA, nunca se limita.
+- Se encienden y apagan en Administrar > Planes. El administrador no tiene límite.
+- Toda llamada nueva a la IA se pide con `iaDe(P)`, no con `SAMPLE` directo, para que el uso se descuente del proyecto correcto.
+- Una vía nueva se agrega también a `vias` de los planes que no las incluyen todas.
+- Si cambias `planes.sql`, aplícalo en Supabase. Si vuelves a correr `admin.sql`, corre después `planes.sql`.
 
 ### Agregar o cambiar una modalidad
 
@@ -144,6 +154,7 @@ node tests/test_remisiones.js        # remisiones, enumeraciones y campos que im
 node tests/test_respaldo.js           # tablas de respaldo: qué pide cada vía, sumas, marcas y planilla
 node tests/test_analisis.js          # análisis de cada tabla, anexos y hoja de ruta, en todas las vías
 node tests/test_partidas.js          # partidas del Excel: ortografía y descuadres, en todas las vías
+node tests/test_planes.js            # límites por plan, en un Postgres temporal (se salta si no está instalado)
 node tests/test_via_fril.js          # app: solo FRIL
 node tests/test_via_c33.js           # app: solo Circular 33
 node tests/test_via_f8.js            # app: solo FNDR 8 %

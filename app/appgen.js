@@ -209,7 +209,7 @@ async function iaCampo(btn){const P=projs[cur],k=btn.dataset.iacampo,PR=window.P
  if(!SAMPLE||!PR){if(msg)msg.textContent='La IA no está disponible aquí: escribe el texto en el campo.';return}
  const tareas=k==='oferta'?[['g.ofertaDesc',PR.promptOfertaActual(datosOferta(P))]]:[['g.gestion',PR.promptOperacion('gestion',datosOperacion(P))],['g.finOp',PR.promptOperacion('financiamiento',datosOperacion(P))]];
  const old=btn.innerHTML;btn.disabled=true;btn.textContent='Redactando…';if(msg)msg.textContent='';
- try{const rs=await Promise.all(tareas.map(([kk,pr])=>SAMPLE(pr,{modelTier:'default',tarea:'redactar'}).then(r=>[kk,String(r.text||'').replace(/^#{1,6}[^\n]*\n+/gm,'').trim()])));
+ try{const rs=await Promise.all(tareas.map(([kk,pr])=>iaDe(P)(pr,{modelTier:'default',tarea:'redactar'}).then(r=>[kk,String(r.text||'').replace(/^#{1,6}[^\n]*\n+/gm,'').trim()])));
   rs.forEach(([kk,t])=>{if(!t)return;set(P,kk,t);P.edit=P.edit||{};P.edit[kk]=Date.now();if(P.redactado)delete P.redactado[kk]});touch();rerenderSec()}
  catch(err){if(msg)msg.textContent=err&&err.code==='rate_limited'?'Límite alcanzado, intenta en un rato.':'No se pudo redactar: '+(err&&err.message||err)}
  btn.disabled=false;btn.innerHTML=old}
