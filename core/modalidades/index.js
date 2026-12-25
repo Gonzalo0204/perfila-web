@@ -32,6 +32,6 @@ const desconocida = {
   lineas: [],
   reglas: () => ({ requiere_om: false }),
   metodologia: (p) => ['no_existe', `${String(p.linea_financiamiento).replace(/[^\w]/g, '')}.json`],
-  qa: ({ projectData, errors }) => errors.push(`[QA-LINEA] La línea "${projectData.linea_financiamiento}" no existe en Perfila. Líneas válidas: ${MODALIDADES.flatMap((m) => m.lineas).join(', ')}.`),
+  qa: ({ projectData, errors }) => errors.push(`[QA-LINEA] La línea "${projectData.linea_financiamiento}" no existe en Avra. Líneas válidas: ${MODALIDADES.flatMap((m) => m.lineas).join(', ')}.`),
   contexto: () => ''
 };

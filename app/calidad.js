@@ -1,4 +1,4 @@
-/* Perfila · justificación por calidad (window.PerfilaCal). Vale para el SNI, el menor a 5.000 UTM, el FRIL y la Circular 33.
+/* Avra · justificación por calidad (window.PerfilaCal). Vale para el SNI, el menor a 5.000 UTM, el FRIL y la Circular 33.
    Un mejoramiento, una reposición o una conservación pueden fundarse en el mal estado o el bajo estándar de lo que existe, sin déficit de cantidad:
    Metodología General MDSF 2025, págs. 17 a 19 (procesos y tipos de problema) y 28 a 31 (déficit cualitativo).
    P.cal={modo:'cap'|'cal'|'ambas',filas:[[aspecto, cómo está hoy, qué se exige, respaldo]]}. Sin P.cal rige el déficit de cantidad, como antes. */

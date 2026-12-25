@@ -60,7 +60,7 @@ function ejemplo(){const P=nuevo();Object.assign(P.meta,{region:'Metropolitana d
 
 // Guía SAR (MDS, 10-02-2015): el CEA usa el menor valor entre las atenciones del año 10 y la capacidad máxima del dispositivo. Igual que core/modalidades/sni.json → sar.
 const SAR={capMax:65676,pobMin:30000,fuente:'Guía SAR del MDS, 2015'};
-// Referencias públicas con que Perfila estima un costo que falta o que es de otro proyecto. Igual que core/modalidades/sni.json → sar.referencias_costos.
+// Referencias públicas con que Avra estima un costo que falta o que es de otro proyecto. Igual que core/modalidades/sni.json → sar.referencias_costos.
 const REFC={rrhh:623545056,insumos:265526676,otros:75461148,m2:[[3200e6,751],[2586e6,700]],
  convenio:'convenio SAR 2026 del SAR El Belloto, Quilpué (Servicio de Salud Viña del Mar-Quillota-Petorca; programa aprobado por Res. Ex. MINSAL N° 958 de 2025 y recursos por Res. Ex. N° 150 de 2026)',
  obras:'promedio por m² del SAR Placilla ($3.200 millones, 751 m²) y del SAR Quebrada Verde ($2.586 millones, 700 m²), Valparaíso, informados en 2026'};
@@ -96,7 +96,7 @@ function estimar(P){const E=ejem(),out=[],$=v=>'$'+fmt(v),tabla=k=>{const R=RSP(
  const sinAp=!leeE(P,'fin.minsalPers')&&!leeE(P,'fin.minsalBys');
  [['fin.minsalPers',Math.min(REFC.rrhh,leeE(P,'op.pers'))],['fin.minsalBys',Math.min(REFC.insumos+REFC.otros,leeE(P,'op.bys'))]].forEach(([k,v])=>{if(sinAp||deOtro(k)||esEst(P,k))pon(k,v,'Fuente: '+REFC.convenio+'.')});
  if(deOtro('fin.minsalMant'))pon('fin.minsalMant',0,'Ese convenio no trae un monto separado para mantención.');
- if(['fin.minsalPers','fin.minsalBys'].some(k=>esEst(P,k))&&!String(P.fin.respaldoMinsal||'').trim())P.fin.respaldoMinsal='Estimación de Perfila según el '+REFC.convenio+'. Reemplazar por el convenio o la carta del Servicio de Salud de la comuna.';
+ if(['fin.minsalPers','fin.minsalBys'].some(k=>esEst(P,k))&&!String(P.fin.respaldoMinsal||'').trim())P.fin.respaldoMinsal='Estimación de Avra según el '+REFC.convenio+'. Reemplazar por el convenio o la carta del Servicio de Salud de la comuna.';
  // Obras: costo por m² de obras públicas recientes por los m² del programa. Los equipos y la ambulancia dependen de cotizaciones: no se estiman.
  const m2=REFS.pma(P)||REFS.pma(E),um=REFC.m2.reduce((a,x)=>a+x[0]/x[1],0)/REFC.m2.length;
  if((deOtro('obra')||esEst(P,'obra'))&&!tabla('obra'))pon('obra',um*m2,`${fmt1(m2)} m² del programa por ${$(um)} por m². Fuente: ${REFC.obras}.`);
@@ -216,7 +216,7 @@ function observaciones(P,C){
   av(10,[['pers','gastos en personal'],['bys','bienes y servicios de consumo']],'Escribe el costo anual de tu proyecto');av(12,[['aporte','aporte del MINSAL al personal']],'Escribe el aporte que confirme el Servicio de Salud');
   // Lo que ya estimaron los agentes: se dice con su fuente y qué documento lo reemplaza.
   const L=listaE(P),de=c=>L.filter(k=>EST[k][1]===c).map(k=>`${low(EST[k][0])} ($${fmt(leeE(P,k))})`);
-  [[8,'costo por m² y proporciones: '+REFC.obras,'el presupuesto por partidas del proyecto'],[10,REFC.convenio,'los costos anuales de la entidad administradora'],[12,REFC.convenio,'el convenio o la carta del Servicio de Salud de la comuna']].forEach(([c,f,r])=>{const x=de(c);if(x.length)add(c,'aviso',`Perfila estimó ${x.join(', ')}. Fuente: ${f}. En el Word van marcados como referenciales. Antes de postular, reemplázalos por ${r}.`)})}
+  [[8,'costo por m² y proporciones: '+REFC.obras,'el presupuesto por partidas del proyecto'],[10,REFC.convenio,'los costos anuales de la entidad administradora'],[12,REFC.convenio,'el convenio o la carta del Servicio de Salud de la comuna']].forEach(([c,f,r])=>{const x=de(c);if(x.length)add(c,'aviso',`Avra estimó ${x.join(', ')}. Fuente: ${f}. En el Word van marcados como referenciales. Antes de postular, reemplázalos por ${r}.`)})}
  if(RSP())o.push(...RSP().avisos(P));
  {const z=typeof PerfilaPRC!=='undefined'?PerfilaPRC.aviso(P):'';if(z)add(7,'aviso',z)}
  if(/\[(completar|establecimiento|comuna|hospitales|superficie|número)/i.test(JSON.stringify([P.textos,P.objetivos,P.problema])))add(1,'aviso','Hay textos con marcas [completar] por reemplazar.');
@@ -275,7 +275,7 @@ function hojaRevision(P,D,o){const {Document,Paragraph,TextRun,Table,TableRow,Ta
  const SZ=19,R=(t,x={})=>new TextRun({text:String(t),size:x.size||SZ,bold:x.bold,color:x.color,italics:x.it}),Pp=(t,x={})=>new Paragraph({spacing:{after:120},children:[R(t,x)]}),brd={style:BorderStyle.SINGLE,size:4,color:'999999'};
  const TB=(head,rows,w)=>new Table({width:{size:w.reduce((a,b)=>a+b,0),type:WidthType.DXA},columnWidths:w,rows:[new TableRow({tableHeader:true,children:head.map((h,i)=>new TableCell({width:{size:w[i],type:WidthType.DXA},shading:{type:ShadingType.CLEAR,fill:'1F4E79',color:'auto'},borders:{top:brd,bottom:brd,left:brd,right:brd},children:[new Paragraph({children:[R(h,{bold:true,color:'FFFFFF'})]})]}))})].concat(rows.map(r=>new TableRow({children:r.map((c,i)=>new TableCell({width:{size:w[i],type:WidthType.DXA},borders:{top:brd,bottom:brd,left:brd,right:brd},children:[new Paragraph({children:[R(c,{bold:i===0&&/^P-|CRÍTICA/.test(String(c))})]})]}))})))});
  const H=t=>new Paragraph({spacing:{before:240,after:120},children:[R(t,{bold:true,size:24,color:'1F4E79'})]}),X=[];
- const acc=f=>/certificad|dominio|comodato|plano|presupuesto firmado|cotizaci|encuesta|conteo|catastro|adjunt|factib/i.test(f)?'Conseguir y adjuntar el respaldo; luego registrarlo en Perfila':'Completar el dato en Perfila y volver a descargar el Word';
+ const acc=f=>/certificad|dominio|comodato|plano|presupuesto firmado|cotizaci|encuesta|conteo|catastro|adjunt|factib/i.test(f)?'Conseguir y adjuntar el respaldo; luego registrarlo en Avra':'Completar el dato en Avra y volver a descargar el Word';
  X.push(new Paragraph({spacing:{after:80},children:[R('HOJA DE REVISIÓN INTERNA',{bold:true,size:28,color:'B91C1C'})]}));
  X.push(Pp('No ingresar al Gobierno Regional. Uso interno del equipo formulador.',{bold:true}));
  X.push(Pp((P.meta&&P.meta.nombre||'Iniciativa sin nombre')+' · '+new Date().toLocaleDateString('es-CL')));
@@ -288,14 +288,14 @@ function hojaRevision(P,D,o){const {Document,Paragraph,TextRun,Table,TableRow,Ta
  X.push(H('2. Observaciones del auditor'));
  const au=crit.concat(av);
  X.push(au.length?TB(['Severidad','Grupo','Criterio','Qué hacer'],au.map(x=>[x.nivel==='error'?'CRÍTICA':'Aviso',x.grupo||'',x.t||'',x.det||'']),[1200,1600,3200,3238]):Pp('Sin observaciones abiertas.'));
- const dc=(o.docs||[]);if(dc.length){X.push(H('Antecedentes y certificados que se adjuntan a la postulación'));X.push(Pp('No van en el preinversional: se entregan como anexos aparte, firmados. Marca cada uno como adjunto en Perfila cuando lo tengas.'));X.push(TB(['Antecedente','Estado'],dc.map(d=>[d[0],d[1]]),[7238,2000]))}
+ const dc=(o.docs||[]);if(dc.length){X.push(H('Antecedentes y certificados que se adjuntan a la postulación'));X.push(Pp('No van en el preinversional: se entregan como anexos aparte, firmados. Marca cada uno como adjunto en Avra cuando lo tengas.'));X.push(TB(['Antecedente','Estado'],dc.map(d=>[d[0],d[1]]),[7238,2000]))}
  const ob=(o.obs||[]);
  if(ob.length){X.push(H('3. Validaciones de la herramienta'));X.push(TB(['Severidad','Observación'],ob.map(x=>[x.nivel==='error'?'CRÍTICA':'Aviso',x.t]),[1400,7838]))}
  const ia=(o.ia&&o.ia.ia)||[];
  if(Array.isArray(ia)&&ia.length){X.push(H('4. Observaciones del analista IA'));X.push(TB(['Gravedad','Observación','Sugerencia'],ia.slice(0,40).map(x=>[x.nivel==='error'||x.gravedad==='error'?'CRÍTICA':'Aviso',x.t||'',x.sug||'']),[1200,4000,4038]))}
  const nt=o.notas||{},nk=Object.keys(nt).filter(k=>nt[k]&&(Array.isArray(nt[k])?nt[k].length:1));
  if(nk.length){X.push(H('5. Alertas del redactor (texto retirado del Word)'));X.push(Pp('Estas frases las escribió el redactor como advertencia. Se retiraron del preinversional para que quede firme; revisa si apuntan a un dato que debas corregir.'));X.push(TB(['Sección','Alerta'],[].concat(...nk.map(k=>(Array.isArray(nt[k])?nt[k]:[nt[k]]).map(f=>[k,String(f)]))).slice(0,60),[2400,6838]))}
- return new Document({creator:'Perfila',title:'Hoja de Revisión Interna',styles:{default:{document:{run:{font:'Arial',size:SZ}}}},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1134,bottom:1134,left:1134,right:1134}}},children:X}]})}
+ return new Document({creator:'Avra Projects',title:'Hoja de Revisión Interna',styles:{default:{document:{run:{font:'Arial',size:SZ}}}},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1134,bottom:1134,left:1134,right:1134}}},children:X}]})}
 // Dos pasadas: la primera arma el índice; la segunda lo usa para escribir las remisiones con el título exacto ("7.1. Oferta actual").
 function buildDoc(P,D,ctx){const c0=Object.assign({},ctx||{});delete c0._toc;delete c0._sinCont;let toc=null,sc=null;try{const r=buildDoc0(P,D,c0);sc=r.sinCont;toc=renumera(r.toc,sc)}catch(e){toc=null}return buildDoc0(P,D,Object.assign(c0,{_toc:toc||[],_sinCont:sc}))}
 // Títulos sin ningún contenido hasta el siguiente título de igual o mayor nivel.
@@ -676,7 +676,7 @@ function buildDoc0(P,D,ctx){
  if(typeof PerfilaCierre!=='undefined')PerfilaCierre.word({X,H1,P_,T,CAP},P);
  if(typeof PerfilaAnalisis!=='undefined')PerfilaAnalisis.inserta(X,P,G3&&G3.esVia(P)?G3.calc(P):G2&&G2.esGen(P)?G2.calc(P):C,X3,P_);
  {const ti=X.findIndex(x=>x instanceof TableOfContents);if(ti>=0&&TOC.length)X[ti]=new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2',cachedEntries:TOC.map(e=>({title:e.title,level:e.level,page:''}))})}
- const doc=new Document({creator:'Perfila',title:'Preinversional '+(M.nombre||''),
+ const doc=new Document({creator:'Avra Projects',title:'Preinversional '+(M.nombre||''),
   styles:{default:{document:{run:{font:'Arial',size:SZ}}},paragraphStyles:[
    {id:'Heading1',name:'Heading 1',basedOn:'Normal',next:'Normal',quickFormat:true,run:{font:'Arial',size:22,bold:true,color:'000000'},paragraph:{spacing:{before:320,after:160},keepNext:true,outlineLevel:0}},
    {id:'Heading2',name:'Heading 2',basedOn:'Normal',next:'Normal',quickFormat:true,run:{font:'Arial',size:SZ,bold:true,color:'000000'},paragraph:{spacing:{before:240,after:120},keepNext:true,outlineLevel:1}}]},

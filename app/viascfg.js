@@ -1,4 +1,4 @@
-/* Perfila · contenido propio de cada vía que no es el SNI ni el menor a 5.000 UTM.
+/* Avra · contenido propio de cada vía que no es el SNI ni el menor a 5.000 UTM.
    Cada bloque vale solo para la vía o el tipo de iniciativa que lo nombra: conservación y estudios de la Circular 33, líneas del
    FNDR 8% y tope del FRIL. Los motores (gen3.js, prof.js) lo consultan; ninguna regla de aquí se usa en otra modalidad.
    Navegador (window.PerfilaVia) y Node. */
@@ -213,7 +213,7 @@ function region8(P,C,reg){const v=P.v||{},O=[],add=(cap,nivel,t)=>O.push({cap,ni
   if(!d&&(lo||b.dif[0]))add(3,'error',`Falta el ítem de difusión: debe ser de al menos ${lo?pesos8(lo):b.dif[0]+'% del total'}, según las ${B.cita}.`);
   else if(d&&hi&&(d>hi||d<lo))add(3,'error',lo===hi?`La difusión es de ${pesos8(d)} y las ${B.cita} la fijan en ${pesos8(hi)}.`:`La difusión es de ${pesos8(d)} y debe estar entre ${pesos8(lo)} y ${pesos8(hi)}, según las ${B.cita}.`);
   if(b.honor&&!n_(v.topeHonor)&&C.cats.honor/C.total*100>b.honor+.05)add(3,'error',`Los honorarios superan el máximo de ${b.honor}% del total, según las ${B.cita}.`)}
- add(3,'aviso',`Perfila usa las ${B.cita}, ${B.concurso}. Antes de postular, revisa si ya hay bases nuevas.${(B.notas||[]).length?` Además: ${B.notas.join('. ')}.`:''}${(B.falta||[]).length?` Datos que no se encontraron en una fuente oficial: ${B.falta.join(', ')}.`:''}`);
+ add(3,'aviso',`Avra usa las ${B.cita}, ${B.concurso}. Antes de postular, revisa si ya hay bases nuevas.${(B.notas||[]).length?` Además: ${B.notas.join('. ')}.`:''}${(B.falta||[]).length?` Datos que no se encontraron en una fuente oficial: ${B.falta.join(', ')}.`:''}`);
  return O}
 /* Requisitos del 8 % que dependen de la organización y de los ítems (bases 2026 RM): antigüedad, líneas de un municipio, difusión, gastos
    administrativos y componente psicosocial de seguridad. Devuelve observaciones con el capítulo del motor de las vías. */

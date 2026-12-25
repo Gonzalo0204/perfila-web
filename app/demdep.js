@@ -1,4 +1,4 @@
-/* Perfila · demanda deportiva con respaldo (window.PerfilaDep). Tipología 'deporte' en SNI y proyecto menor a 5.000 UTM.
+/* Avra · demanda deportiva con respaldo (window.PerfilaDep). Tipología 'deporte' en SNI y proyecto menor a 5.000 UTM.
    Reemplaza el coeficiente fijo por la estructura de la Metodología de Infraestructura Deportiva del MDSF (2016), punto 2.3.1:
    deportistas × duración × veces por semana. Los datos viven en P.g.dep; g.coef pasa a ser un resultado (sync).
    modo 'pot': población × % deportistas × % que usa canchas × veces × horas × semanas.

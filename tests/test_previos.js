@@ -30,7 +30,7 @@ const obs = (P) => G2.observaciones(P, G2.calc(P));
 
 ok('mejoramiento sin responder: lo decisivo queda marcado y el auditor no lo da por listo', () => {
   const P = sni('Mejoramiento multicancha Los Alerces, Comuna Prueba'), D = obs(P).filter((o) => o.decide);
-  for (const rx of [/¿Qué problema resuelve/, /no tiene una fuente oficial/, /repartió Perfila/, /alternativa 2 los estimó Perfila/, /misma calle que tu proyecto/]) assert.ok(D.some((o) => rx.test(o.t)), 'falta ' + rx);
+  for (const rx of [/¿Qué problema resuelve/, /no tiene una fuente oficial/, /repartió Avra/, /alternativa 2 los estimó Avra/, /misma calle que tu proyecto/]) assert.ok(D.some((o) => rx.test(o.t)), 'falta ' + rx);
   assert.ok(D.every((o) => o.nivel !== 'error'), 'no deben bloquear el avance entre pasos');
   const A = ctx.PerfilaAg.auditar(P, G2); assert.ok(A.errores >= D.length);
 });

@@ -1,4 +1,4 @@
-/* Perfila · Informe completo con el motor Core (api/informe + core/).
+/* Avra · Informe completo con el motor Core (api/informe + core/).
    1. POST /api/informe {accion:'preparar', web:P}: el servidor traduce el proyecto (core/desde_web.js), corre la QA y cierra la
       matriz numérica (presupuesto, O&M, evaluación, cronograma y estados de pago). No usa IA.
    2. Cada capítulo se pide en paralelo a /api/claude (usa IA).
@@ -9,7 +9,7 @@ const FONDO_S31=/menor a 5\.000 UTM/i;
 function soporta(P){if(!P)return false;const f=(P.claves&&P.claves.fondo)||(P.meta&&P.meta.fuente)||'';
  if(P.g&&FONDO_S31.test(f))return true;const v=P.v;return !!(v&&(v.via==='fril'||(v.via==='c33'&&v.tip!=='c33-est')))}
 
-async function api(body){const tk=root.PERFILA_TOKEN;if(!tk)throw new Error('Inicia sesión en Perfila web para usar el motor (no funciona en la vista previa).');
+async function api(body){const tk=root.PERFILA_TOKEN;if(!tk)throw new Error('Inicia sesión en Avra web para usar el motor (no funciona en la vista previa).');
  const pide=t=>fetch('/api/informe',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
  let r=await pide(tk);if(r.status===401&&root.PERFILA_REFRESCAR&&await root.PERFILA_REFRESCAR())r=await pide(root.PERFILA_TOKEN);
  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('Error '+r.status)),{errores:j.errores||[]});return j}

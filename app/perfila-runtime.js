@@ -1,4 +1,4 @@
-// Perfila fuera de Claude: reemplaza window.claude.use(...) del artifact
+// Avra fuera de Claude: reemplaza window.claude.use(...) del artifact
 // con servicios propios (descargas en el navegador, agentes vía /api/claude).
 // Si la app corre dentro de Claude (window.claude existe), no hace nada.
 (function () {

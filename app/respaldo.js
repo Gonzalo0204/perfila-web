@@ -1,4 +1,4 @@
-/* Perfila · Tablas de respaldo (núcleo compartido). Todo total del estudio sale de una tabla que el código suma.
+/* Avra · Tablas de respaldo (núcleo compartido). Todo total del estudio sale de una tabla que el código suma.
    Este archivo sabe armar, sumar, marcar e imprimir las tablas. No decide cuáles pide cada vía: eso lo declara el archivo de la vía
    (respaldo(P) en gen.js para el SAR, aps.js, gen2.js, s31.js y viascfg.js).
    Datos: P.resp = {exist, pma, dot, eq, obra, cons, mant, hon, sitio, norma, epi}, cada uno una lista de filas.
@@ -22,11 +22,11 @@ const nomClase=c=>(CLASES.find(x=>x[0]===c)||CLASES[0])[1];
 // m: el dato que falta se mide en terreno y lleva esa marca.
 const BLOQUES={
  tras:{t:'Distancia y tiempo de traslado en la red',cols:[{t:'Destino',w:230,x:2238},{t:'Relación con el proyecto',w:200,x:1700},{t:'Línea recta (km)',n:1,x:900},{t:'Por calles (km)',n:1,m:1,x:1100},{t:'Minutos en hora valle',n:1,m:1,x:1150},{t:'Minutos en hora punta',n:1,m:1,x:1150},{t:'Cómo se midió',w:170,op:1,x:600}],
-  ayuda:'Perfila calcula la línea recta. Mide la ruta y los minutos en ambulancia o con un navegador, un día hábil a las 8:00 y otro a las 11:00.',fuente:'coordenadas del DEIS para la línea recta; medición en terreno para la ruta y los minutos'},
+  ayuda:'Avra calcula la línea recta. Mide la ruta y los minutos en ambulancia o con un navegador, un día hábil a las 8:00 y otro a las 11:00.',fuente:'coordenadas del DEIS para la línea recta; medición en terreno para la ruta y los minutos'},
  foco:{t:'Focos de demanda en el entorno del proyecto',cols:[{t:'Foco',w:260,x:4038},{t:'Hasta 500 m',n:1,m:1,x:1500},{t:'Hasta 1 km',n:1,m:1,x:1500},{t:'Hasta 2 km',n:1,m:1,x:1800}],
-  ayuda:'Cantidad acumulada a cada distancia. Perfila cuenta los colegios y los centros de salud; el resto se levanta en la visita.',fuente:'MINEDUC y DEIS, directorios oficiales, distancia en línea recta; visita a terreno para los demás focos'},
+  ayuda:'Cantidad acumulada a cada distancia. Avra cuenta los colegios y los centros de salud; el resto se levanta en la visita.',fuente:'MINEDUC y DEIS, directorios oficiales, distancia en línea recta; visita a terreno para los demás focos'},
  epi:{t:'Perfil epidemiológico por tramo de edad y servicio que lo atiende',cols:[{t:'Indicador',w:220,x:1900},{t:'Tramo de edad',w:170,x:1500},{t:'Hombres',n:1,x:1000},{t:'Mujeres',n:1,x:1000},{t:'Causa principal',w:200,x:1638},{t:'Recinto o servicio del proyecto que lo atiende',w:220,x:1800}],
-  ayuda:'Perfila llena las defunciones por edad y sexo con datos del DEIS. Falta el PSCV, que informa el establecimiento (REM P4). Cada dato se une al recinto que lo atiende: si no justifica nada del proyecto, no lo agregues.',fuente:'MINSAL-DEIS, defunciones 2024 y 2025; PSCV, registros del establecimiento (REM P4)'},
+  ayuda:'Avra llena las defunciones por edad y sexo con datos del DEIS. Falta el PSCV, que informa el establecimiento (REM P4). Cada dato se une al recinto que lo atiende: si no justifica nada del proyecto, no lo agregues.',fuente:'MINSAL-DEIS, defunciones 2024 y 2025; PSCV, registros del establecimiento (REM P4)'},
  exist:{t:'Situación actual recinto por recinto',cols:[{t:'Recinto',w:220,x:2338},{t:'Cantidad',n:1,x:900},{t:'m² por recinto',n:1,x:1100},{t:'Estado',w:120,sel:ESTADOS,x:1300},{t:'Brecha frente a la norma',w:240,x:2200}],calc:[[3,'m² totales',1000]],
   ayuda:'Una fila por recinto que existe hoy, con su superficie, su estado y qué le falta para cumplir la norma.',fuente:'levantamiento del establecimiento'},
  pma:{t:'Programa arquitectónico recinto por recinto',cols:[{t:'Área',w:170,x:2000},{t:'Recinto',w:240,x:3338},{t:'Cantidad',n:1,x:1000},{t:'m² por recinto',n:1,x:1250}],calc:[[4,'m² totales',1250]],
@@ -105,7 +105,7 @@ const igual=(a,b,tol)=>Math.abs(a-b)<=Math.max(tol||1,Math.abs(b)*0.0005);
 const UNI=k=>k==='pma'||k==='exist'?v=>dec(v)+' m²':v=>'$'+fmt(v);
 function avisos(P){const O=[],E=estado(P),add=(cap,nivel,t,k)=>O.push({cap,nivel,t,resp:k});
  E.forEach(e=>{const cap=e.c.cap||0,f=UNI(e.k),NUMK=NUMS[e.k]&&!(e.k==='exist'&&e.c.lineal);
-  if(!e.n&&typeof e.c.base==='function')add(cap,'aviso',`La tabla "${e.t}" sale con los datos oficiales que Perfila tiene de la comuna. Lo que falta sale marcado: complétalo con ${BLOQUES[e.k].fuente.split('; ').pop()}.`,e.k);
+  if(!e.n&&typeof e.c.base==='function')add(cap,'aviso',`La tabla "${e.t}" sale con los datos oficiales que Avra tiene de la comuna. Lo que falta sale marcado: complétalo con ${BLOQUES[e.k].fuente.split('; ').pop()}.`,e.k);
   else if(!e.n)add(cap,'aviso',`Falta llenar la tabla "${e.t}".${e.ref?` Hoy el estudio usa ${f(e.usado)}, que es un valor de referencia y no del proyecto.`:e.usado&&NUMK?` Hoy el estudio usa ${f(e.usado)} sin su desglose.`:''} Mientras tanto sale en el Word con sus celdas marcadas como pendientes.`,e.k);
   else if(e.faltan)add(cap,'aviso',`A la tabla "${e.t}" ${e.faltan===1?'le falta 1 dato':`le faltan ${e.faltan} datos`}. ${e.faltan===1?'Sale marcado':'Salen marcados'} en el Word.`,e.k);
   if(e.est)add(cap,'aviso',`La tabla "${e.t}" tiene valores estimados por ti. Reemplázalos por los definitivos (${e.c.fuente||BLOQUES[e.k].fuente}) y desmarca la casilla.`,e.k);

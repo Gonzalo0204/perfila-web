@@ -1,4 +1,4 @@
-// Motor Core de Perfila en Vercel: QA, matriz numérica (calc_engine) y pedidos por capítulo. NO usa IA.
+// Motor Core de Avra en Vercel: QA, matriz numérica (calc_engine) y pedidos por capítulo. NO usa IA.
 // El navegador pide después cada capítulo a /api/claude (en paralelo, con streaming, sesión y cupo), así
 // ninguna función de Vercel espera los 4 capítulos seguidos y no hay timeouts.
 //

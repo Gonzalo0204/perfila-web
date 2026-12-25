@@ -1,4 +1,4 @@
-/* Perfila · puntos de intervención en pantalla (window.PerfilaPtsUI): tarjeta del paso 1, marcadores P1, P2… en el mapa de unidades vecinales,
+/* Avra · puntos de intervención en pantalla (window.PerfilaPtsUI): tarjeta del paso 1, marcadores P1, P2… en el mapa de unidades vecinales,
    alerta de unidad de proyecto en el panel derecho y desglose por recinto del presupuesto. Las reglas y los textos están en puntos.js. */
 (function(){
 const PT=window.PerfilaPuntos,P_=()=>typeof cur!=='undefined'&&cur?projs[cur]:null;

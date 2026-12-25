@@ -54,7 +54,7 @@
   ["DE3","Desarrollo económico: sustentabilidad medioambiental y producción"],
   ["DE4","Desarrollo económico: asociatividad y cooperativismo"]],
  "temas":{"comunitario":"DH2","anf":"GP2"},
- "obs":"El documento agrupa los ejes en cuatro agendas y no los numera: el código es solo una referencia de Perfila."},
+ "obs":"El documento agrupa los ejes en cuatro agendas y no los numera: el código es solo una referencia de Avra."},
 "Tarapacá":{"nombre":"Estrategia Regional de Desarrollo Tarapacá 2023-2033","periodo":"2023-2033","estado":"vigente","fuente":"https://goretarapaca.gov.cl/wp-content/uploads/2024/11/ANEXO-3a-ERD-Tarapacá-2023_2033_vf.pdf","ejes":[],"obs":"Aprobada por el Consejo Regional; copia el eje y el lineamiento desde el documento oficial."},
 "Antofagasta":{"nombre":"Estrategia Regional de Desarrollo Antofagasta 2009-2020","periodo":"2009-2020","estado":"por verificar","fuente":"https://goreantofagasta.gob.cl/goreantofagasta/site/artic/20161006/asocfile/20161006170042/estrategia_2009_2020.pdf",
  "ejes":[["1","Sistema educativo de calidad"],
@@ -137,5 +137,5 @@
   ["O7","Facilitar un acceso equitativo a servicios sociales de calidad, en especial salud y educación"],
   ["O8","Integrar el ser aysenino a la modernización, valorizando su patrimonio cultural y su identidad regional"]],
  "temas":{"vial":"O1"},
- "obs":"El Gobierno Regional la publicó como vigente en julio de 2026. Los objetivos no traen número: el código es solo una referencia de Perfila. Redacción resumida: copia el texto oficial del documento."}
+ "obs":"El Gobierno Regional la publicó como vigente en julio de 2026. Los objetivos no traen número: el código es solo una referencia de Avra. Redacción resumida: copia el texto oficial del documento."}
 }}

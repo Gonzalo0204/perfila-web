@@ -1,4 +1,4 @@
-// Panel de administrador de Perfila web (solo cuentas marcadas en la tabla admins de Supabase).
+// Panel de administrador de Avra web (solo cuentas marcadas en la tabla admins de Supabase).
 // Aparece como "Usuarios" en el menú; lista cuentas, plan, estado, uso de IA y permite activar, suspender o cambiar el plan.
 (function () {
   if (!window.PERFILA_WEB) return;
@@ -63,7 +63,7 @@
   }
   function pintarSol(cab) {
     const fila = (x) => `<tr data-s="${n(x.id).replace(/\D/g, '')}"><td>${f(x.creado)}</td><td><b>${e(x.nombre)}</b><br><a href="mailto:${encodeURIComponent(x.correo).replace('%40', '@')}">${e(x.correo)}</a></td><td>${e(x.institucion || '–')}</td><td>${x.tipo === 'municipal' ? 'Cotización plan Municipal' : 'Demo'}</td><td>${x.atendida ? `<span class="tag ok">Atendida</span>` : '<span class="tag aviso">Por responder</span>'}</td><td><button class="btn sm sec" type="button" data-adm="atender" data-l="${x.atendida ? 0 : 1}">${x.atendida ? 'Volver a pendiente' : 'Marcar atendida'}</button></td></tr>`;
-    return cab('Solicitudes', 'Personas que pidieron una demo o una cotización en la página de inicio. Perfila no les responde: escríbeles a su correo.') +
+    return cab('Solicitudes', 'Personas que pidieron una demo o una cotización en la página de inicio. Avra no les responde: escríbeles a su correo.') +
       (!sol ? '<div class="alert">No se pudieron leer las solicitudes. Si es la primera vez, falta correr <b>supabase/solicitudes.sql</b> en Supabase.</div>'
         : `<section class="card"><div class="scroll"><table><thead><tr><th>Fecha</th><th>Persona</th><th>Institución</th><th>Pide</th><th>Estado</th><th></th></tr></thead><tbody>${sol.map(fila).join('') || '<tr><td colspan="6" class="st">Todavía no hay solicitudes.</td></tr>'}</tbody></table></div><span class="st" id="adm-sol-m" role="status"></span></section>`);
   }
@@ -85,7 +85,7 @@
     const bloq = T.filter((u) => u.estado === 'suspendido' || vencido(u)).length;
     const ll30 = T.reduce((a, u) => a + (+u.llamadas_30d || 0), 0), c30 = T.reduce((a, u) => a + usd(u.tok_in_30d, u.tok_out_30d), 0);
     const kp = `<div class="kp"><div><span class="sub">Usuarios registrados</span><b>${T.length}</b><span class="sub">${T.filter((u) => !u.confirmado).length} sin confirmar el correo</span></div>
-<div><span class="sub">Activos en 7 días</span><b>${act7}</b><span class="sub">ingresaron a Perfila</span></div>
+<div><span class="sub">Activos en 7 días</span><b>${act7}</b><span class="sub">ingresaron a Avra</span></div>
 <div><span class="sub">Suspendidas o vencidas</span><b>${bloq}</b><span class="sub">sin acceso a los agentes</span></div>
 <div><span class="sub">Uso de IA en 30 días</span><b>${n(ll30)}</b><span class="sub">llamadas · ≈ US$ ${c30.toFixed(2).replace('.', ',')}</span></div></div>`;
     // Cupo usado, adicionales comprados y equipo (correo de la cuenta que paga).

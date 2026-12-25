@@ -1,4 +1,4 @@
-/* Perfila · Agente Investigador territorial.
+/* Avra · Agente Investigador territorial.
    Reúne los datos del territorio con su fuente y año, identifica la ERD vigente de la región
    y sugiere el lineamiento que corresponde a la iniciativa. Navegador (window.PerfilaTerr) y Node. */
 (function(root){

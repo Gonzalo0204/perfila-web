@@ -64,7 +64,7 @@ await ok('un SAR nuevo parte con costos de referencias públicas y no con los de
   const P = sar(48000), E = G.ejemplo(), R = REF; assert.equal(P.op.pers, R.convenio_anual.recursos_humanos); assert.equal(P.op.bys, R.convenio_anual.insumos_y_medicamentos + R.convenio_anual.otros_gastos_de_operacion);
   const um = R.obras_por_m2.reduce((a, x) => a + x.monto / x.m2, 0) / R.obras_por_m2.length, m2 = E.proyecto.pma.reduce((a, r) => a + G.num(r[1]), 0); assert.equal(P.inv[0].mercado, Math.round(um * m2));
   const O = obs(P), otro = O.filter((o) => /otro proyecto/.test(o.t)); assert.deepEqual(otro.map((o) => o.cap).join(), '8'); assert.ok(!/obras civiles|consultorías/.test(otro[0].t)); assert.match(otro[0].t, /equipos/);
-  assert.deepEqual(O.filter((o) => /^Perfila estimó/.test(o.t)).map((o) => o.cap).join(), '8,10,12'); const t = await word(P); assert.match(t, /REFERENCIAL PARAMÉTRICO - VALIDAR\] ?Bienes y servicios|Bienes y servicios de consumo ?\[REFERENCIAL/); assert.match(t, /Quilpué/); limpio(t, 'SAR');
+  assert.deepEqual(O.filter((o) => /^Avra estimó/.test(o.t)).map((o) => o.cap).join(), '8,10,12'); const t = await word(P); assert.match(t, /REFERENCIAL PARAMÉTRICO - VALIDAR\] ?Bienes y servicios|Bienes y servicios de consumo ?\[REFERENCIAL/); assert.match(t, /Quilpué/); limpio(t, 'SAR');
 });
 await ok('los agentes reemplazan solos los montos de otro proyecto y los que faltan, sin tocar los del formulador', async () => {
   const R0 = G.ejemplo(), P = sar(48000); Object.assign(P, { costosReferencia: true, estAuto: undefined }); P.op = { ...R0.op, pers: 1.2e9 }; P.fin = { ...R0.fin }; P.inv = R0.inv.map((r) => ({ ...r, mercado: r.mercado + 5 }));

@@ -1,4 +1,4 @@
-/* Perfila · Condiciones de admisibilidad (núcleo compartido, window.PerfilaAdm).
+/* Avra · Condiciones de admisibilidad (núcleo compartido, window.PerfilaAdm).
    Una sola pregunta en el paso 1, "¿Se cumple alguna de estas condiciones?", y las observaciones que salen de la respuesta.
    Aquí no hay reglas: cada vía declara las suyas en admis(P), en su propio archivo (viascfg.js para FRIL, Circular 33 y FNDR 8 %;
    gen2.js para el SNI y deporte; aps.js para CESFAM). El menor a 5.000 UTM conserva su lista en s31.js y el SAR no tiene preguntas.
@@ -23,7 +23,7 @@ function marcar(P,k,v){const A=P.adm=P.adm||{};lista(P).forEach(x=>{if(!A[x.k])A
 function observaciones(P){const L=lista(P);if(!L.length)return [];const M=L.filter(x=>si(P,x.k));
  if(M.length)return M.map(x=>({cap:0,nivel:x.n||'aviso',t:x.m,adm:x.k}));
  const m=modo(P,L);if(m==='no')return [];
- return [{cap:0,nivel:'aviso',t:m==='si'?'Condiciones de admisibilidad: respondiste que se cumple alguna, pero no marcaste cuál.':'Condiciones de admisibilidad: responde la pregunta del paso 1. Con ella Perfila revisa si el proyecto puede postular por esta vía.',adm:'*'}]}
+ return [{cap:0,nivel:'aviso',t:m==='si'?'Condiciones de admisibilidad: respondiste que se cumple alguna, pero no marcaste cuál.':'Condiciones de admisibilidad: responde la pregunta del paso 1. Con ella Avra revisa si el proyecto puede postular por esta vía.',adm:'*'}]}
 
 // ---------- pantalla ----------
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

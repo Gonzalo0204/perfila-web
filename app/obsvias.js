@@ -1,4 +1,4 @@
-/* Perfila · Observaciones GORE: qué cambia según la vía (window.PerfilaObsVia).
+/* Avra · Observaciones GORE: qué cambia según la vía (window.PerfilaObsVia).
    Un bloque por vía: quién revisa, qué plazo hay para responder, cómo se le explica la vía a la IA y qué términos son de otra vía.
    El motor (observaciones.js) y la pantalla (obsui.js) solo leen el bloque de la vía activa. Un plazo sin fuente no se supone: lo escribe el usuario.
    Navegador y Node (pruebas). */

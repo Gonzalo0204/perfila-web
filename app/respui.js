@@ -1,4 +1,4 @@
-/* Perfila · tarjetas de las tablas de respaldo en los pasos de la aplicación (window.PerfilaRespUI).
+/* Avra · tarjetas de las tablas de respaldo en los pasos de la aplicación (window.PerfilaRespUI).
    Solo dibuja: qué tablas pide cada vía y sus sumas salen de respaldo.js. La llama sec() de appflow.js.
    Cada tabla aparece en el paso cuyo capítulo la usa, así el botón "Ir" de las observaciones llega a ella. */
 window.PerfilaRespUI=(function(){
@@ -21,7 +21,7 @@ function una(P,k){const c=R.cfg(P)[k],B=R.BLOQUES[k],n=((P.resp||{})[k]||[]).len
  <div class="f wide"><label for="rpx-${k}">Pegar desde Excel</label><textarea id="rpx-${k}" rows="2" placeholder="Copia las celdas en Excel y pégalas aquí. Orden de las columnas: ${esc(cols.map(x=>x.t).join(', '))}"></textarea></div>
  <button type="button" class="btn ghost sm" style="margin:8px 0" data-rppega="${k}">Agregar las filas pegadas</button></details>`}
 function tarjetas(P,i){R.asegura(P);R.ORDEN.forEach(k=>{NEWROW['resp.'+k]=()=>R.nueva(projs[cur],k)});const L=bloques(P,i);if(!L.length)return '';
- return card('Tablas de respaldo',L.map(k=>una(P,k)).join(''),'Cada total del estudio sale de una de estas tablas y Perfila lo suma solo. La celda que quede vacía sale marcada como pendiente en el Word.')}
+ return card('Tablas de respaldo',L.map(k=>una(P,k)).join(''),'Cada total del estudio sale de una de estas tablas y Avra lo suma solo. La celda que quede vacía sale marcada como pendiente en el Word.')}
 function vivo(P){document.querySelectorAll('[data-rpp]').forEach(e=>{e.textContent=pie(P,e.dataset.rpp)});document.querySelectorAll('[data-rpe]').forEach(e=>{const [t,c]=est(P,e.dataset.rpe);e.textContent=t;e.className='tag '+(c==='ok'?'ok':'n')})}
 const pinta=()=>{touch();pintaSec(document.getElementById('sec'))};
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.rpd;if(!k||!cur)return;abiertas[e.target.open?'add':'delete'](cur+k)},true);

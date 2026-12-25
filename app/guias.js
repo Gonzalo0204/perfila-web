@@ -1,7 +1,7 @@
-/* Perfila · Guías expertas por tipología para los agentes (PerfilaGuia).
+/* Avra · Guías expertas por tipología para los agentes (PerfilaGuia).
    Cada punto: [tema, criterio, fuente + página, origen].
    Temas: arbol, oferta, dem, base, sol, terr, alt, oper, pol, dif (sección que lo usa), doc (antecedente que muestra el Normativo) y err (error típico que busca el Auditor).
-   Origen: '' = está en la norma o metodología citada; 'real' = observación hecha por un analista en una revisión real; 'inf' = conclusión de Perfila a partir de la norma citada, no una observación recibida.
+   Origen: '' = está en la norma o metodología citada; 'real' = observación hecha por un analista en una revisión real; 'inf' = conclusión de Avra a partir de la norma citada, no una observación recibida.
    A cada agente le llega solo lo de su sección y de la tipología del proyecto (tope MAX por sección), para no encarecer la IA. */
 (function(root){
 'use strict';
@@ -31,7 +31,7 @@ const FTE={
  S31:'Instructivo de proyectos menores a 5.000 UTM, Gobierno de Santiago (Res. Ex. 453/2026)',FRIL:'Instructivo FRIL 2026, Gobierno de Santiago (Res. Ex. 694/2026)',
  C33:'Circular N° 33 del Ministerio de Hacienda',F8:'Bases del FNDR 8% (varían por región y año)',
  OBS1:'Observaciones de un analista del MDSF a proyectos deportivos (RATE FI, 2026)',OBS2:'Observaciones de un Gobierno Regional a un proyecto de alumbrado menor a 5.000 UTM',
- EJ:'Estudios preinversionales municipales revisados por Perfila'};
+ EJ:'Estudios preinversionales municipales revisados por Avra'};
 
 /* RIS leídas desde el catálogo oficial de la app (catalogo_sni.json), que no conserva el número de página: se citan por documento. */
 const SIN_PAG='RCOS RSA RHO RBO RASR RASU RALL RPML RCI RPP RED2 RAD RSU RPA RCF RVM RCAM RMU RQB RBC RFV RDF RRI RMA RCP RCB RPD RJU RPJ RJJ RPE RTE RTU RAS RVI RSE RPU RVE RVN RAE RAN RFE RCX RPO REE RMI'.split(' ');
@@ -701,7 +701,7 @@ function paraObs(P,ks){const T=[...new Set((ks||[]).map(temaDe).filter(Boolean))
 const PAG=/^([A-Z0-9]+)(?:\s+(.*))?$/;
 /** Fuente legible: "Metodología General… , pág. 18-20". */
 function fuente(f){return String(f||'').split(/;\s*/).map(x=>{const m=x.match(PAG);return m&&FTE[m[1]]?FTE[m[1]]+(m[2]?', pág. '+m[2]:''):x}).join('; ')}
-const ORIGEN={norma:'Lo pide la norma',real:'Observación real de un analista',inf:'Recomendación de Perfila'};
+const ORIGEN={norma:'Lo pide la norma',real:'Observación real de un analista',inf:'Recomendación de Avra'};
 /** Antecedentes de la tipología para el Normativo (sin IA). */
 function requisitos(P){return puntos(P,'doc').slice(0,MAX).map(x=>({t:x.t,fuente:fuente(x.f),origen:ORIGEN[x.o],o:x.o}))}
 /** Qué guía usa el proyecto: nombre de la familia, o null si solo tiene la general. */

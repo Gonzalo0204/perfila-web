@@ -1,4 +1,4 @@
-/* Perfila · Análisis técnico después de cada tabla y gráfico del Word (núcleo compartido, window.PerfilaAnalisis).
+/* Avra · Análisis técnico después de cada tabla y gráfico del Word (núcleo compartido, window.PerfilaAnalisis).
    Lee las celdas de la tabla que se imprimió y escribe de 2 a 3 párrafos: qué muestran los datos, contra qué se comparan
    y qué decisión del proyecto condicionan. Lo hace el código, sin IA: cada cifra sale de la tabla o de la base comunal.
    Si a la tabla le faltan datos, el análisis dice cuáles, quién los entrega y qué cálculo cambian.

@@ -29,7 +29,7 @@ await ok('varios puntos: una unidad vecinal compartida cuenta una vez y se avisa
   assert.equal(PT.guardia(D, L, 1.5).length, 0);
   assert.deepEqual(plano(PT.guardia(D, L.concat(p(4, -32.995, -69.495)), 1.5).map((x) => x.cod)), ['P4']);
 });
-await ok('empate: si el costo de la alternativa 2 es una estimación de Perfila y la ventaja es menor al 5 %, se mantiene la obra presupuestada', async () => {
+await ok('empate: si el costo de la alternativa 2 es una estimación de Avra y la ventaja es menor al 5 %, se mantiene la obra presupuestada', async () => {
   const P = via('fril-veredas', { cant: 1800, montoEst: 141543360, mantCosto: 2600000 }), E = V.evalAlts(P);
   assert.equal(E.best, 0); assert.ok(E.empate, 'debe declararse el empate');
   const t = await word(P); assert.ok(t.includes(V.fraseEmpate(E).slice(0, 60)), 'el Word explica el empate');

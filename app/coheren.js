@@ -1,4 +1,4 @@
-/* Perfila · Coherencia entre capítulos del Word (genérica: vale para todas las vías).
+/* Avra · Coherencia entre capítulos del Word (genérica: vale para todas las vías).
    - fines y medios: el árbol de objetivos es el reflejo positivo del árbol de problemas. Un fin corrido de su efecto se realinea
      y nunca se imprime un efecto negativo como fin.
    - proceso: las alternativas se describen según el proceso SNI (un mejoramiento no es "construcción de nueva infraestructura").
@@ -24,7 +24,7 @@ function alinear(L,k){const V=(L||[]).map(x=>dato(x&&x[k])),n=V.length;if(n<3||V
  if(s1>=0.5&&s1>s0*1.5&&s1>s2)return V.map((_,i)=>V[i+1]||'');
  if(s2>=0.5&&s2>s0*1.5)return V.map((_,i)=>V[i-1]||'');
  return V}
-// Causas y efectos del catálogo de Perfila cuyo reflejo no sale bien por regla: frase exacta.
+// Causas y efectos del catálogo de Avra cuyo reflejo no sale bien por regla: frase exacta.
 const EXACTO=Object.fromEntries([
  ['Pérdida de valor y abandono del espacio público','Espacio público valorado y en uso permanente'],['Riesgos sanitarios','Menores riesgos sanitarios'],['Pérdida de identidad local','Identidad local fortalecida'],['Pérdida de la identidad cultural del territorio','Identidad cultural del territorio fortalecida'],
  ['Menores oportunidades de desarrollo en la primera infancia','Más oportunidades de desarrollo en la primera infancia'],['Menos opciones de trabajo y estudio para quienes cuidan','Más opciones de trabajo y estudio para quienes cuidan'],['Oferta de cupos concentrada fuera del sector','Cupos disponibles cerca del hogar'],
@@ -201,7 +201,7 @@ function supExcedida(P){const sup=supTerreno(P);if(!sup)return null;let m=null;(
 function anioOperacion(P){const c=P.crono||{},m=/^(\d{4})-(\d{1,2})/.exec(String(c.inicio||''));if(!m||!(P.gantt||[]).length)return 0;let fin=0;const PC=typeof PerfilaCore!=='undefined'?PerfilaCore:null;
  try{if(PC&&PC.calcularCronograma)fin=Math.max(0,...PC.calcularCronograma({inicio:c.inicio,plazo_dias:nume(c.dias)||null,actividades:P.gantt.map(g=>({actividad:String(g[0]||''),mes_inicio:nume(g[1]),mes_termino:nume(g[2])}))},1).actividades.map(a=>a.mes_termino))}catch(e){}
  if(!fin)fin=Math.max(0,...P.gantt.map(g=>nume(g[2])));return fin?+m[1]+Math.floor((+m[2]-1+fin)/12):0}
-// Recintos de la base de Perfila que están dentro del radio del catastro y no figuran en él. La app los carga en segundo plano.
+// Recintos de la base de Avra que están dentro del radio del catastro y no figuran en él. La app los carga en segundo plano.
 const FALTAN=new WeakMap();
 const metros=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.sqrt(x*x+y*y)*6371000};
 function radioCat(P){const ds=((P.ev||{}).cat||[]).filter(r=>r&&r[0]).map(r=>nume(r[3])).filter(x=>x>0);return ds.length?Math.min(1000,Math.max(400,Math.ceil(Math.max(...ds)/100)*100)):500}
