@@ -325,6 +325,7 @@ function completarA(P,CX,EX){const ed=P.edit||{};const L=x=>String(x||'').split(
 const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
 function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(cap,nivel,t,decide)=>O.push(decide?{cap,nivel,t,decide:1}:{cap,nivel,t});
  if(!M.nombre)add(0,'error','Falta el nombre de la iniciativa.');
+ if(typeof PerfilaAdm!=='undefined')O.push(...PerfilaAdm.observaciones(P));
  if(RSP())O.push(...RSP().avisos(P));
  {const z=typeof PerfilaPRC!=='undefined'?PerfilaPRC.aviso(P):'';if(z)O.push({cap:1,nivel:'aviso',t:z})}
  if(pptoGlobal(P))add(3,'aviso','El presupuesto está repartido en líneas globales, sin cantidades. Sube el Excel del presupuesto o escribe cada partida con su unidad, cantidad y precio. Mientras tanto el Word marca el total como referencial.');
@@ -342,19 +343,23 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
  // La reposición de pavimentos, veredas y soleras no tiene ese límite (punto 4 letra b), si no cambia la capacidad ni la materialidad.
  if(k==='cons'||k==='emerg'){if(!num(v.costoRepo))add(2,'error','Falta el costo de reposición del activo, necesario para verificar el límite del 30%.');else if(k==='emerg'?C.pctRepo>=0.3:C.pctRepo>0.3)add(2,'error',`El costo (${pct(C.pctRepo)} del costo de reposición) ${k==='emerg'?'llega al 30% o más: ya no es conservación de emergencia':'supera el 30%'} y debe postularse como proyecto al SNI con recomendación del MDSF.`)}
  // 20% de equipamiento sobre las obras civiles (Oficio Circular N° 33/2009, punto 4).
- if(k==='cons'&&C.eqp&&C.cd-C.eqp>0&&C.eqp/(C.cd-C.eqp)>0.2)add(3,'aviso',`El equipamiento equivale al ${pct(C.eqp/(C.cd-C.eqp))} de las obras civiles. La Circular N° 33 permite hasta 20%: lo que exceda se postula aparte, como compra de activos (Subtítulo 29).`);
+ if(k==='cons'&&VC()){const q=VC().equip20(C.pa);if(q.pct>0.2)add(3,'error',q.ob>0?`El equipamiento equivale al ${pct(q.pct)} de las obras civiles. La Circular N° 33 permite hasta 20%: lo que exceda se postula aparte, como compra de activos (Subtítulo 29).`:'El presupuesto solo tiene equipamiento, sin obras civiles. En una conservación el equipamiento llega hasta 20% de las obras civiles (Circular N° 33, punto 4): esta compra se postula como activos (Subtítulo 29).')}
+ if(k==='emerg'&&(v.docs||{}).decreto!=='ok'){add(5,'error','Falta el decreto de zona afectada por catástrofe, o la resolución que califica la emergencia (NIP 2026, 2.4.2.4). Sin ese documento no se puede postular como conservación de emergencia.');O[O.length-1].sigue=true}
  if(v.via==='c33'&&(k==='cons'||k==='vial')&&(v.ofertaBuena===undefined||v.ofertaBuena===''||v.ofertaBuena===null)&&!(typeof PerfilaOferta!=='undefined'&&PerfilaOferta.calc(P).definida))add(1,'aviso',`Indica cuántos ${T.unidad||'m²'} de lo existente están hoy en buen estado (0 si todo está deteriorado). Con ese dato se calcula el déficit del diagnóstico.`);
  if(k==='anf'&&accNombre(M.nombre)==='Adquisición'&&!v.accion&&(v.problemas||[]).includes('obsoleto')&&!(v.problemas||[]).includes('sinEquipo')&&(v.activoAnio||v.activoEstado))add(0,'aviso','El nombre dice "Adquisición", pero tus respuestas indican que se reemplaza un activo que ya existe. Si es así, usa "Reposición" en el nombre: en ese caso se piden además el certificado de mal estado, los costos de mantención y el compromiso de dar de baja el activo antiguo.');
  if(k==='anf'&&!num(v.arrAnual))add(2,'aviso','La Circular N° 33 pide comparar comprar con arrendar. Ingresa cuánto costaría al año arrendar un bien equivalente.');
  if(k==='estudio'){if(!String(v.tdrObjetivo||'').trim())add(2,'aviso','Falta el objetivo del estudio según los términos de referencia.');if(!lines(v.tdrProductos).length)add(2,'aviso','Faltan los productos que entregará el estudio (informes, planos, bases de datos).')}
  if(!C.monto)add(3,'error','Falta el presupuesto.');
  if(v.via==='fril'&&C.totUTM>num(v.umbralUTM))add(3,'error',`El costo total (${fmt(C.totUTM)} UTM) supera el máximo FRIL de ${fmt(num(v.umbralUTM))} UTM de tu región.`);
+ {const z=v.via==='fril'&&VC()?VC().plazoFril(M.region||(P.claves||{}).region):null;if(z){if(num(v.plazo)>z.max)add(4,'error',`El plazo de ejecución de ${fmt(num(v.plazo))} meses supera el máximo de ${z.max} meses del ${z.fuente}.`);
+  if(new Date().toISOString().slice(0,10)>z.cierre)add(0,'aviso',`El ${z.fuente} recibió postulaciones hasta el ${z.cierre.split('-').reverse().join('-')}. Antes de postular, confirma las fechas y las reglas del próximo llamado.`)}}
  if(v.via==='c33'&&C.totUTM>7000)add(3,'aviso','Sobre 7.000 UTM la aprobación pasa por el Consejo Regional.');
  if(v.via==='f8'){if(num(v.montoMax)&&C.solicitado>num(v.montoMax))add(3,'error',`El monto solicitado supera el máximo de la línea ($${fmt(num(v.montoMax))}).`);
   if(num(v.topeHonor)&&C.total&&C.cats.honor/C.total*100>num(v.topeHonor))add(3,'error',`Los honorarios superan el tope de ${num(v.topeHonor)}% de las bases.`);
   if(num(v.topeEquip)&&C.total&&C.cats.equip/C.total*100>num(v.topeEquip))add(3,'error',`El equipamiento supera el tope de ${num(v.topeEquip)}% de las bases.`);
-  if(!C.cats.difusion)add(3,'aviso','Las bases suelen exigir un ítem de difusión con los logos del Gobierno Regional.');
-  const B8=VC()?VC().base8(M.region||(P.claves||{}).region,v.tip,C.solicitado):null;
+  if(VC())O.push(...VC().avisos8(P,C));
+  if(!C.cats.difusion&&!(VC()&&VC().esRM(M.region||(P.claves||{}).region)))add(3,'aviso','Las bases suelen exigir un ítem de difusión con los logos del Gobierno Regional.');
+  const B8=VC()?VC().base8(M.region||(P.claves||{}).region,v.tip,C.solicitado,v.comunas):null;
   if(!B8){if(!num(v.montoMax))add(3,'aviso','Ingresa el monto máximo de la línea según las bases de tu región.')}
   else if(C.total){const pD=C.cats.difusion/C.total*100,pE=C.cats.equip/C.total*100,p1=x=>fmt1(x)+'%';
    if(!num(v.montoMax)&&C.solicitado>B8.max)add(3,'error',`El monto solicitado supera el máximo de $${fmt(B8.max)} de las ${B8.fuente}.`);
@@ -405,7 +410,7 @@ function generar(P,soloVacios){
   put(v,'difusionTxt','La difusión se realizará mediante pendones, afiches y redes sociales de la organización, incluyendo la leyenda y los logos del Gobierno Regional y del Consejo Regional, según lo exigen las bases.');
   const pl=Math.max(2,num(v.plazo)||6);
   if(!soloVacios||!(v.actividades||[]).length)v.actividades=[['Lanzamiento y convocatoria',1,'Difusión del proyecto e inscripción de participantes'],['Ejecución de talleres o actividades',2,`Sesiones periódicas entre el mes 2 y el mes ${pl-1}`],[F8?F8.cierre:'Actividad de cierre',pl,'Cierre del proyecto con la presentación de sus resultados'],['Rendición de cuentas',pl,'Rendición técnica y financiera al Gobierno Regional']];
-  if(num(v.montoEst)&&T.items&&(!soloVacios||!(v.items||[]).length)){let base=num(v.montoEst);if(num(v.montoMax)&&base-num(v.aporte)>num(v.montoMax))base=num(v.montoMax)+num(v.aporte);const B8=VC()?VC().base8(M.region||K.region,v.tip,base-num(v.aporte)):null;v.items=(B8?VC().items8(T.items,B8):T.items).map(([n,c,w])=>[n,c,1,Math.floor(base*w/100)])}
+  if(num(v.montoEst)&&T.items&&(!soloVacios||!(v.items||[]).length)){let base=num(v.montoEst);if(num(v.montoMax)&&base-num(v.aporte)>num(v.montoMax))base=num(v.montoMax)+num(v.aporte);const B8=VC()?VC().base8(M.region||K.region,v.tip,base-num(v.aporte),v.comunas):null;v.items=(B8?VC().items8(T.items,B8):T.items).map(([n,c,w])=>[n,c,1,Math.floor(base*w/100)])}
   if(!soloVacios||!(P.gantt||[]).length)P.gantt=ganttDe(P);
  }else{
   const inst=conArt(M.institucion)||'la institución',tema=low(lug.replace(/^(de|del|sobre|para)\s+/i,''))||'[tema del estudio]',puntos=/^(luminarias|refugios)$/.test(u);

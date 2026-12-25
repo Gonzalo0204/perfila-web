@@ -1,6 +1,6 @@
 // tests/test_via_c33.js — solo Circular 33: límites por tipo, compra de activos, estudios y texto propio (node tests/test_via_c33.js).
 import assert from 'assert/strict';
-import { ctx, V, via, word, limpio, sin, estados, errores, ok, fin } from './via_comun.js';
+import { ctx, V, via, word, limpio, sin, estados, errores, obs, admisible, ok, fin } from './via_comun.js';
 console.log('\n=== Vía Circular 33 ===');
 const AJENOS = [/\bFRIL\b/, /FNDR 8/, /recomendación satisfactoria/i, /5\.000 UTM/, /bases del concurso/i];
 const COT = { cant: 2, cotiz: [['Proveedor A', 95000000, 8, 9000000], ['Proveedor B', 99000000, 8, 8000000], ['Proveedor C', 92000000, 8, 11000000]] };
@@ -35,5 +35,21 @@ await ok('una conservación no promete rebajes ni obras nuevas de accesibilidad,
   const idx = [{ n: 'descripcion de las obras', full: '5.3. Descripción de las obras' }, { n: 'presupuesto', full: '9. Presupuesto' }];
   assert.match(ctx.PerfilaCoh.refsTema('El monto de inversión se detalla en la sección "5.3. Descripción de las obras".', idx), /"9\. Presupuesto"/);
   assert.match(ctx.PerfilaCoh.refsTema('Las obras se describen en "5.3. Descripción de las obras".', idx), /5\.3/);
+});
+await ok('admisibilidad: cada tipo de la Circular 33 pregunta solo lo suyo', () => {
+  const L = { 'c33-cons': ['c33_sup'], 'c33-vial': ['c33_mat', 'c33_nueva'], 'c33-veh': ['c33_obra', 'c33_parte'], 'c33-est': ['c33_estobra', 'c33_estcompra'], 'c33-emerg': ['c33_total', 'c33_resp'] };
+  for (const [tip, K] of Object.entries(L)) admisible(via(tip, TIPS[tip] || { cant: 100, montoEst: 5e7 }), K, 'error', /Circular N° 33|NIP 2026/);
+  const reg = (tip, r) => ctx.PerfilaAdm.lista(via(tip, TIPS[tip], r)).map((x) => x.k);
+  assert.ok(reg('c33-cons', 'Biobío').includes('c33_manten')); assert.ok(!reg('c33-cons', 'Los Lagos').includes('c33_manten'));
+  assert.ok(reg('c33-veh', 'Antofagasta').includes('c33_cotvig')); assert.ok(!reg('c33-veh', 'Los Lagos').includes('c33_cotvig'));
+});
+await ok('conservación: 20 % de equipamiento y equipos sobre las obras civiles, con la misma cifra en la planilla', () => {
+  const P = via('c33-cons', TIPS['c33-cons']), p = (e) => { P.v.montoEst = 0; P.v.partidas = [['Techumbre', 'gl', 1, 1e8], ['Equipos de clima', 'gl', 1, e]]; return errores(P); };
+  assert.ok(!/equipamiento equivale/.test(p(2e7))); assert.match(p(2.1e7), /equipamiento equivale al 21/);
+  P.v.partidas = [['Equipamiento de oficina', 'gl', 1, 2e7]]; assert.match(errores(P), /sin obras civiles/);
+});
+await ok('emergencia: sin el decreto o la resolución queda un error que no impide seguir', () => {
+  const P = via('c33-emerg', { cant: 100, montoEst: 5e7, costoRepo: 5e8 }), d = () => obs(P).find((o) => /^Falta el decreto/.test(o.t));
+  assert.equal(d().nivel, 'error'); assert.equal(d().sigue, true); P.v.docs = { decreto: 'ok' }; assert.equal(d(), undefined);
 });
 fin('Circular 33');

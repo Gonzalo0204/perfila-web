@@ -99,6 +99,7 @@ function conRecintos(P, d) {
 
 function desdeVia(P, linea) {
   const v = P.v, K = P.claves || {};
+  const adm = (k) => (P.adm || {})[k] === 'si'; // respuestas de la pregunta de admisibilidad (app/admis.js)
   const d = comunes(P, linea);
   let presupuesto = [];
   if (ACTIVOS_C33.includes(v.tip)) {
@@ -113,7 +114,7 @@ function desdeVia(P, linea) {
     d.cotizaciones_respaldo = cot.length;
     d.tipo_activo = v.tip === 'c33-mob' ? 'equipamiento' : 'equipos';
     d.proveedor_unico = Boolean(v.provUnico);
-    d.incluye_obra_civil = false;
+    d.incluye_obra_civil = adm('c33_obra');
   } else {
     const pa = (v.partidas || []).map((r) => ({ partida: txt(r[0]), base: num(r[2]) * num(r[3]) })).filter((r) => r.partida && r.base > 0);
     const cd = pa.reduce((a, r) => a + r.base, 0);
@@ -139,9 +140,11 @@ function desdeVia(P, linea) {
     proceso: txt(v.accion),
     etapa: 'ejecucion',
     terreno: { propio: 'Terreno municipal propio', comodato: 'Terreno en comodato o concesión', concesion: 'Terreno en comodato o concesión', bnup: 'Bien nacional de uso público', compra: 'Terreno por adquirir' }[terreno] || terreno,
-    terreno_regularizado: terreno !== 'compra',
-    es_fraccionamiento: false,
-    es_mantencion: false,
+    terreno_regularizado: terreno !== 'compra' && !adm('fril_terr'),
+    es_fraccionamiento: adm('fril_frac'),
+    es_mantencion: adm('fril_mant'),
+    aumenta_superficie: adm('c33_sup') || undefined,
+    cambia_materialidad: adm('c33_mat') || undefined,
     beneficiarios_directos: num(v.benefDir) || undefined,
     beneficiarios_indirectos: num(v.benefInd) || undefined,
     situacion_actual: txt(v.situacion),

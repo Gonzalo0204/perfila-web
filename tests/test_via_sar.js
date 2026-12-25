@@ -79,4 +79,8 @@ await ok('el fundamento calculado sigue a los costos; el que escribió el formul
   const P = sar(48000), A = ctx.PerfilaAg; P.textos.altJust = A.altJustSar(P); P.edit = { 'textos.altJust': 1 }; const t0 = P.textos.altJust; P.op.bys = 2e8; A.corregirTodo(P, G);
   assert.notEqual(P.textos.altJust, t0); assert.equal(P.textos.altJust, A.altJustSar(P)); P.textos.altJust = 'Oración propia. ' + t0; A.corregirTodo(P, G); assert.equal(P.textos.altJust, 'Oración propia. ' + A.altJustSar(P)); P.textos.altJust = 'Texto propio con $1.000.'; P.op.bys = 3e8; A.corregirTodo(P, G); assert.equal(P.textos.altJust, 'Texto propio con $1.000.');
 });
+await ok('avisa si falta la visación del Ministerio de Salud y no hace preguntas de otras tipologías', () => {
+  const P = sar(35000), v = () => obs(P).some((o) => /visación del Ministerio de Salud/.test(o.t)); assert.ok(v()); P.ris[0][1] = 'Adjunto'; assert.ok(!v());
+  assert.equal(ctx.PerfilaAdm.lista(P).length, 0); assert.ok(!obs(P).some((o) => /exento de la evaluación/.test(o.t)));
+});
 fin('SAR');

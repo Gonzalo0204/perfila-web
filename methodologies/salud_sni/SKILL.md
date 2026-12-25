@@ -24,6 +24,10 @@ Fuente: Metodología APS 2025 y RIS Atención Primaria 2026.
 - El SAR contiguo no afirma que se aprovechan recintos existentes: eso se escribe solo si el formulador lo respalda.
 - Si las alternativas tienen el mismo costo equivalente por atención, se elige por el terreno y la localización, nunca "por menor costo".
 
+## Avisos de admisibilidad en la app
+- **SAR** (`observaciones` en `app/gen.js`): avisa si falta la visación del Ministerio de Salud. No tiene preguntas en el paso 1.
+- **CESFAM, CECOSF y posta** (`admis` en `app/aps.js`): población que no es la validada por FONASA, urgencia o extensión horaria en la demanda, y diseño y ejecución juntos. Son errores.
+
 ## Tablas de respaldo
 SAR (`respaldo(P)` en `app/gen.js`) y CESFAM (`app/aps.js`, sobre las del SNI) piden: perfil epidemiológico, recintos actuales, programa recinto por recinto, dotación y turnos, equipos, obras, consultorías, normas del terreno y Normas Técnicas Básicas (Decreto N° 58/2008). CESFAM agrega la mantención por tarea.
 - Epidemiología y Decreto N° 58/2008 son solo de salud.

@@ -1,6 +1,6 @@
 // tests/test_via_fril.js — solo FRIL: tope, texto propio, planilla, estados y varios puntos (node tests/test_via_fril.js).
 import assert from 'assert/strict';
-import { ctx, V, via, word, limpio, sin, estados, errores, motor, ok, fin, plano } from './via_comun.js';
+import { ctx, V, via, word, limpio, sin, estados, errores, obs, admisible, motor, ok, fin, plano } from './via_comun.js';
 console.log('\n=== Vía FRIL ===');
 // Términos de otras vías que un Word FRIL no puede traer.
 const AJENOS = [/Circular N° 33/, /30% del costo de reposición/, /FNDR 8/, /recomendación satisfactoria/i, /Subtítulo 31/, /bases del concurso/i, /metodología de salud/i];
@@ -50,5 +50,17 @@ await ok('un monto con coma en lugar de punto se corrige sin cambiar la cifra, y
 await ok('si falta el cronograma lo proponen los agentes; los montos y documentos del proyecto no se estiman', () => {
   const P = via('fril-sede'), E = motor(P), antes = JSON.stringify(P.v), g = JSON.stringify(P.gantt); P.gantt = []; const r = ctx.PerfilaAg.corregirTodo(P, E);
   assert.equal(JSON.stringify(P.gantt), g); assert.ok(r.log.some((x) => x.campo === 'gantt')); assert.equal(E.estimar(P).length, 0); assert.equal(JSON.parse(antes).montoEst, P.v.montoEst);
+});
+await ok('admisibilidad: en la Región Metropolitana bloquea y cita su instructivo; en otra región solo avisa y no lo cita', () => {
+  const K = ['fril_frac', 'fril_mant', 'fril_eriazo', 'fril_serv', 'fril_compra', 'fril_lucro', 'fril_terr'];
+  const rm = via('fril-veredas', { cant: 900, montoEst: 1e8 }, 'Metropolitana de Santiago'), otra = via('fril-veredas', { cant: 900, montoEst: 1e8 });
+  admisible(rm, K, 'error', /694\/2026/); admisible(otra, K, 'aviso', /^Por lo general, el FRIL .* instructivo de tu región/);
+  sin(obs(otra).map((o) => o.t).join('\n'), [/694/, /Región Metropolitana/, /Circular N° 33/], 'FRIL de otra región');
+});
+await ok('plazo: 12 meses en la Región Metropolitana; en otra región no se supone un máximo', () => {
+  const v = (plazo) => ({ cant: 900, montoEst: 1e8, plazo });
+  assert.ok(!/plazo de ejecución/.test(errores(via('fril-veredas', v(12), 'Metropolitana de Santiago'))));
+  assert.match(errores(via('fril-veredas', v(13), 'Metropolitana de Santiago')), /13 meses supera el máximo de 12/);
+  assert.ok(!/plazo de ejecución/.test(errores(via('fril-veredas', v(13)))));
 });
 fin('FRIL');

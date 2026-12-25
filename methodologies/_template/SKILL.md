@@ -16,6 +16,9 @@
 ## Reglas propias
 1. [Regla, con su código QA y su fuente.]
 
+## Avisos de admisibilidad en la app
+[Condiciones que se preguntan en el paso 1, en la función `admis(P)` del archivo de la vía, con su fuente y su región. Las arma `app/admis.js`. Los límites que salen de un número van en las observaciones de la vía.]
+
 ## Tablas de respaldo
 [Tablas que pide la vía, en su función `respaldo(P)`. Las arma, suma y marca `app/respaldo.js`.]
 
