@@ -203,6 +203,7 @@ function observaciones(P,C){
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)){const np=PerfilaS31.docs(P).filter(([k])=>PerfilaS31.estadoDoc(P,k).st==='pend').length;if(np)add(11,'aviso',`${np===1?'Queda 1 antecedente':`Quedan ${np} antecedentes`} de la carpeta digital del BIP por adjuntar.`)}
  else if(R.length&&pend)add(11,'aviso',`${pend===1?'Queda 1 antecedente':`Quedan ${pend} antecedentes`} RIS de la etapa de ${etapaNom(g.etapa).toLowerCase()} por adjuntar.`);
  if(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P))O.push(...PerfilaS31.observaciones(P));
+ else{if(typeof PerfilaAdm!=='undefined')O.push(...PerfilaAdm.observaciones(P));const A=C.alts[C.best],x=avisoExento(A?A.invM:0);if(x)add(0,'aviso',x);O.push(...avisosDep(P,C))}
  if(RSP())O.push(...RSP().avisos(P));
  {const z=typeof PerfilaPRC!=='undefined'?PerfilaPRC.aviso(P):'';if(z)O.push({cap:7,nivel:'aviso',t:z})}
  if(typeof PerfilaCoh!=='undefined')O.push(...PerfilaCoh.avisos(P,{oferta:6,terreno:7,base:5}));
@@ -589,6 +590,26 @@ function mkFUG(E){const {P_,X3,com}=E;
   if(k==='municipio'){const F=N.com&&N.com.fin;if(F&&F.ing)out.push(P_(`La dependencia del Fondo Común Municipal (${fmt1(F.fcm/F.ing*100)}% de los ingresos) ${F.fcm/F.ing>0.5?'es alta, lo que limita la capacidad municipal para financiar la operación y obliga a precisar el compromiso de financiamiento':'es moderada, lo que indica capacidad para complementar el financiamiento de la operación'}.`))}
   return out}
  return FUG}
-const API={respaldo,cierre,estimar,estCampos:()=>[EST2],refAlt,edadDe,pobUV,politicaDe,alcanceDe,coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
+// ---------- condiciones de admisibilidad del SNI (admis.js arma la pregunta del paso 1). No valen para el menor a 5.000 UTM. ----------
+// RIS Deportes 2026, 3.1 a 3.3: las mismas cifras de core/modalidades/sni.json → deporte.
+const DEPO={horizonte:20,medianaMax:55000,cae:.075,caeAlta:.12};
+function admis(P){const g=P.g||{},L=[];if(!tipo(g.tip))return L;
+ if((g.etapa||'ejecucion')==='ejecucion')L.push({k:'sni_diseno',q:'¿El diseño tiene más de 3 años desde su aprobación?',t:'El diseño tiene más de 3 años desde su aprobación',h:'La institución técnica debe validar que sigue vigente',n:'aviso',m:'El diseño tiene más de 3 años: antes de postular, la institución técnica debe validar que cumple la normativa vigente (NIP 2026, 2.2.4).'});
+ if(g.tip==='deporte')L.push(
+  {k:'dep_aforo',t:'Tendrá capacidad para más de 500 espectadores en un recinto cerrado, o más de 1.500 en uno abierto',n:'aviso',m:'Por su capacidad de público, el recinto es de escala mayor: evalúa por separado a los deportistas y a los espectadores (RIS Deportes 2026, 3.2).'},
+  {k:'dep_alta',t:'Es un recinto de alta competencia: más de 1.500 espectadores en uno cerrado, o más de 2.500 en uno abierto',n:'aviso',m:'Un recinto de alta competencia se evalúa por separado para deportistas y espectadores (RIS Deportes 2026, 3.1.3).'});
+ return L}
+// UTM con que se compara el costo: la del 1 de enero del año presupuestario, la misma de las demás vías.
+const utmRef=()=>{const S=typeof PerfilaS31!=='undefined'?PerfilaS31:null;return S?num(S.PRESETS.rm.utm):0};
+/** Bajo 5.000 UTM la iniciativa está exenta de la evaluación del MDSF (NIP 2026, 2.1.2). Vale para todo el SNI, también para el SAR. */
+function avisoExento(monto){const u=utmRef();return monto>0&&u&&monto/u<5000?`El proyecto cuesta ${fmt(monto/u)} UTM. Bajo 5.000 UTM está exento de la evaluación del MDSF (NIP 2026, 2.1.2): revisa si conviene postularlo como proyecto menor a 5.000 UTM.`:''}
+/** Deporte por el SNI: costo por usuario y horizonte de la metodología. */
+function avisosDep(P,C){const g=P.g,O=[],A=C.alts[C.best],u=utmRef(),AD=typeof PerfilaAdm!=='undefined'?PerfilaAdm:null,alta=AD&&AD.si(P,'dep_alta');if(g.tip!=='deporte'||!A)return O;
+ const max=alta?DEPO.caeAlta:DEPO.cae,d=x=>String(x).replace('.',',');
+ if(A.invM&&A.ind&&u&&A.ind/u>max)O.push({cap:8,nivel:'aviso',t:`El costo anual por usuario-hora ($${fmt(A.ind)}) supera el máximo referencial de ${d(max)} UTM ($${fmt(max*u)}) para ${alta?'alta competencia':'este tipo de recinto'}, según el RIS Deportes 2026. Revisa la demanda y los costos: el analista lo va a observar.`});
+ if(C.H!==DEPO.horizonte)O.push({cap:8,nivel:'aviso',t:`La metodología de deportes evalúa a ${DEPO.horizonte} años y el estudio usa ${C.H}.`});
+ if(u&&A.invM/u>DEPO.medianaMax&&!(AD&&(alta||AD.si(P,'dep_aforo'))))O.push({cap:8,nivel:'aviso',t:'Sobre 55.000 UTM el recinto es de escala mayor: evalúa por separado a los deportistas y a los espectadores (RIS Deportes 2026, 3.2).'});
+ return O}
+const API={admis,avisoExento,respaldo,cierre,estimar,estCampos:()=>[EST2],refAlt,edadDe,pobUV,politicaDe,alcanceDe,coefDe,sinDemanda,fraseDem,vidaObra,tablaOferta,indicadorNom,cifrasDemanda,recintosCat,etiqueta,VIDA,PCPS,pcpsDet,vrMDSF,vrAnios,setCat,tipo,esGen,nuevoG,calc,observaciones,generar,doc,risItems,PROB,ETAPAS,etapaNom,FSOC,mkFUG};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaG2=API;
 })(typeof window!=='undefined'?window:globalThis);

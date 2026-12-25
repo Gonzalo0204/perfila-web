@@ -33,7 +33,7 @@ const QA = {
   circular_33_conservacion(x) {
     const { projectData, matriz, errors, warnings } = x, C = CFG.circular_33_conservacion;
     const m2 = num(projectData.aumento_superficie_m2);
-    if (m2 > 0) errors.push(`[QA-C33C-01 SUPERFICIE] Una Conservación por Circular 33 no puede aumentar superficie (se detectó: ${m2} m²).`);
+    if (m2 > 0 || projectData.aumenta_superficie) errors.push(`[QA-C33C-01 SUPERFICIE] Una Conservación por Circular 33 no puede aumentar la superficie ni cambiar el destino${m2 > 0 ? ` (se detectó: ${m2} m²)` : ''}: es una Ampliación u otro proceso (NIP 2026, 2.2.2.3).`);
     if (!projectData.es_pavimento) topeReposicion(x, 'QA-C33C-02 COSTO DE REPOSICIÓN', C.max_costo_reposicion, 'Postúlala como proyecto al SNI.');
     if (projectData.es_pavimento && projectData.cambia_materialidad) errors.push('[QA-C33C-05 PAVIMENTOS] La conservación de pavimentos y veredas no puede cambiar la materialidad ni la capacidad de la vía (Oficio Circular N° 33, 4 letra b).');
     const eq = matriz.presupuesto.por_categoria.filter((c) => c.categoria === 'equipamiento' || c.categoria === 'equipos').reduce((a, c) => a + c.monto_clp, 0);

@@ -1,6 +1,6 @@
 // tests/test_via_f8.js — solo FNDR 8 %: monto máximo, plazo y texto propio de actividades (node tests/test_via_f8.js).
 import assert from 'assert/strict';
-import { ctx, V, via, word, limpio, sin, estados, errores, obs, motor, ok, fin } from './via_comun.js';
+import { ctx, V, via, word, limpio, sin, estados, errores, obs, admisible, motor, ok, fin } from './via_comun.js';
 console.log('\n=== Vía FNDR 8 % ===');
 const AJENOS = [/\bFRIL\b/, /Circular N° 33/, /recomendación satisfactoria/i, /\bRATE\b/, /ficha IDI/i, /costo anual equivalente/i, /\bVAC\b/, /permiso de edificación/i, /5\.000 UTM/];
 const B = { montoEst: 8000000, montoMax: 8000000, org: { nombre: 'Club Ficticio', rut: '65.000.000-0' } };
@@ -26,5 +26,23 @@ await ok('montos y topes de las bases de la Región Metropolitana, que no pasan 
 await ok('si falta el cronograma lo proponen los agentes; los montos y documentos del proyecto no se estiman', () => {
   const P = via('f8-social'), E = motor(P), antes = JSON.stringify(P.v), g = JSON.stringify(P.gantt); P.gantt = []; const r = ctx.PerfilaAg.corregirTodo(P, E);
   assert.equal(JSON.stringify(P.gantt), g); assert.ok(r.log.some((x) => x.campo === 'gantt')); assert.equal(E.estimar(P).length, 0); assert.equal(JSON.parse(antes).montoEst, P.v.montoEst);
+});
+const RM = 'Metropolitana de Santiago', M8 = { montoEst: 8000000, org: { nombre: 'Club Ficticio', rut: '65.000.000-0', tipo: 'Club deportivo', antig: '3' } };
+await ok('admisibilidad: las prohibiciones de la Región Metropolitana no se preguntan ni se citan en otra región', () => {
+  admisible(via('f8-social', M8), ['f8_lucro'], 'error', /sin fines de lucro/);
+  admisible(via('f8-social', M8, RM), ['f8_lucro', 'f8_otra', 'f8_entrada', 'f8_fondos', 'f8_estudio', 'f8_veh', 'f8_sede', 'f8_cel', 'f8_rel', 'f8_fuera'], 'error');
+  sin(obs(via('f8-social', M8)).map((o) => o.t).join('\n'), [/138\/2026/, /Región Metropolitana/], 'otra región');
+});
+await ok('Región Metropolitana: antigüedad, municipio, difusión, administración, comunas y seguridad psicosocial', () => {
+  const e = (tip, f, reg = RM) => { const P = via(tip, structuredClone(M8), reg); f(P.v); return errores(P); };
+  assert.ok(!/antigüedad|municipalidad|difusión/i.test(e('f8-social', () => {})), e('f8-social', () => {}));
+  assert.match(e('f8-social', (v) => { v.org.antig = '1'; }), /1 año de antigüedad/); assert.ok(!/antigüedad/.test(e('f8-social', (v) => { v.org.antig = '1'; }, 'Los Lagos')));
+  assert.match(e('f8-social', (v) => { v.org.tipo = 'Municipalidad'; }), /Una municipalidad solo/); assert.ok(!/Una municipalidad solo/.test(e('f8-cultura', (v) => { v.org.tipo = 'Municipalidad'; })));
+  assert.match(e('f8-social', (v) => { v.items = v.items.filter((r) => r[1] !== 'difusion'); }), /Falta el ítem de difusión/);
+  assert.match(e('f8-social', (v) => { v.items.push(['Gastos administrativos', 'gestion', 1, 150000]); }), /máximo de \$100\.000/);
+  assert.match(e('f8-social', (v) => { v.comunas = 1; v.items = [['Monitor', 'honor', 1, 12000000], ['Afiches', 'difusion', 1, 900000]]; }), /máximo de \$10\.000\.000/);
+  assert.match(e('f8-social', (v) => { v.comunas = 3; }), /menor que el mínimo de \$10\.000\.001/);
+  const S = via('f8-seguridad', structuredClone(M8), RM); S.v.items = [['Cámaras', 'equip', 1, 6000000], ['Monitor', 'honor', 1, 1500000], ['Afiches', 'difusion', 1, 500000]];
+  assert.ok(obs(S).some((o) => o.nivel === 'aviso' && /psicosocial/.test(o.t)));
 });
 fin('FNDR 8 %');

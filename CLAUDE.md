@@ -42,6 +42,8 @@ Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` 
 
 Los anexos, la unidad responsable de cada dato y su impacto los declara la función `cierre(P)`, en los mismos archivos que `respaldo(P)`.
 
+Las condiciones que impiden postular se preguntan en el paso 1 y las declara la función `admis(P)`: `viascfg.js` (FRIL, Circular 33 y FNDR 8 %), `gen2.js` (SNI y deporte) y `aps.js` (CESFAM). El menor a 5.000 UTM usa su lista `EXCL` de `s31.js` y el SAR no tiene preguntas. Una regla regional bloquea y se cita solo en su región: en las demás avisa sin citarla, o no se pregunta. **Toda regla nueva de `core/modalidades/` lleva su aviso en la app**, porque el usuario solo ve la app.
+
 ### Core compartido
 
 | Parte | Archivos |
@@ -52,6 +54,7 @@ Los anexos, la unidad responsable de cada dato y su impacto los declara la funci
 | Tablas de respaldo: armar, sumar, marcar e imprimir | `app/respaldo.js`, `respui.js` (tarjetas en los pasos) |
 | Análisis después de cada tabla y figura, sin IA | `app/analisis.js` (motor y vocabulario por sector), `analistab.js` (textos por tabla) |
 | Índice de anexos y hoja de ruta de cierre de brechas | `app/cierre.js` (lo propio de cada vía, en su `cierre(P)`) |
+| Pregunta de admisibilidad del paso 1 y sus observaciones | `app/admis.js` (las condiciones, en `admis(P)` de cada vía) |
 | Crecimiento de la población entre censos | `app/crecim.js` |
 | Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` (zona del Plan Regulador y si admite el uso del proyecto) |
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
@@ -72,7 +75,7 @@ Los anexos, la unidad responsable de cada dato y su impacto los declara la funci
 
 ### Agregar o cambiar una modalidad
 
-1. Regla y códigos QA en `core/modalidades/<vía>.js`. Valores con su fuente en su `.json`.
+1. Regla y códigos QA en `core/modalidades/<vía>.js`. Valores con su fuente en su `.json`. Su aviso en la app, en `admis(P)` o en las observaciones de la vía.
 2. Si es nueva, súmala en `core/modalidades/index.js` y crea su carpeta en `methodologies/` desde `_template/`.
 3. Agrega su caso válido, sus límites y su huella en `tests/test_modalidades.js`.
 4. Actualiza su `SKILL.md` y la tabla de arriba.
@@ -158,6 +161,7 @@ node tests/test_via_c33.js           # app: solo Circular 33
 node tests/test_via_f8.js            # app: solo FNDR 8 %
 node tests/test_via_sar.js           # app: solo SAR
 node tests/test_via_sni.js           # app: solo SNI sobre 5.000 UTM
+node tests/test_via_s31.js           # app: solo menor a 5.000 UTM
 ```
 
 Las pruebas de la app de una sola vía se llaman `tests/test_via_<vía>.js` y comparten el apoyo `tests/via_comun.js`. Cada una revisa límites, textos sin frases rotas ni términos de otra vía, estado de los antecedentes y cifras iguales en Word y planilla. Tras una falla, repite solo las que fallaron.

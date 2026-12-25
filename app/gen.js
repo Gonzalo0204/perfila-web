@@ -224,6 +224,8 @@ function observaciones(P,C){
  if(P.alts.some((a,i)=>i!==C.best&&a.cambiaLocalizacion))add(11,'aviso','Una alternativa cambia la localización: según el Apéndice 3 debería sumar costo usuario, lo que aumenta su CEA.');
  if(!num(P.alts[C.best]?.valorTerreno))add(11,'aviso','La alternativa seleccionada no valora el terreno. La metodología pide valorarlo si tiene uso alternativo; confirma el criterio con la SEREMI.');
  if(!String(P.fin.respaldoMinsal).trim()&&C.finTot[1])add(12,'aviso','El aporte MINSAL debe respaldarse con el convenio o el marco presupuestario de la Subsecretaría de Redes Asistenciales.');
+ if(P.ris.some(r=>/visaci[oó]n MINSAL/i.test(r[0])&&/adjuntar/i.test(r[1])))add(13,'aviso','Falta el oficio de visación del Ministerio de Salud (pertinencia). Pídelo primero: es un antecedente obligatorio del SAR (RIS Atención Primaria 2026).');
+ {const x=typeof PerfilaG2!=='undefined'&&PerfilaG2.avisoExento?PerfilaG2.avisoExento(C.invTotal):'';if(x)add(0,'aviso',x)}
  const pend=P.ris.filter(r=>/adjuntar/i.test(r[1]));if(pend.length)add(13,'aviso',`Faltan ${pend.length} antecedentes de la RIS por adjuntar.`);
  if(typeof PerfilaCoh!=='undefined')o.push(...PerfilaCoh.avisos(P,{terreno:7}));
  return o;

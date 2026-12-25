@@ -59,6 +59,13 @@ function observaciones(P){if(!es(P))return [];const C=calc(P),O=[],add=(cap,nive
  if(C.etapaMal)add(0,'error','Esta modalidad solo financia las etapas de ejecución o diseño.');
  if(C.etapa==='diseno'&&!C.R.diseno)add(0,'error','Tu Gobierno Regional no financia la etapa de diseño en esta modalidad (regla regional). Postula la ejecución con diseño terminado.');
  else if(C.etapa==='diseno'&&(P.s31||{}).preinv!=='si')add(0,'error','Un diseño menor a 5.000 UTM solo es exento si tiene preinversión aprobada en el SNI (prefactibilidad o factibilidad) o un estudio básico de los últimos 5 años.');
+ // Espacios deportivos en plazas: al menos la mitad del presupuesto con enfoque deportivo (regla regional, R.depPlaza).
+ if(C.R.depPlaza&&(P.s31||{}).sub==='Espacios deportivos en plazas'){const D=((P.g||{}).partidas||[]).filter(r=>r&&num(r[2])>0),T=D.reduce((a,r)=>a+num(r[2]),0),dp=D.filter(r=>r[3]==='si'||r[3]===true).reduce((a,r)=>a+num(r[2]),0),F=`según ${C.R.nombre}`;
+  if(!T)add(7,'aviso',`En un espacio deportivo en plaza, al menos el 50% del presupuesto debe tener enfoque deportivo, ${F}. Escribe el presupuesto por partida y marca cuáles son deportivas.`);
+  else if(dp/T<.5)add(7,'error',`Las partidas con enfoque deportivo suman ${fmt1(dp/T*100)}% del presupuesto y deben llegar al menos a 50%, ${F}. Revisa cuáles marcaste como deportivas.`)}
+ // Procesos que admite el instructivo de la Región Metropolitana (el proceso es la primera palabra del nombre).
+ {const a=String((P.g||{}).accion||'').trim()||String((P.meta||{}).nombre||'').trim().split(/\s/)[0];
+  if(C.R.preset==='rm'&&a&&!/^(ampliaci|construcci|mejoramiento|normalizaci|reposici)/i.test(a))add(0,'aviso',`El proceso "${a}" no está entre los que admite el Gobierno de Santiago en esta modalidad: Ampliación, Construcción, Mejoramiento, Normalización o Reposición (Res. Ex. N° 453/2026).`)}
  if(C.R.tipos&&!(P.s31||{}).cat&&!(P.s31||{}).interes&&(P.s31||{}).tipoOK==='no')add(0,'error','La tipología no está entre las que financia tu Gobierno Regional en esta modalidad. Solo puede postular si es de interés regional validada por el Gobernador.');
  return O}
 
