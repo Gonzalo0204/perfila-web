@@ -1,4 +1,4 @@
-/* Perfila · Lector de presupuestos por partida (Excel sin IA, PDF con IA).
+/* Avra · Lector de presupuestos por partida (Excel sin IA, PDF con IA).
    Lee el presupuesto del arquitecto o de la SECPLA, detecta las columnas (partida, unidad, cantidad, precio unitario, total),
    los gastos generales y utilidades, el IVA y el valor total declarado, y llena la tabla del paso Presupuesto:
    - FRIL, Circular 33 y 8%: v.partidas [partida, unidad, cantidad, precio unitario] y v.gg (la app suma GG e IVA).
@@ -61,7 +61,7 @@ const holgura=x=>Math.max(2,Math.min(x.cantidad*0.5+x.pu*0.005,x.total*0.005));
 /** Revisa fila por fila, por subtotal y al pie. Devuelve los descuadres; nunca corrige una cifra. */
 function auditar(R){const A=[];
  R.items.forEach(x=>{if(!(x.pu>0)||!(x.totArch>0)||x.puDer)return;const c=x.cantidad*x.pu,d=x.totArch-c;if(Math.abs(d)<=holgura({cantidad:x.cantidad,pu:x.pu,total:c}))return;
-  A.push({tipo:'fila',codigo:x.codigo,partida:x.partida,calculado:c,archivo:x.totArch,dif:d,t:`La partida "${(x.codigo?x.codigo+' ':'')+x.partida}" no cuadra: ${cant2(x.cantidad)} × ${pesos(x.pu)} da ${pesos(c)}, pero el archivo dice ${pesos(x.totArch)}. Perfila usa ${pesos(c)}.`})});
+  A.push({tipo:'fila',codigo:x.codigo,partida:x.partida,calculado:c,archivo:x.totArch,dif:d,t:`La partida "${(x.codigo?x.codigo+' ':'')+x.partida}" no cuadra: ${cant2(x.cantidad)} × ${pesos(x.pu)} da ${pesos(c)}, pero el archivo dice ${pesos(x.totArch)}. Avra usa ${pesos(c)}.`})});
  const holS=L=>Math.max(2,L.reduce((a,x)=>a+holgura(x),0)),suma=L=>L.reduce((a,x)=>a+x.total,0),sumaA=L=>L.reduce((a,x)=>a+(x.totArch||x.total),0);
  (R.subt||[]).forEach(s=>{const cand=s.cand.map(ix=>ix.map(i=>R.items[i])).filter(L=>L.length);if(!cand.length)return;
   // Un subtotal puede cerrar un capítulo o un subcapítulo: basta con que calce con uno. Si solo falla por una fila ya avisada, no se repite.

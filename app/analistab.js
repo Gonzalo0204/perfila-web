@@ -1,4 +1,4 @@
-/* Perfila · Textos del análisis de cada tabla y gráfico (núcleo compartido, window.PerfilaAnalisisTablas). Los usa analisis.js.
+/* Avra · Textos del análisis de cada tabla y gráfico (núcleo compartido, window.PerfilaAnalisisTablas). Los usa analisis.js.
    A: [título de la tabla, (c, M) => párrafos]. c trae la vía, el sector, la comuna y las funciones de formato; M, las celdas impresas.
    FALTA: [título, qué falta y cómo se obtiene, qué decisión depende de ese dato]. FIGS: figuras que no acompañan a una tabla; las que van pegadas a una tabla comparten su análisis (CON_TABLA).
    Regla: ninguna cifra fija de un proyecto. Un valor normativo se escribe solo si ya está en la app con su fuente. */

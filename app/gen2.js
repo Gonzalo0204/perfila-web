@@ -1,4 +1,4 @@
-/* Perfila · formulación genérica para cualquier tipología SNI (todas menos el SAR, que tiene generador propio).
+/* Avra · formulación genérica para cualquier tipología SNI (todas menos el SAR, que tiene generador propio).
    Usa el catálogo catalogo_sni.json (RIS 2026 y metodologías sectoriales) y la Metodología General 2025.
    Funciona en el navegador (window.PerfilaG2) y en Node (module.exports). */
 (function(root){
@@ -65,7 +65,7 @@ const RSP=()=>(typeof PerfilaResp!=='undefined'?PerfilaResp:(typeof require!=='u
 const EDIF=/^(cosam|hospital|edu-|cultura$|patrimonio$|adulto-mayor|sede-social|complejo-fronterizo|casetas|matadero|bomberos|carabineros|pdi|justicia|poder-judicial|penitenciario|edif-publica|mercado|cesfam|cecosf|posta)/;
 const esEdif=P=>EDIF.test((P.g||{}).tip||'')||((P.g||{}).tip==='deporte'&&/gimnasio|polideportivo|piscina|recinto cerrado|camarin|estadio/i.test([(P.meta||{}).nombre].concat(((P.g||{}).alts||[]).slice(0,1).map(a=>a&&a.nombre+' '+a.desc)).join(' ')));
 const partSum=(P,k)=>((P.g||{}).partidas||[]).filter(r=>!k||r[1]===k).reduce((a,r)=>a+num(r[2]),0);
-// Monto que Perfila repartió con porcentajes a partir de un costo total: es referencial hasta que se cambie.
+// Monto que Avra repartió con porcentajes a partir de un costo total: es referencial hasta que se cambie.
 function reparto(P,k,base,f){const g=P.g||{},a=(g.alts||[])[0]||{};return !!g.costosRef&&num(g[base])>0&&!partSum(P)&&num(a[k])===Math.round(num(g[base])*f)}
 const refAlt=(P,k)=>({obra:()=>reparto(P,k,'invEstimada',.8),eqm:()=>reparto(P,k,'invEstimada',.08),eq:()=>reparto(P,k,'invEstimada',.07),otros:()=>reparto(P,k,'invEstimada',.05),pers:()=>reparto(P,k,'opEstimada',.7),bys:()=>reparto(P,k,'opEstimada',.2),mant:()=>reparto(P,k,'opEstimada',.1)})[k]();
 // Anexos del SNI para el cierre del Word (cierre.js): los de salud los declara aps.js y los del menor a 5.000 UTM, s31.js.
@@ -149,7 +149,7 @@ function avisoSinBrecha(P,C){const D=DEP(),dep=D&&D.es(P),u=(C.T&&C.T.unidad)||'
  return `Con los datos de hoy, lo que ya existe en el sector alcanza para toda la demanda: se necesitan ${fmt(C.dem1)} ${u} y hay ${fmt(C.of)}. No es un error del formulario, pero así el proyecto no se justifica por falta de capacidad. `+
   (dep?'Primero anota los clubes, escuelas y talleres que usan o piden cancha. ':'Primero revisa la demanda con datos del sector. ')+
   `Después corrige en el catastro los recintos cerrados, en mal estado o que no son de uso público${est?', porque su capacidad está calculada y no medida':''}. Si aun así alcanza y lo que existe está en mal estado o no cumple la norma, elige "Lo que existe está malo o no cumple" en la pregunta "¿Qué problema resuelve el proyecto?": se justifica por calidad y no por cantidad.`}
-function avisoCifra(l,e,CF){return `${l} usa una cifra antigua: ${e.map(x=>fmt(x.valor)).join(' y ')} ${CF.unidad||''}. La demanda vigente es ${fmt(CF.demanda_anio_base)} (año ${CF.anio_base}). Aprieta el botón y Perfila corrige el texto.`}
+function avisoCifra(l,e,CF){return `${l} usa una cifra antigua: ${e.map(x=>fmt(x.valor)).join(' y ')} ${CF.unidad||''}. La demanda vigente es ${fmt(CF.demanda_anio_base)} (año ${CF.anio_base}). Aprieta el botón y Avra corrige el texto.`}
 // Puntos de intervención (puntos.js): null con un solo punto, para que el estudio salga igual que siempre.
 const PTM=P=>typeof PerfilaPuntos!=='undefined'&&PerfilaPuntos.multi(P)?PerfilaPuntos:null;
 function observaciones(P,C){
@@ -179,13 +179,13 @@ function observaciones(P,C){
  if(C.oferta&&C.oferta.aplica&&C.oferta.estimada)add(6,'aviso',PerfilaOferta.avisoEst(C.oferta));
  g.alts.forEach((a,i)=>{if(!C.alts[i].invM)add(7,'error',`Falta la inversión de ${a.nombre||'la alternativa '+(i+1)}.`);if(!C.alts[i].coM)add(7,'aviso',`Faltan los costos de operación y mantención de ${a.nombre||'la alternativa '+(i+1)}.`);if(C.cb&&!num(a.ben))add(7,'error',`Faltan los beneficios anuales de ${a.nombre||'la alternativa '+(i+1)} (enfoque costo-beneficio).`)});
  if(g.alts.length<2)add(7,'aviso',QC&&QC.solo(P)?'Hay una sola alternativa de solución. En un proyecto que solo mejora la calidad se acepta si explicas por qué no hay otra y el analista lo aprueba.':'La metodología exige comparar al menos dos alternativas de solución.');
- // Cifras que puso Perfila a partir de la inversión estimada y que nadie ha cambiado.
+ // Cifras que puso Avra a partir de la inversión estimada y que nadie ha cambiado.
  if(g.costosRef&&num(g.invEstimada)){const I=num(g.invEstimada),es=(a,f)=>a&&num(a.obra)===Math.round(I*f),a0=es(g.alts[0],.8),a1=es(g.alts[1],.86);
-  if(a0)add(7,'aviso','La inversión de la alternativa 1 la repartió Perfila (80% obras, 8% equipamiento, 7% equipos y 5% otros). Es un punto de partida, no un presupuesto: reemplázala por el presupuesto del proyecto.'+(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)&&PerfilaS31.estadoDoc(P,'presup').st==='ok'?' Además marcaste "Presupuesto detallado" como adjunto: esa cifra debe ser la misma del documento.':''),1);
-  if(a1)add(7,'aviso','Los costos de la alternativa 2 los estimó Perfila a partir de los de la 1. Como con ellos se elige la mejor opción, reemplázalos por una cotización o un presupuesto propio.',1)}
+  if(a0)add(7,'aviso','La inversión de la alternativa 1 la repartió Avra (80% obras, 8% equipamiento, 7% equipos y 5% otros). Es un punto de partida, no un presupuesto: reemplázala por el presupuesto del proyecto.'+(typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P)&&PerfilaS31.estadoDoc(P,'presup').st==='ok'?' Además marcaste "Presupuesto detallado" como adjunto: esa cifra debe ser la misma del documento.':''),1);
+  if(a1)add(7,'aviso','Los costos de la alternativa 2 los estimó Avra a partir de los de la 1. Como con ellos se elige la mejor opción, reemplázalos por una cotización o un presupuesto propio.',1)}
  {const e=g.estAlt2||{},A2=C.alts[1],x=[e.inv&&A2&&Math.abs(A2.invM-e.inv)<1?'la inversión':'',e.op&&A2&&Math.abs(A2.coM-e.op)<1?'la operación y mantención':''].filter(Boolean);
-  if(x.length)add(7,'aviso',`Perfila estimó ${x.join(' y ')} de la alternativa 2 a partir de la alternativa 1. Reemplázala por una cotización o un presupuesto propio, porque con esos costos se elige la mejor opción.`,1)}
- if(['vial-local','pav-participativa','vial-intermedia'].includes(g.tip))g.alts.forEach((a,i)=>{if(!num(a.vida)&&/asf[aá]lt/i.test((a.nombre||'')+' '+(a.desc||'')))add(7,'aviso',`Falta la vida útil del asfalto en ${a.nombre||'la alternativa '+(i+1)}: Perfila está usando 30 años, que es la del hormigón. En calles locales la metodología del MDSF usa 15 a 20 años y en pasajes, 20 a 30.`)});
+  if(x.length)add(7,'aviso',`Avra estimó ${x.join(' y ')} de la alternativa 2 a partir de la alternativa 1. Reemplázala por una cotización o un presupuesto propio, porque con esos costos se elige la mejor opción.`,1)}
+ if(['vial-local','pav-participativa','vial-intermedia'].includes(g.tip))g.alts.forEach((a,i)=>{if(!num(a.vida)&&/asf[aá]lt/i.test((a.nombre||'')+' '+(a.desc||'')))add(7,'aviso',`Falta la vida útil del asfalto en ${a.nombre||'la alternativa '+(i+1)}: Avra está usando 30 años, que es la del hormigón. En calles locales la metodología del MDSF usa 15 a 20 años y en pasajes, 20 a 30.`)});
  if(!String(g.situacionBase||'').trim())add(7,'aviso','Falta la situación base optimizada.');
  if(C.cb&&C.alts[C.best]&&C.alts[C.best].invM&&C.alts[C.best].van<0)add(8,'aviso','El VAN social de la mejor alternativa es negativo: el proyecto no sería recomendable con estos datos.');
  if(!(P.gantt||[]).length)add(9,'aviso','Falta la carta Gantt.');
@@ -195,7 +195,7 @@ function observaciones(P,C){
   // Demanda escrita en el texto = la de las tablas (p. ej. no confundir la población objetivo con la demanda).
   if(CF)[['demandaDesc',6,'La descripción de la demanda'],['ofertaDesc',6,'La oferta actual'],['situacionBase',7,'La situación base'],['altJust',8,'La justificación de la alternativa'],['gestion',10,'El modelo de gestión']].forEach(([k,n,l])=>{const e=TX.revisarCifrasDemanda(g[k],CF,u);if(e.length){add(n,'error',avisoCifra(l,e,CF));O[O.length-1].fix='cifras'}});
   [['textos','alcance',5,'El alcance'],['textos','politica',1,'El marco de política']].forEach(([o,k,n,l])=>{const e=TX.revisarCifrasDemanda((P[o]||{})[k],CF||{},u);if(CF&&e.length){add(n,'error',avisoCifra(l,e,CF));O[O.length-1].fix='cifras'}});
-  const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr)){add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Aprieta el botón: Perfila nombra los recintos y ${C.of?'usa la oferta calculada desde el catastro':'deja la oferta efectiva en 0 hasta verificarla en terreno'}.`);O[O.length-1].fix='cifras'}}}
+  const nr=recintosCat(P).length;if(TX.contradiceCatastro(g.ofertaDesc,nr)){add(6,'error',`La oferta actual dice que no hay recintos, pero el catastro tiene ${nr}. Aprieta el botón: Avra nombra los recintos y ${C.of?'usa la oferta calculada desde el catastro':'deja la oferta efectiva en 0 hasta verificarla en terreno'}.`);O[O.length-1].fix='cifras'}}}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;[['ofertaDesc',6,'La oferta actual'],['gestion',10,'El modelo de gestión'],['finOp',10,'El financiamiento de la operación']].forEach(([k,n,l])=>{const v=String(g[k]||'').trim();if(!v)return;const b=TX?TX.textoBorrador(v):v.length<40?'muy corto':'';if(b)add(n,'aviso',`${l} parece un borrador (${b}): "${v.slice(0,60)}". Redáctalo o usa "Redactar con IA".`)})}
  {const TX=typeof window!=='undefined'&&window.PerfilaTxt;if(TX){[['problema','centralCorto',4,'del árbol de problemas'],['objetivos','generalCorto',2,'del árbol de objetivos']].forEach(([o,k,n,l])=>{const v=String((P[o]||{})[k]||'').trim();if(v&&TX.palabras(v).length>TX.MAX_PALABRAS_NODO)add(n,'aviso',`La frase central ${l} tiene ${TX.palabras(v).length} palabras: máximo ${TX.MAX_PALABRAS_NODO}.`)})}}
  if(!String(g.finOp||'').trim())add(10,'aviso','Falta indicar quién financia la operación y mantención (compromiso firmado).');
@@ -383,7 +383,7 @@ function doc(E){
  X.push(new TableOfContents('Índice',{hyperlink:true,headingStyleRange:'1-2'}));
  X.push(new Paragraph({pageBreakBefore:true,children:[]}));
  // 1. Antecedentes generales
- // Tablas de respaldo de la alternativa 1, que es la presupuestada. mR marca los montos que Perfila repartió con porcentajes.
+ // Tablas de respaldo de la alternativa 1, que es la presupuestada. mR marca los montos que Avra repartió con porcentajes.
  const RS=RSP(),TR_=ks=>RS?RS.word(E,P,ks):[],mR=(k,t)=>RS&&k&&C.best===0&&refAlt(P,k)?RS.marca('R',t):t;
  X.push(H1('Antecedentes generales de la iniciativa'));
  X.push(H2('Identificación'));

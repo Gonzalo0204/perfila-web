@@ -1,4 +1,4 @@
-/* Perfila · demanda con fuente para las tipologías SNI y el proyecto menor a 5.000 UTM (window.PerfilaFte).
+/* Avra · demanda con fuente para las tipologías SNI y el proyecto menor a 5.000 UTM (window.PerfilaFte).
    Reemplaza los coeficientes por habitante del catálogo, que no tenían fuente, por un dato respaldado. Vive en P.g.dfu; g.coef pasa a ser un resultado (sync).
    modo 'dato': el usuario escribe la demanda anual y de dónde sale.
    modo 'com': se calcula con la comuna (Censo 2024, estadísticas vitales) y la metodología del sector, solo donde ese cálculo tiene respaldo.
@@ -106,7 +106,7 @@ function frase(P){if(coef(P)==null)return '';const d=P.g.dfu,u=unidad(P),p=fmt(P
  return `La demanda se obtiene al multiplicar la población objetivo, ${p} personas, por una generación de ${dec(d.kg)} kilos de residuos por persona al día durante 365 días${num(d.kg)===1.1?', valor que usa como ejemplo la Metodología de Gestión Integral de Residuos Sólidos Domiciliarios del MDSF (2022)':''}.`}
 // Avisos en palabras simples.
 function avisos(P){const out=[],a=(nivel,t)=>out.push({nivel,t});if(!pide(P))return out;const d=P.g.dfu||{},I=info(P),u=unidad(P);
- if(!activa(P)){a('aviso',`La demanda de este proyecto usa ${dec(P.g.coef,3)} ${u.replace(/ anuales?$/,'')} por habitante, un número de Perfila sin fuente oficial. ${I.com?'Elige calcularla con los datos de tu comuna o escribe':'Escribe'} el dato real: ${low(I.q)}`);return out}
+ if(!activa(P)){a('aviso',`La demanda de este proyecto usa ${dec(P.g.coef,3)} ${u.replace(/ anuales?$/,'')} por habitante, un número de Avra sin fuente oficial. ${I.com?'Elige calcularla con los datos de tu comuna o escribe':'Escribe'} el dato real: ${low(I.q)}`);return out}
  if(falta(P)){if(num(P.g.pobObj)||d.modo==='com')a('error',d.modo==='com'?'Falta la demanda: no hay datos de la comuna para calcularla. Revisa la comuna del paso 1 o escribe el dato.':`Falta la demanda. ${I.q} Lo puedes conseguir en: ${I.f}.`);return out}
  if(d.modo==='dato'&&!String(d.fte||'').trim())a('aviso','La demanda no dice de dónde sale. Escribe la fuente (registro, conteo, estudio) y el año: el analista la va a pedir.');
  // Una lista de espera cuenta a quienes no tienen cupo: restarle la oferta los descuenta dos veces.
@@ -120,7 +120,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaFt
 /* ---------- pantalla ---------- */
 if(typeof document==='undefined'||typeof document.addEventListener!=='function')return;
 const P_=()=>typeof cur!=='undefined'&&cur?projs[cur]:null,cifras=P=>PerfilaG2.cifrasDemanda(P,PerfilaG2.calc(P));
-function resumen(P){if(coef(P)==null)return `<p class="st" style="margin:0">${num(P.g.pobObj)?P.g.dfu.modo==='com'?'Falta la comuna para hacer el cálculo.':'Escribe el dato para calcular la demanda. Perfila no pone un número inventado.':'Falta la población objetivo.'}</p>`;
+function resumen(P){if(coef(P)==null)return `<p class="st" style="margin:0">${num(P.g.pobObj)?P.g.dfu.modo==='com'?'Falta la comuna para hacer el cálculo.':'Escribe el dato para calcular la demanda. Avra no pone un número inventado.':'Falta la población objetivo.'}</p>`;
  const C=PerfilaG2.calc(P),D=C.proy[0][2],b=D-C.of,u=esc(unidad(P));return `<p style="margin:0">Demanda: <b>${fmt(D)} ${u}</b>. Oferta actual: <b>${fmt(C.of)}</b>. ${b>0?`Faltan <b>${fmt(b)}</b>.`:`Hoy sobran <b>${fmt(-b)}</b>: con estos datos no falta capacidad.`}</p>${P.g.dfu.modo==='com'?`<p class="st" style="margin:6px 0 0">${esc(frase(P))}</p>`:''}`}
 const viejas=P=>{const r=(P.g.dfu||{}).ref,c=r&&cifras(P);return !!(c&&Math.round(r.demanda_anio_base)!==Math.round(c.demanda_anio_base))};
 const pie=P=>`${resumen(P)}${viejas(P)?`<div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-dfutxt="1">Actualizar los textos con esta demanda</button><span class="st">Sin IA. Cambia las cifras anteriores en todos los pasos.</span></div>`:''}`;

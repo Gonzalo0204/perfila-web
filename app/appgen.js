@@ -1,4 +1,4 @@
-/* Perfila · interfaz de la formulación genérica (todas las tipologías SNI) y catálogo de iniciativas.
+/* Avra · interfaz de la formulación genérica (todas las tipologías SNI) y catálogo de iniciativas.
    Se carga antes del script principal de index.html y usa sus funciones globales (F, TB, card, esc, fmt, num, projs, cur…). */
 const SECS_GEN=[
  {t:'Identificación',d:'Portada y cap. 1',caps:[0]},

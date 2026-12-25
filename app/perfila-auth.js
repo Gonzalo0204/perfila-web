@@ -1,4 +1,4 @@
-// Login propio de Perfila (Supabase): correo y contraseña, registro y recuperación.
+// Login propio de Avra (Supabase): correo y contraseña, registro y recuperación.
 // Solo corre fuera de Claude (perfila-runtime.js marca PERFILA_WEB).
 // Mientras no haya sesión, una pantalla cubre la app; con sesión entrega a la app
 // los servicios db y user que antes daba Claude, guardando en Supabase.
@@ -10,7 +10,7 @@
   // Aviso de carga mientras bajan los scripts de la app (tardan unos segundos la primera vez).
   const carga = document.createElement('div'); carga.id = 'pcarga';
   carga.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--bg-app);font:600 15px Inter,system-ui,sans-serif;color:var(--text-secondary)';
-  carga.innerHTML = '<span style="width:18px;height:18px;border:3px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:pgira .8s linear infinite"></span>Cargando Perfila…<style>@keyframes pgira{to{transform:rotate(360deg)}}</style>';
+  carga.innerHTML = '<span style="width:18px;height:18px;border:3px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:pgira .8s linear infinite"></span>Cargando Avra…<style>@keyframes pgira{to{transform:rotate(360deg)}}</style>';
   (document.body || document.documentElement).appendChild(carga);
   const sinCarga = () => { const c = document.getElementById('pcarga'); if (c) c.remove(); };
   let listo0; window.PERFILA_LISTO = new Promise((r) => { listo0 = r; });
@@ -91,11 +91,10 @@
 #pauth .pmsg{font-size:14px;border-radius:10px;padding:10px 12px}#pauth .pmsg.err{background:var(--badbg);color:var(--bad)}#pauth .pmsg.ok{background:var(--okbg);color:var(--ok)}
 #pauth .logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:inherit;text-decoration:none;width:max-content}
 @media (max-width:820px){#pauth{grid-template-columns:1fr;overflow:auto}#pauth .pa1{padding:28px;border-radius:0}#pauth .pa1 .big{display:none}}`;
-  const LOGO = '<svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect class="lg0" width="34" height="34" rx="8"/><path class="lg1" d="M10 26V8h8a5 5 0 0 1 0 10h-8" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path class="lg2" d="M18 24.5l2.8 2.8 5.7-6.3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   let modo = 'entrar', aviso = null;
   const TXT = {
-    entrar: ['Ingresa a Perfila', 'Con tu correo y contraseña.', 'Entrar'],
+    entrar: ['Ingresa a Avra', 'Con tu correo y contraseña.', 'Entrar'],
     registro: ['Crea tu cuenta', 'Tus postulaciones quedan guardadas en tu cuenta y solo tú las ves.', 'Crear cuenta'],
     olvido: ['Recupera tu contraseña', 'Te enviamos un enlace a tu correo para crear una nueva.', 'Enviar enlace'],
     nueva: ['Nueva contraseña', 'Escribe la contraseña que usarás desde ahora.', 'Guardar contraseña'],
@@ -115,13 +114,13 @@
     const links = modo === 'entrar'
       ? '<a data-pm="registro">Crear cuenta</a><a data-pm="olvido">Olvidé mi contraseña</a>'
       : modo === 'nueva' ? '' : '<a data-pm="entrar">Ya tengo cuenta</a>';
-    el.innerHTML = `<div class="pa1"><a class="logo" href="/" title="Ir a la página principal de Perfila">${LOGO}<span>Perfila</span></a>
-<div class="big"><h1>Formula y fundamenta<br><span class="hl">tu proyecto de inversión pública</span></h1><p>Respondes las preguntas clave y Perfila redacta el preinversional, calcula VAC y CAE con precios sociales y revisa el estudio como lo haría el analista del Gobierno Regional.</p></div>
+    el.innerHTML = `<div class="pa1"><a class="logo" href="/" title="Ir a la página principal de Avra">${window.AvraMarca.logo(30, true)}</a>
+<div class="big"><h1>Formula y fundamenta<br><span class="hl">tu proyecto de inversión pública</span></h1><p>Respondes las preguntas clave y Avra redacta el preinversional, calcula VAC y CAE con precios sociales y revisa el estudio como lo haría el analista del Gobierno Regional.</p></div>
 <p style="font-size:13px;color:var(--text-muted);margin:0">FNDR · FRIL · Circular 33 · FNDR 8% · Sistema Nacional de Inversiones</p></div>
 <div class="pa2"><form id="pa-f" novalidate><div><h2>${tit}</h2><p class="sub">${sub}</p></div>
 ${aviso ? `<div class="pmsg ${aviso[0]}" role="${aviso[0] === 'err' ? 'alert' : 'status'}">${esc(aviso[1])}</div>` : ''}
 ${campos.join('')}<button class="pbtn" type="submit">${btn}</button><div class="plinks">${links}</div>
-<p style="text-align:center;margin:0;color:var(--text-muted);font-size:12px">© 2026 Perfila · Formulación de proyectos de inversión pública</p></form></div>`;
+<p style="text-align:center;margin:0;color:var(--text-muted);font-size:12px">© 2026 Avra Projects · Formulación de proyectos de inversión pública</p></form></div>`;
     const f = el.querySelector('input'); if (f) f.focus();
   }
   function cambiar(m, a) { modo = m; aviso = a || null; pintar(); }
@@ -174,7 +173,7 @@ ${campos.join('')}<button class="pbtn" type="submit">${btn}</button><div class="
       if (data.estado === 'suspendido') {
         const d = document.createElement('div'); d.id = 'pbloq';
         d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg-app);color:var(--text-primary);display:flex;align-items:center;justify-content:center;font:15px Inter,system-ui,sans-serif;padding:24px';
-        d.innerHTML = '<div style="max-width:440px"><h1 style="font-size:24px;margin:0 0 10px">Tu cuenta está suspendida</h1><p style="color:var(--text-secondary);line-height:1.5">Tus proyectos siguen guardados. Para reactivar la cuenta, escribe al administrador de Perfila.</p><button id="salir" type="button" style="margin-top:14px;padding:10px 18px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer">Salir</button></div>';
+        d.innerHTML = '<div style="max-width:440px"><h1 style="font-size:24px;margin:0 0 10px">Tu cuenta está suspendida</h1><p style="color:var(--text-secondary);line-height:1.5">Tus proyectos siguen guardados. Para reactivar la cuenta, escribe al administrador de Avra.</p><button id="salir" type="button" style="margin-top:14px;padding:10px 18px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer">Salir</button></div>';
         document.body.appendChild(d);
       }
     });

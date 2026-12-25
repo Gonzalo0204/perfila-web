@@ -1,4 +1,4 @@
-/* Perfila · oferta efectiva desde el catastro (window.PerfilaOferta).
+/* Avra · oferta efectiva desde el catastro (window.PerfilaOferta).
    Cada recinto (fila de P.ev.cat) puede tener capacidad en r[6]: {v, o:'est'|'ver', m:1 si la escribió el usuario, p:[supuestos]}.
    Modos (P.ev.ofModo): 'cons' suma solo recintos con ficha verificada; 'ref' suma también lo ingresado o estimado;
    'man' usa el total que el usuario escribió (g.ofertaActual o v.ofertaBuena). Sin modo elegido: el total escrito si existe; si no, conservador.
@@ -9,7 +9,7 @@ const fmt=x=>Math.round(num(x)).toLocaleString('de-DE');
 const FACTOR={'Bueno':1,'Regular':.6,'Malo':.25,'Muy malo':0,'No existe':0};
 const F_SIN=.6; // estado aún no visitado: se trata como Regular, por prudencia
 const ESTADOS=['Bueno','Regular','Malo','Muy malo','No existe'];
-// Supuestos referenciales de Perfila, editables recinto por recinto: usuarios a la vez, horas efectivas de uso al día, días al año y superficie (m²).
+// Supuestos referenciales de Avra, editables recinto por recinto: usuarios a la vez, horas efectivas de uso al día, días al año y superficie (m²).
 const TIPOS=[
  [/futbolito|baby\s*f|futsal/i,'Futbolito o futsal',14,4,240,1000],
  [/multi\s*cancha|multideporte/i,'Multicancha',10,4,240,600],
@@ -107,8 +107,8 @@ function reCifras(texto,a,b){let t=String(texto||'');if(!t.trim()||!a||!b)return
  (a.deficit||[]).forEach((x,i)=>{const y=b.deficit[i];if(y!=null&&Math.round(x)!==Math.round(y))M.push(['d',fmt(x),fmt(y)])});
  if(Math.round(a.oferta)!==Math.round(b.oferta))M.push(['o',fmt(a.oferta),fmt(b.oferta)]);if(!M.length)return t;
  return t.split(/(\n)/).map(p=>orac(p).map(o=>o.replace(/(d[ée]ficit|oferta)((?:(?!d[ée]ficit|oferta|demanda)[^\d;]|\(?\b20\d\d\b\)?)*)(\d{1,3}(?:\.\d{3})+|\d+)(?![\d.,]*\d|\s*%)/gi,(m,k,mid,n)=>{const h=M.find(x=>x[0]===(/^d/i.test(k)?'d':'o')&&x[1]===n);return h?k+mid+h[2]:m})).join(' ')).join('')}
-// Aviso en pantalla para la capacidad calculada por Perfila: dice que se puede seguir y cómo confirmarla.
-const avisoEst=O=>`${O.nEst===1?'1 recinto del catastro tiene':O.nEst+' recintos del catastro tienen'} una capacidad estimada por Perfila según su tipo y estado, no medida. Puedes seguir y descargar el Word, que lo declara así. Antes de postular, pregunta a quien administra cada recinto cuántas personas y horas lo usan, y marca "Verificado en terreno".`;
+// Aviso en pantalla para la capacidad calculada por Avra: dice que se puede seguir y cómo confirmarla.
+const avisoEst=O=>`${O.nEst===1?'1 recinto del catastro tiene':O.nEst+' recintos del catastro tienen'} una capacidad estimada por Avra según su tipo y estado, no medida. Puedes seguir y descargar el Word, que lo declara así. Antes de postular, pregunta a quien administra cada recinto cuántas personas y horas lo usan, y marca "Verificado en terreno".`;
 const API={avisoEst,FACTOR,F_SIN,ESTADOS,TIPOS,base,tipoDe,factor,estimar,cap,valor,calc,frase,fraseCero,coherente,info,alinear,reCifras,uvDe,unid,fmt};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaOferta=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,4 +1,4 @@
-/* Perfila · Agentes de revisión.
+/* Avra · Agentes de revisión.
    Auditor (analista GORE / MDSF): checklist determinístico + revisión con Claude.
    Redactor: corrige los campos narrativos observados sin inventar datos ([DATO PENDIENTE]).
    Funciona en el navegador (window.PerfilaAg) y en Node (module.exports). */
@@ -585,7 +585,7 @@ async function orquestar(sample,P,eng,opts){const o=opts||{},step=m=>{o.onStep&&
  pasos.push({agente:'Normativo',estado:nor.some(x=>/^Pendiente/.test(x))?'aviso':'ok',items:nor.length?nor:['Sin anexos que revisar para esta vía.']});
  // 3. Cálculo
  const V=vista(P,C0),obsE=(eng.observaciones?eng.observaciones(P,C0):[]).filter(x=>x.nivel==='error');
- pasos.push({agente:'Motor de cálculo',estado:obsE.length?'error':'ok',items:[`Beneficiarios directos: ${V.benef?fmt(V.benef):'sin dato'}.`,`Monto total: ${V.monto?'$'+fmt(V.monto):'sin dato'}${V.totUTM?' ('+fmt(V.totUTM)+' UTM)':''}.`].concat(est.length?est.map(x=>x.t):eng.observaciones(P,C0).filter(x=>/^Perfila estimó/.test(x.t)).map(x=>x.t),obsE.map(x=>'Falta: '+x.t))});
+ pasos.push({agente:'Motor de cálculo',estado:obsE.length?'error':'ok',items:[`Beneficiarios directos: ${V.benef?fmt(V.benef):'sin dato'}.`,`Monto total: ${V.monto?'$'+fmt(V.monto):'sin dato'}${V.totUTM?' ('+fmt(V.totUTM)+' UTM)':''}.`].concat(est.length?est.map(x=>x.t):eng.observaciones(P,C0).filter(x=>/^Avra estimó/.test(x.t)).map(x=>x.t),obsE.map(x=>'Falta: '+x.t))});
  // 3a. Limpieza determinística de los textos ya redactados (marcadores sobrantes, números de tabla, ficha IDI en vías)
  try{const ed0=P.edit||{};campos(P).map(x=>x[0]).filter(k=>PROSA[k]&&!usr(P,k)).forEach(k=>{const t=txt(get(P,k));if(!t)return;const c=pulir(t,P,k);if(c&&c!==t){setp(P,k,c);o.onEdit&&o.onEdit(k)}});
   ['causas','efectos'].forEach(c=>{if(usr(P,'problema.'+c)||!P.problema||typeof P.problema[c]!=='string')return;const t=P.problema[c],n=t.split('\n').map(l=>l.trim()).filter(l=>l&&!esMetaL(l)&&!(c==='causas'?/^(efectos?|árbol|arbol|fines?|objetivos?)\b/i:/^(causas?|árbol|arbol|objetivos?)\b/i).test(l)).map(l=>pulir(l,P,'problema.'+c)).join('\n');if(n!==t){P.problema[c]=n;o.onEdit&&o.onEdit('problema.'+c)}});const DT=P.problema&&P.problema.det;if(DT&&!usr(P,'problema.det'))['c','e'].forEach(z=>(DT[z]||[]).forEach(x=>{if(x&&x.d)x.d=pulir(x.d,P,'problema.det')}))}catch(e){}

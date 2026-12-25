@@ -1,4 +1,4 @@
-/* Perfila · puntos de intervención (window.PerfilaPuntos).
+/* Avra · puntos de intervención (window.PerfilaPuntos).
    Un proyecto tiene siempre un punto principal (P1) y puede sumar otros recintos del mismo sector (P2, P3…) bajo una sola unidad de proyecto.
    P1 usa los campos de siempre (claves.ubic, direccion, rol, supTerreno, terreno; en las vías v.direccion y v.terreno). Los demás van en claves.puntos.
    Con un solo punto nada de lo que sale de aquí cambia el estudio. Funciones puras: sirven igual en el navegador y en Node. */

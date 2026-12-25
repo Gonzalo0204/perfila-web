@@ -1,4 +1,4 @@
-/* Perfila · Vía "Proyecto menor a 5.000 UTM" (FNDR, Subtítulo 31, exento del informe del MDSF).
+/* Avra · Vía "Proyecto menor a 5.000 UTM" (FNDR, Subtítulo 31, exento del informe del MDSF).
    Base nacional: art. 19 bis D.L. 1.263, Ord. N° 2 (26-01-2024) y N° 40 (18-12-2024) de Hacienda y MDSF: proyectos en etapa de
    ejecución bajo 5.000 UTM (y diseños con preinversión aprobada) quedan exentos del RATE; los revisa el Gobierno Regional (FI, OT, RTF)
    y se registran en el BIP con el descriptor "Proyecto menor a 5.000 UTM".

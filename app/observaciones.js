@@ -1,4 +1,4 @@
-/* Perfila · Observaciones GORE: ciclo de subsanación FI/OT después de postular (motor, sin pantalla).
+/* Avra · Observaciones GORE: ciclo de subsanación FI/OT después de postular (motor, sin pantalla).
    - Lectura: PDF (lo lee la IA), DOCX (texto y comentarios del analista) y texto pegado.
    - Agente Parser: separa el oficio en observaciones con tipo, sección, texto literal y forma de resolverla.
    - Agente Corrector: propone reemplazos puntuales (buscar → reemplazo) solo en las secciones de la observación, y la respuesta formal.
@@ -219,7 +219,7 @@ function minuta(P,R,D,op){op=op||{};const K=P.claves||{},M=P.meta||{},C=cuenta(R
   tabla=(ws,rows)=>new D.Table({width:{size:ws.reduce((a,x)=>a+x,0),type:D.WidthType.DXA},columnWidths:ws,layout:D.TableLayoutType.FIXED,rows});
  const cab=[['Iniciativa',M.nombre],['Código BIP',typeof PerfilaCoh!=='undefined'?PerfilaCoh.bip(M.idi):M.idi],['Institución que postula',M.institucion||K.institucion],['Comuna y región',[M.comuna||K.comuna,M.region||K.region].filter(Boolean).join(', ')],['Fuente de financiamiento',K.fondo||M.fuente||op.via],['Ronda de observaciones',String(R.n)],['Fecha del oficio de observaciones',fechaL(R.oficio)],['Fecha de esta minuta',fechaL(op.hoy)]],W=[950,700,4200,5200,2000,1300];
  const cuerpo=R.obs.map(o=>{const ap=o.estado==='aprobada';return new D.TableRow({cantSplit:false,children:[celda([par(o.id)],W[0]),celda([par(o.tipo)],W[1]),celda(bl(o.texto),W[2]),celda(ap?bl(o.resp).concat(o.ref&&(o.ref.nombre||o.ref.url)?[par('Documento de respaldo: '+[o.ref.nombre,o.ref.url].filter(Boolean).join(', '))]:[]):[par('En preparación.',{italics:true})],W[3]),celda(bl(ap&&(o.secs||[]).length?o.secs.join('\n')+(o.cap?`\n(observada: ${o.cap})`:''):o.cap||'No aplica'),W[4]),celda([par(ap?'Subsanada':'Pendiente')],W[5])]})});
- return new D.Document({title:'Minuta de respuestas',creator:'Perfila',sections:[{properties:{page:{size:{width:12240,height:15840,orientation:D.PageOrientation.LANDSCAPE},margin:{top:900,bottom:900,left:740,right:740}}},
+ return new D.Document({title:'Minuta de respuestas',creator:'Avra Projects',sections:[{properties:{page:{size:{width:12240,height:15840,orientation:D.PageOrientation.LANDSCAPE},margin:{top:900,bottom:900,left:740,right:740}}},
   footers:{default:new D.Footer({children:[new D.Paragraph({alignment:D.AlignmentType.RIGHT,children:[run('Página ',{size:16}),new D.TextRun({children:[D.PageNumber.CURRENT],font:'Arial',size:16})]})]})},
   children:[par('Minuta de respuestas a observaciones',{bold:true,size:28},{heading:D.HeadingLevel.HEADING_1,spacing:{after:140}}),
    tabla([3600,10750],cab.map(([a,b])=>new D.TableRow({children:[celda([par(a,{bold:true})],3600,{f:'E8EDF3'}),celda([par(b||'Por completar')],10750)]}))),

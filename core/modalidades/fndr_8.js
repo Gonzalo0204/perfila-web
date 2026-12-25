@@ -57,7 +57,7 @@ export function qa({ projectData: p, matriz, errors, warnings }) {
 /** Revisión con las bases de la región. Solo comprueba lo que esas bases publican. */
 function qaRegional({ p, matriz, errors, warnings }) {
   const R = regional(p);
-  if (!R) { warnings.push('[QA-F8-00 BASES] Perfila no tiene cargadas las bases de esta región. Revisa montos, plazo y topes en las bases del concurso.'); return; }
+  if (!R) { warnings.push('[QA-F8-00 BASES] Avra no tiene cargadas las bases de esta región. Revisa montos, plazo y topes en las bases del concurso.'); return; }
   const total = matriz.monto_clp, k = lineaDe(p), L = R.lineas[k], cita = `bases ${R.anio} de ${R.region}`;
   warnings.push(`[QA-F8-00 BASES] Se usan las ${cita} (${R.resolucion}). Revisa si ya hay bases nuevas.${R.falta ? ` Sin fuente oficial: ${R.falta.join(', ')}.` : ''}`);
   if (R.plazo_max_meses && matriz.cronograma.meses_obra > R.plazo_max_meses) errors.push(`[QA-F8-03 PLAZO] El proyecto dura ${matriz.cronograma.meses_obra} meses y el máximo es ${R.plazo_max_meses} (${cita}).`);

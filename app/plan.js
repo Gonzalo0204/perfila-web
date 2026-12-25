@@ -1,4 +1,4 @@
-/* Perfila · límites por plan en la app (window.PerfilaPlan). Solo en la web, con cuenta.
+/* Avra · límites por plan en la app (window.PerfilaPlan). Solo en la web, con cuenta.
    La regla vive en supabase/planes.sql y la aplica el servidor (api/claude.js); aquí solo se identifica el proyecto, se avisa antes
    de empezar y se muestra el cupo. Los valores (cupo, vías, días) nunca se escriben aquí: vienen de mi_cuenta().
    Usa en ejecución los globales del script principal (projs, cur, viaV, VNOM). */

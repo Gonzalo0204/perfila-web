@@ -1,5 +1,5 @@
 // core/qa_validator.js
-// Validador determinístico Anti-RS / Anti-OT / Anti-FI para Perfila (SNI Chile)
+// Validador determinístico Anti-RS / Anti-OT / Anti-FI para Avra (SNI Chile)
 import { calcularMatriz } from './calc_engine.js';
 import { evaluarElegibilidad } from './elegibilidad.js';
 import { modalidadDe } from './modalidades/index.js';

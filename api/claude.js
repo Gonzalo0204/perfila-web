@@ -1,4 +1,4 @@
-// Proxy de Perfila hacia la API de Claude. La clave vive solo en Vercel
+// Proxy de Avra hacia la API de Claude. La clave vive solo en Vercel
 // (variable ANTHROPIC_API_KEY). Solo atiende a usuarios con sesión válida de Supabase.
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -71,7 +71,7 @@ export default async function handler(req, res) {
   if (permiso === null) permiso = await rpc('permiso_llamada').then(async (r) => (r.ok ? r.json() : r.status === 404 ? null : 'error')).catch(() => 'error');
   if (permiso === null) permiso = await rpc('consumir_llamada').then((r) => (r.ok ? r.json() : false)).then((x) => (x === true ? 'ok' : 'limite')).catch(() => 'error');
   const NO = {
-    suspendido: [403, 'Tu cuenta está suspendida. Escribe al administrador de Perfila.'],
+    suspendido: [403, 'Tu cuenta está suspendida. Escribe al administrador de Avra.'],
     vencido: [402, 'Tu plan o tu prueba gratis venció. Renuévalo para seguir usando la IA. El modo manual sigue disponible.'],
     cupo: [402, 'Ya usaste todos los preinversionales con IA de tu plan. Los proyectos que ya empezaste siguen disponibles y el modo manual no tiene límite.'],
     via: [402, 'Tu plan no incluye la IA para esta línea de financiamiento. El modo manual sí está disponible.'],

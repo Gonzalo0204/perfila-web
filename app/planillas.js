@@ -1,4 +1,4 @@
-/* Perfila · Planillas de cálculo en Excel (parámetros, demanda, PCPS, costos anuales y flujo VAC-CAE) con fórmulas vivas.
+/* Avra · Planillas de cálculo en Excel (parámetros, demanda, PCPS, costos anuales y flujo VAC-CAE) con fórmulas vivas.
    El MDSF las pide en casi todos los RATE ("adjuntar tablas de cálculo de demanda, PCPS y flujo").
    Navegador: window.PerfilaXL (carga xlsx.mini.min.js a pedido). Node: module.exports. */
 (function(root){

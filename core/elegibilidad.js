@@ -12,7 +12,7 @@ export const FRIL_2026 = typeof window === 'undefined'
   ? JSON.parse((await import('node:fs')).readFileSync(URL_CFG, 'utf8'))
   : await (await fetch(URL_CFG)).json();
 
-// Líneas que evalúa Perfila, en orden de preferencia cuando más de una aplica.
+// Líneas que evalúa Avra, en orden de preferencia cuando más de una aplica.
 export const LINEAS = {
   fril: 'FRIL',
   fndr_menor_5000: 'FNDR, Subtítulo 31 menor a 5.000 UTM',
@@ -45,7 +45,7 @@ export function esComunaRuralFril(comuna, cfg = FRIL_2026) {
   return cfg.comunas_rurales_elegibles.some((x) => normalizar(x.nombre) === c);
 }
 
-// Línea de financiamiento de Perfila (core/desde_web.js o la vía de la app) → clave de esta tabla.
+// Línea de financiamiento de Avra (core/desde_web.js o la vía de la app) → clave de esta tabla.
 export function lineaDe(linea) {
   const l = normalizar(linea);
   if (!l) return '';

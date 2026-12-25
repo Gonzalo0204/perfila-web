@@ -1,4 +1,4 @@
-/* Perfila · Limpieza del texto antes del Word, de las figuras y de lo que guarda la IA.
+/* Avra · Limpieza del texto antes del Word, de las figuras y de lo que guarda la IA.
    Reglas genéricas para cualquier proyecto (no dependen de un caso):
    - sinMeta: quita las notas editoriales o del auditor ("Se depuran del árbol…", "según la observación del analista…").
    - Tablas Markdown: partirTablas las separa del texto (el Word las vuelve tabla nativa) y sinTablaMd las quita de celdas.

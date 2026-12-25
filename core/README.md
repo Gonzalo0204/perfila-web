@@ -1,4 +1,4 @@
-# Motor Core de Perfila
+# Motor Core de Avra
 
 Reglas normativas, QA y redacción por capítulos. Ninguna cifra la calcula el modelo: todas salen de `calc_engine.js`.
 

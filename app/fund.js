@@ -1,4 +1,4 @@
-/* Perfila · fundamentación del preinversional SAR.
+/* Avra · fundamentación del preinversional SAR.
    Textos de respaldo normativo, metodológico y analítico por sección, redactados a partir de los datos del proyecto
    y de la base comunal. Devuelve {clave:[párrafo | {li:[...]}]} que buildDoc inserta en cada sección. */
 (function(root){

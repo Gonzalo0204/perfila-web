@@ -1,4 +1,4 @@
-/* Perfila · generador de figuras del preinversional (mapas, pirámide, gráficos y diagrama de red).
+/* Avra · generador de figuras del preinversional (mapas, pirámide, gráficos y diagrama de red).
    Dibuja en canvas a partir de la base comunal (datos_comunales.json) y los límites BCN (geo_comunas.json).
    Uso: const figs = await PerfilaFigs.generar(ctx, GEO, P) -> {clave:{png:Uint8Array,url,titulo,fuente,w,h}} */
 (function(){

@@ -31,7 +31,7 @@ await ok('un tramo de edad no se confunde con la población total de la unidad v
 await ok('los agentes estiman los costos que faltan de la alternativa 2, lo avisan y no tocan los del formulador', () => {
   const P = sni('cultura'), E = motor(P), IT = ['obra', 'eqm', 'eq', 'otros', 'pers', 'bys', 'mant']; IT.forEach((k) => { P.g.alts[1][k] = 0; });
   assert.ok(ctx.PerfilaAg.criticas(P, E).some((x) => /Falta la inversión/.test(x.t))); const r = ctx.PerfilaAg.corregirTodo(P, E);
-  assert.ok(r.log.some((x) => x.campo === 'g.alts')); assert.ok(!r.quedan.some((x) => /Falta la inversión/.test(x.t))); assert.ok(obs(P).some((o) => /Perfila estimó la inversión y la operación/.test(o.t)));
+  assert.ok(r.log.some((x) => x.campo === 'g.alts')); assert.ok(!r.quedan.some((x) => /Falta la inversión/.test(x.t))); assert.ok(obs(P).some((o) => /Avra estimó la inversión y la operación/.test(o.t)));
   P.g.alts[1].obra = 5e8; assert.equal(E.estimar(P).length, 0); assert.equal(P.g.alts[1].obra, 5e8);
   const Q = sni('cultura', { invEstimada: 0, opEstimada: 0 }); assert.equal(motor(Q).estimar(Q).length, 0);
 });

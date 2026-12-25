@@ -104,9 +104,9 @@ ok('vale para FRIL y Circular 33 de obras, no para adquisiciones ni el 8%', () =
 });
 
 console.log('\n=== Costos ===');
-ok('las cifras repartidas por Perfila se avisan hasta que el usuario las cambia', () => {
-  const P = proy('cultura'); P.g.invEstimada = 100000000; P.g.opEstimada = 5000000; G2.generar(P); assert.equal(avisos(P).filter((x) => /repartió Perfila|estimó Perfila/.test(x)).length, 2);
-  P.g.alts[0].obra = 81000000; P.g.alts[1].obra = 90000000; assert.equal(avisos(P).filter((x) => /repartió Perfila|estimó Perfila/.test(x)).length, 0);
+ok('las cifras repartidas por Avra se avisan hasta que el usuario las cambia', () => {
+  const P = proy('cultura'); P.g.invEstimada = 100000000; P.g.opEstimada = 5000000; G2.generar(P); assert.equal(avisos(P).filter((x) => /repartió Avra|estimó Avra/.test(x)).length, 2);
+  P.g.alts[0].obra = 81000000; P.g.alts[1].obra = 90000000; assert.equal(avisos(P).filter((x) => /repartió Avra|estimó Avra/.test(x)).length, 0);
 });
 ok('la vida útil de las obras se puede cambiar por alternativa', () => {
   const P = proy('vial-local'); Object.assign(P.g.alts[0], { nombre: 'Carpeta asfáltica', obra: 1e8 }); Object.assign(P.g.alts[1], { nombre: 'Hormigón', obra: 1e8 }); assert.ok(avisos(P).some((x) => /^Falta la vida útil del asfalto/.test(x)));

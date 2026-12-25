@@ -1,6 +1,8 @@
-# Perfila: instrucciones del proyecto
+# Avra: instrucciones del proyecto
 
-Perfila es un SaaS que genera los insumos de formulación (estudio preinversional en Word, planillas y expediente) para postular iniciativas de inversión pública en Chile ante el Gobierno Regional o el Ministerio de Desarrollo Social y Familia (MDSF). Lo usan formuladores profesionales y municipalidades.
+La marca es **Avra** (logo y uso diario) y **Avra Projects** (nombre completo: títulos, pie de página, autor de los documentos). Antes se llamaba Perfila: el nombre antiguo sigue solo en piezas internas (`PERFILA_*`, `Perfila<Módulo>`, archivos `perfila-*.js`, `perfila.tema`, formato `perfila-respaldo`, repositorio, dirección de Vercel y los SQL ya instalados). No se cambian, porque se perderían cuentas, copias y proyectos guardados. Ningún texto que vea el usuario dice "Perfila".
+
+Avra es un SaaS que genera los insumos de formulación (estudio preinversional en Word, planillas y expediente) para postular iniciativas de inversión pública en Chile ante el Gobierno Regional o el Ministerio de Desarrollo Social y Familia (MDSF). Lo usan formuladores profesionales y municipalidades.
 
 **Este archivo se mantiene al día.** Quien cambie una regla, un archivo o una prueba de una vía actualiza en el mismo cambio este archivo y el `SKILL.md` de esa vía.
 
@@ -57,6 +59,7 @@ Antofagasta queda `por verificar`: su estrategia 2009-2020 venció y la nueva es
 
 | Parte | Archivos |
 |---|---|
+| Logo | `app/marca.js` (colores `--mk1` a `--mk3` en `theme.css`). La página de inicio, `favicon.svg` y `apple-touch-icon.png` llevan su propia copia |
 | Flujo e interfaz | `app/index.html`, `appflow.js`, `shell.js`, `theme.css` |
 | Limpieza y coherencia de textos | `app/limpieza.js`, `coheren.js`, `core/textos.js`, `core/prompts_campos.js` |
 | Presupuesto (lectura, ortografía de partidas y control de sumas) y planillas | `app/ppto.js`, `planillas.js` |
@@ -164,6 +167,7 @@ node tests/test_remisiones.js        # remisiones, enumeraciones y campos que im
 node tests/test_respaldo.js           # tablas de respaldo: qué pide cada vía, sumas, marcas y planilla
 node tests/test_analisis.js          # análisis de cada tabla, anexos y hoja de ruta, en todas las vías
 node tests/test_partidas.js          # partidas del Excel: ortografía y descuadres, en todas las vías
+node tests/test_marca.js             # nombre y logo: nada visible dice el nombre antiguo y las copias antiguas se importan
 node tests/test_planes.js            # límites por plan, en un Postgres temporal (se salta si no está instalado)
 node tests/test_via_fril.js          # app: solo FRIL
 node tests/test_via_c33.js           # app: solo Circular 33
@@ -185,7 +189,7 @@ Las pruebas de la app de una sola vía se llaman `tests/test_via_<vía>.js` y co
 4. Revisión. Solo la vía SNI pasa por el MDSF (RATE); las demás las revisa el Gobierno Regional.
 5. Priorización y asignación de recursos.
 6. Diseño y ejecución.
-7. Operación y evaluación posterior: fuera de Perfila.
+7. Operación y evaluación posterior: fuera de Avra.
 
 ## 7. Cuidados
 

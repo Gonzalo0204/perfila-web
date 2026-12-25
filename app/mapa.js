@@ -1,4 +1,4 @@
-/* Perfila · mapas SVG con navegación libre (window.PerfilaMapa).
+/* Avra · mapas SVG con navegación libre (window.PerfilaMapa).
    Mueve y acerca el viewBox: arrastre, rueda hacia el cursor, dos dedos y teclado. Lo que esté fuera del <svg> (botones, cápsula) queda fijo.
    Expone --mu (unidades del mapa por píxel) para que textos y puntos mantengan su tamaño en pantalla. */
 (function(root){

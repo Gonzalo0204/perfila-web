@@ -1,4 +1,4 @@
-/* Perfila · Cierre del Word: Índice de Anexos Técnicos y Hoja de Ruta de Cierre de Brechas (núcleo compartido, window.PerfilaCierre).
+/* Avra · Cierre del Word: Índice de Anexos Técnicos y Hoja de Ruta de Cierre de Brechas (núcleo compartido, window.PerfilaCierre).
    Los anexos, la unidad responsable y el impacto propios de una vía los declara cierre(P) en su archivo
    (gen.js para el SAR, aps.js, gen2.js, s31.js y viascfg.js). Aquí solo se recorren las tablas ya impresas y se listan sus celdas marcadas.
    Si no hay celdas marcadas ni antecedentes pendientes, la hoja de ruta no se imprime. */

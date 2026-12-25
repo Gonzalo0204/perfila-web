@@ -88,7 +88,7 @@ export async function generarInformeCompleto(projectData) {
   }
 
   console.log(`\n========================================`);
-  console.log(`PERFILA MULTI-AGENTE: ${projectData.nombre}`);
+  console.log(`AVRA MULTI-AGENTE: ${projectData.nombre}`);
   console.log(`========================================`);
 
   console.log(`\n[QA_Agent] Cerrando la matriz numérica y auditando reglas normativas...`);
