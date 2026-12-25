@@ -62,6 +62,8 @@ function sparkBars(vals,w=110,h=40,col='var(--accent)'){const n=vals.length||1,m
 const VCOL={sni:'var(--sni)',s31:'var(--s31)',fril:'var(--fril)',c33:'var(--c33)',f8:'var(--f8)'};
 const VNOM={sni:'SNI',s31:'Menor a 5.000 UTM',fril:'FRIL',c33:'Circular 33',f8:'FNDR 8%'};
 // Vía para mostrar (etiqueta y color): el menor a 5.000 UTM usa el motor del SNI genérico, pero es otra vía para el usuario.
+// IA amarrada a su proyecto: aunque el usuario abra otro mientras tanto, el uso se descuenta del que corresponde.
+function iaDe(P){const sm=(typeof SAMPLE!=='undefined'&&SAMPLE)||null;return sm&&window.PerfilaPlan?PerfilaPlan.ia(sm,P):sm}
 const viaV=P=>PerfilaS31.es(P)?'s31':viaDe(P);
 const viaDe=P=>P&&PerfilaV.esVia(P)?P.v.via:PerfilaV.viaDeFondo((P&&P.claves&&P.claves.fondo)||(P&&P.meta&&P.meta.fuente)||'');
 const vtag=via=>`<span class="vtag"><i style="background:${VCOL[via]||'var(--border-strong)'}"></i>${esc(VNOM[via]||'Por definir')}</span>`;
@@ -517,6 +519,7 @@ function decRenueva(P,L){L.forEach(([k])=>{[k].concat(k==='problema.det'?['probl
 const prevFirma=L=>L.map(o=>o.t.slice(0,60)).join('|');
 // Antes de gastar créditos: versión vigente y datos decisivos. Devuelve 'ia' (seguir), 'sin' (Word sin IA) o 'no' (el usuario va a responder).
 async function orqPuede(P,descarga){if(typeof SAMPLE==='undefined'||!SAMPLE||ORQRUN)return 'ia';if(window.PerfilaVer&&await PerfilaVer.frena(true))return preguntaPrevia(`<h2>Hay una versión nueva de Perfila</h2><p>Esta pestaña sigue con la anterior. Recarga antes de redactar, para no gastar créditos en textos con errores que ya están corregidos. Tu proyecto queda guardado.</p>`,`<button type="button" class="btn" data-verrec="1">Guardar y recargar</button>`+(descarga?'<button type="button" class="btn sec" data-prev="sin">Descargar sin usar IA</button>':'')+'<button type="button" class="btn ghost" data-prev="no">Cancelar</button>');
+ {const m=window.PerfilaPlan&&await PerfilaPlan.motivo(P);if(m)return preguntaPrevia(PerfilaPlan.cuerpo(m,P),(descarga?'<button type="button" class="btn" data-prev="sin">Descargar sin usar IA</button>':'')+PerfilaPlan.boton(m)+'<button type="button" class="btn ghost" data-prev="no">Cerrar</button>')}
  const L=orqPrevios(P),f=prevFirma(L),D=decTextos(P),m=D.length,rehace=m?`<p><b>${m===1?'1 sección se volverá':m+' secciones se volverán'} a redactar</b>, porque cambiaste una respuesta en la que se apoyaba${m===1?'':'n'}: ${esc(D.map(x=>x[1]).join(', '))}. Lo que escribiste tú no se toca.</p>`:'';
  if(!L.length||P.prevOk===f){if(!m)return 'ia';const r=await preguntaPrevia('<h2>Hay textos que ya no calzan con tus respuestas</h2>'+rehace,`<button type="button" class="btn" data-prev="ia">Volver a redactar (usa créditos)</button>`+(descarga?'<button type="button" class="btn sec" data-prev="sin">Descargar sin usar IA</button>':'')+'<button type="button" class="btn ghost" data-prev="no">Cancelar</button>');if(r==='ia'){decRenueva(P,D);touch()}return r}
  const n=L.length;
@@ -524,7 +527,7 @@ async function orqPuede(P,descarga){if(typeof SAMPLE==='undefined'||!SAMPLE||ORQ
   `<button type="button" class="btn sec" data-prev="ia">Redactar igual (usa créditos)</button>`+(descarga?'<button type="button" class="btn sec" data-prev="sin">Descargar sin usar IA</button>':'')+'<button type="button" class="btn ghost" data-prev="no">Cancelar</button>');
  if(r==='ia'){P.prevOk=f;decRenueva(P,D);touch()}return r}
 function preguntaPrevia(cuerpo,botones){return new Promise(ok=>{const d=document.createElement('dialog');d.className='prev';d.innerHTML=cuerpo+`<div class="row">${botones}</div>`;document.body.appendChild(d);let r='no';d.addEventListener('click',e=>{const b=e.target.closest('[data-prev]');if(b){r=b.dataset.prev;d.close()}});d.addEventListener('close',()=>{d.remove();ok(r)});d.showModal()})}
-async function orqRun(P,onMsg){if(ORQRUN)return ORQPROM;ORQRUN=true;ORQT0=Date.now();ORQEST=40;useP(P);let fin;ORQPROM=new Promise(r=>fin=r);const sm=(typeof SAMPLE!=='undefined'&&SAMPLE)||null;
+async function orqRun(P,onMsg){if(ORQRUN)return ORQPROM;ORQRUN=true;ORQT0=Date.now();ORQEST=40;useP(P);let fin;ORQPROM=new Promise(r=>fin=r);const sm=iaDe(P);
  try{if(P.g&&!(P.edit||{})['g.base']&&typeof SAMPLE!=='undefined'&&SAMPLE){const b=PerfilaCoh.avisos(P,{base:0}).find(o=>o.fix==='base');if(b)cambiaBase(P,b.anio)}
   const rep=await PerfilaAg.orquestar(sm,P,G,Object.assign(await orqOpts(P),{onEst:e=>{ORQEST=e+(Date.now()-ORQT0)/1000},onStep:m=>{ORQMSG=m;onMsg&&onMsg(m)}}));
   if(!decTextos(P).length)P.decSig=decFirma(P);P.orq=rep;P.auditoria=rep.auditoria;P.orqHist=(P.orqHist||[]).concat([{fecha:rep.fecha,antes:rep.antes,despues:rep.despues,errores:rep.errores,red:(rep.pasos.find(x=>x.agente==='Redactor')||{red:[]}).red.filter(r=>!r.error).length,pend:rep.pendientes.length,conIA:rep.conIA,pasos:rep.pasos.map(x=>({agente:x.agente,estado:x.estado,items:x.items}))}]).slice(-12);
@@ -618,7 +621,7 @@ function agDet(P){useP(P);const a0=PerfilaAg.auditar(P,G).score,L=PerfilaAg.corr
 function agCierra(P,o,via){const A=P.auditoria;o.estado='corregida';o.via=via;o.err='';PerfilaAg.cerrarObs(P,G,o);if(A){A.huellas=A.huellas||{};if(o.campo)A.huellas[o.campo]=PerfilaAg.huellaCampo(P,o.campo);(o.det||[]).forEach(c=>{A.huellas[c.campo]=PerfilaAg.huellaCampo(P,c.campo)})}}
 // Reescribe una sección con IA atendiendo todas sus observaciones; verifica sin IA y revierte si empeora.
 // forzar: el usuario pidió el texto nuevo. Se deja siempre (puede deshacerlo) y se avisa qué criterio quedó por revisar.
-async function agReescribe(P,k,obs,forzar){const sm=SAMPLE||null;if(!sm)throw new Error('sin IA');useP(P);const prev=agTxt(get(P,k)),A0=PerfilaAg.auditar(P,G),a0=A0.score;
+async function agReescribe(P,k,obs,forzar){const sm=iaDe(P);if(!sm)throw new Error('sin IA');useP(P);const prev=agTxt(get(P,k)),A0=PerfilaAg.auditar(P,G),a0=A0.score;
  const nuevo=await PerfilaAg.redactor(sm,P,G,k,obs.map(o=>({t:o.t,sug:o.sug})),{obligatoria:1});if(!nuevo||!nuevo.trim())throw Object.assign(new Error('la IA respondió sin un texto utilizable'),{code:'vacio'});
  agPone(P,k,nuevo);markEdit(P,k);PerfilaAg.corregirSinIA(P,G,null);
  const A1=PerfilaAg.auditar(P,G);if(A1.score<a0){if(forzar){const n=A1.items.find(x=>x.ok===false&&!A0.items.some(y=>y.id===x.id&&y.ok===false));return {ok:true,prev,aviso:n?n.accion||n.t:'el checklist bajó de '+a0+' a '+A1.score}}agPone(P,k,prev);return {ok:false,prev}}return {ok:true,prev}}
@@ -636,7 +639,7 @@ async function agIATodas(){const P=projs[cur],A=P&&P.auditoria;if(!A||!SAMPLE)re
  A.msgTodas=`Se reescribi${ks.length>1?'eron':'ó'} ${ks.length} ${ks.length>1?'secciones':'sección'} (${ok} observaci${ok===1?'ón':'ones'} cerrada${ok===1?'':'s'}${mal?`, ${mal} sin cambio`:''}). Verificación sin IA de esas secciones: ${malos.length?malos.length+' criterio'+(malos.length>1?'s':'')+' aún pendiente'+(malos.length>1?'s':''):'todo en verde'}. Cumplimiento ${a0}% → ${det.score}%.`;
  touch();const s=$('sec');if(s)pintaSec(s);else agRedibuja()}
 async function agRun(){const P=projs[cur];if(AGRUN)return;AGRUN=true;AGMSG='Revisando…';const upd=()=>{const el=$('agcard');if(el)el.outerHTML=agCard(P)};upd();
- try{useP(P);const sm=(typeof SAMPLE!=='undefined'&&SAMPLE)||null;
+ try{useP(P);const sm=iaDe(P);
   AGMSG='Corrigiendo sin IA…';upd();const a0=PerfilaAg.auditar(P,G),det=agDet(P);touch();
   const r=await PerfilaAg.ciclo(sm,P,G,{rondas:2,onStep:m=>{AGMSG=m;upd()},onEdit:k=>markEdit(P,k)});
   r.correcciones=det.concat(r.correcciones);r.antes={score:a0.score,errores:a0.errores};P.auditoria=r;
@@ -1100,7 +1103,7 @@ document.addEventListener('change',async e=>{const inp=e.target;if(!inp||inp.id!
  const pdf=/\.pdf$/i.test(f.name);const hay=(P.v&&((P.v.partidas||[]).length||(P.v.items||[]).length))||(P.g&&(P.g.partidas||[]).length);
  if(hay&&!confirm('Las partidas que ya ingresaste se reemplazarán por las del archivo. ¿Continuar?')){inp.value='';return}
  st.textContent=pdf?'Leyendo el PDF con IA…':'Leyendo el Excel…';
- try{const sm=pdf?((typeof SAMPLE!=='undefined'&&SAMPLE)||await window.claude?.use('sample')):null;
+ try{const sm=pdf?(iaDe(P)||await window.claude?.use('sample')):null;
   const R=await PerfilaPpto.leerArchivo(f,P,sm);const r=PerfilaPpto.aplicar(P,R);markEdit(P,r.destino);if(P.v&&r.destino==='v.partidas')markEdit(P,'v.gg');else['obra','eqm','eq','otros'].forEach(k=>markEdit(P,'g.alts.0.'+k));
   P.pptoFuente={archivo:f.name,fecha:new Date().toISOString(),ia:pdf,resumen:PerfilaPpto.resumen(R)};touch();pintaSec($('sec'));
   if(P.pptoDet)P.pptoDet.archivo=f.name;const s2=$('ppto-st');if(s2)s2.textContent='Listo: '+PerfilaPpto.resumen(R)+'. Revisa la tabla'+(r.destino==='g.partidas'?', sobre todo la categoría y el enfoque deportivo.':'.')}

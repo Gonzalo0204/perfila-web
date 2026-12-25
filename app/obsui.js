@@ -85,16 +85,16 @@ const mens=e=>e&&e.code==='rate_limited'?'Llegaste al límite de uso de IA. Inte
 const asegura=P=>ronda(P)||O.nuevaRonda(P);
 function recibe(u,R,F,L,conIA){if(!L.length){u.err='No se encontraron observaciones en el documento. Prueba con "Pegar texto" o escríbelas a mano.';return}
  O.agrega(R,L);R.fuentes=(R.fuentes||[]).concat({nombre:F.nombre,tipo:F.tipo,ia:conIA,fecha:new Date().toISOString()});Object.assign(u,{F:null,texto:'',mas:false,err:'',filtro:'todas'})}
-async function analizar(){const P=P_(),id=cur,u=ui(),sm=ia();if(!P||!sm||u.lee)return;const F=u.modo==='texto'?{tipo:'texto',nombre:'Texto pegado',texto:u.texto}:u.F;if(!F)return;const R=asegura(P);
+async function analizar(){const P=P_(),id=cur,u=ui(),sm=iaDe(P);if(!P||!sm||u.lee)return;const F=u.modo==='texto'?{tipo:'texto',nombre:'Texto pegado',texto:u.texto}:u.F;if(!F)return;const R=asegura(P);
  u.lee=true;u.err='';u.msg='Leyendo el documento y separando las observaciones…';pinta(id);let L=null,er='';try{L=await O.parser(sm,P,F,docsItems(P))}catch(e){er=mens(e)}
  u.lee=false;u.msg='';if(L){recibe(u,R,F,L,true);guarda(id,P)}else u.err=er;pinta(id)}
-async function proponer(id,P,o){const u=UI[id],sm=ia();if(!sm||u.run[o.uid]&&u.run[o.uid]!=='En espera…')return;delete u.oerr[o.uid];delete u.edit[o.uid];delete u.ab[o.uid];
+async function proponer(id,P,o){const u=UI[id],sm=iaDe(P);if(!sm||u.run[o.uid]&&u.run[o.uid]!=='En espera…')return;delete u.oerr[o.uid];delete u.edit[o.uid];delete u.ab[o.uid];
  const st=m=>{u.run[o.uid]=m;pinta(id)};st('Corrector: preparando el cambio…');let e=null;
  try{useP(P);const motor=G;await O.subsanar(sm,P,motor,o,st)}catch(x){e=x;u.oerr[o.uid]=mens(x)}
  delete u.run[o.uid];guarda(id,P);pinta(id);if(e)throw e}
 // Varias a la vez, con tope de tres; si se acaba el cupo de IA, las que faltan quedan pendientes.
 async function todas(){const P=P_(),id=cur,u=ui(),R=ronda(P);if(!R||u.todas||!ia())return;const Q=porSubsanar(R,u);if(!Q.length)return;u.todas=true;u.lerr='';Q.forEach(o=>u.run[o.uid]='En espera…');pinta(id);let corta=false,mal=0;
- await Promise.all([0,1,2].map(async()=>{while(Q.length&&!corta){const o=Q.shift();try{await proponer(id,P,o)}catch(e){mal++;if(e&&(e.code==='rate_limited'||e.code==='not_granted')){corta=true;u.lerr=mens(e)}}}}));
+ await Promise.all([0,1,2].map(async()=>{while(Q.length&&!corta){const o=Q.shift();try{await proponer(id,P,o)}catch(e){mal++;if(e&&(e.code==='rate_limited'||e.code==='not_granted'||e.code==='plan')){corta=true;u.lerr=mens(e)}}}}));
  Q.forEach(o=>delete u.run[o.uid]);u.todas=false;if(mal&&!u.lerr)u.lerr=`${mal} ${pl(mal,'observación no se pudo','observaciones no se pudieron')} procesar. El motivo está en cada una.`;pinta(id)}
 async function exportar(b,que){const P=P_(),R=ronda(P),id=cur;if(!P||!R)return;const st=()=>el('og-dl'),di=t=>{const n=st();if(n&&cur===id)n.textContent=t};b.disabled=true;di(que==='est'?'Generando mapas y gráficos…':'Armando la minuta…');
  try{const nom=String(P.meta.nombre||'proyecto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_').slice(0,50);let doc,f;
