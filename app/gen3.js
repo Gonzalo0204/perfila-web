@@ -360,7 +360,7 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
   if(VC())O.push(...VC().avisos8(P,C));
   if(!C.cats.difusion&&!O.some(o=>/^Falta el ítem de difusión/.test(o.t)))add(3,'aviso','Las bases suelen exigir un ítem de difusión con los logos del Gobierno Regional.');
   const B8=VC()?VC().base8(M.region||(P.claves||{}).region,v.tip,C.solicitado,v.comunas,VC().esMuni8(v)):null,amb=B8&&B8.ambito?` para un proyecto ${B8.ambito}`:'';
-  if(!B8){if(!num(v.montoMax))add(3,'aviso','Ingresa el monto máximo de la línea según las bases de tu región.')}
+  if(!B8){if(!num(v.montoMax)&&!O.some(o=>/no informan el monto de la línea/.test(o.t)))add(3,'aviso','Ingresa el monto máximo de la línea según las bases de tu región.')}
   else if(C.total){const pD=C.cats.difusion/C.total*100,pE=C.cats.equip/C.total*100,p1=x=>fmt1(x)+'%';
    if(!num(v.montoMax)&&C.solicitado>B8.max)add(3,'error',`El monto solicitado supera el máximo de $${fmt(B8.max)} de las ${B8.fuente}.`);
    if(C.solicitado<B8.min)add(3,'error',`El monto solicitado es menor que el mínimo de $${fmt(B8.min)} de las ${B8.fuente}.`);
