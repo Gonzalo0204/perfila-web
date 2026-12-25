@@ -9,6 +9,9 @@
 3. CAE máximo referencial por deportista: 0,075 UTM; alta competencia, 0,12 (QA-DEP-01).
 4. Desde escala mayor, deportistas y espectadores se evalúan por separado (QA-DEP-03).
 
+## Avisos de admisibilidad en la app
+Los declaran `admis` y `avisosDep` en `app/gen2.js`: diseño de más de 3 años, capacidad de público (escala mayor o alta competencia), CAE por usuario-hora sobre el máximo y horizonte distinto de 20 años. Todos son avisos, porque el RIS los fija como referencia. Las cifras de `DEPO` son las de `core/modalidades/sni.json` → `deporte`: se cambian juntas.
+
 ## Tablas de respaldo
 Las del SNI general (`respaldo(P)` en `app/gen2.js`). Los recintos cerrados (gimnasio, piscina, estadio) llevan además programa de recintos, normas del terreno y normativa. Las canchas al aire libre llevan el estado por elemento.
 
@@ -19,4 +22,4 @@ Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anex
 - Una cancha de menos de 5.000 UTM usa `sni_menor_5000`: horizonte de 10 años y regla del 50 % deportivo.
 
 ## Prueba
-`node tests/test_modalidades.js` y `node tests/test_demanda.js`
+`node tests/test_modalidades.js`, `node tests/test_via_sni.js` (app) y `node tests/test_demanda.js`

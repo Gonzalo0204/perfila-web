@@ -112,6 +112,7 @@ ok('tope de 5.000 UTM inclusive, terreno y prohibiciones', () => {
   assert.equal(qa('fril', { presupuesto: obra(348755001) }).aprobado, false);
   bloquea('fril', { terreno_regularizado: false }, 'QA-FRIL-02');
   bloquea('fril', { es_mantencion: true }, 'QA-FRIL-04');
+  bloquea('fril', { cronograma: { plazo_dias: 390 } }, 'QA-FRIL-05');
 });
 
 console.log('\nCircular 33');
@@ -120,6 +121,7 @@ ok('conservación: 30 % del costo de reposición, superficie y equipamiento', ()
   bloquea('circular_33_conservacion', { costo_reposicion_clp: 299000000 }, 'QA-C33C-02');
   avisa('circular_33_conservacion', { costo_reposicion_clp: undefined }, 'QA-C33C-02');
   bloquea('circular_33_conservacion', { aumento_superficie_m2: 15 }, 'QA-C33C-01');
+  bloquea('circular_33_conservacion', { aumenta_superficie: true }, 'QA-C33C-01');
   bloquea('circular_33_conservacion', { presupuesto: [...obra(70000000), ...obra(14000001, 'Equipamiento')] }, 'QA-C33C-03');
   assert.ok(qa('circular_33_conservacion', { presupuesto: [...obra(70000000), ...obra(14000000, 'Equipamiento')] }).aprobado, '20 % exacto de las obras civiles');
 });
@@ -156,6 +158,15 @@ ok('la app envía la emergencia a su propia línea, no a conservación', () => {
   assert.equal(r.proyecto.linea_financiamiento, 'circular_33_emergencia');
   assert.equal(r.proyecto.costo_reposicion_clp, 9000000);
   assert.ok(r.proyecto.acto_emergencia);
+});
+
+ok('las respuestas de admisibilidad de la app llegan al motor, cada una a su regla', () => {
+  const de = (v, adm) => proyectoDesdeWeb({ claves: {}, meta: {}, adm, v: { partidas: [['Obra', 'gl', 1, 1000000]], ...v } }).proyecto;
+  const f = de({ via: 'fril', tip: 'fril-veredas' }, { fril_frac: 'si', fril_mant: 'si', fril_terr: 'si' });
+  assert.deepEqual([f.es_fraccionamiento, f.es_mantencion, f.terreno_regularizado], [true, true, false]);
+  const g = de({ via: 'fril', tip: 'fril-veredas' }, { fril_frac: 'no' }); assert.deepEqual([g.es_fraccionamiento, g.es_mantencion, g.terreno_regularizado], [false, false, true]);
+  assert.equal(de({ via: 'c33', tip: 'c33-vial' }, { c33_mat: 'si' }).cambia_materialidad, true); assert.equal(de({ via: 'c33', tip: 'c33-cons' }, { c33_sup: 'si' }).aumenta_superficie, true);
+  assert.equal(de({ via: 'c33', tip: 'c33-veh', cotiz: [['A', 1000000, 5, 0]] }, { c33_obra: 'si' }).incluye_obra_civil, true);
 });
 
 console.log('\nFNDR 8 %');

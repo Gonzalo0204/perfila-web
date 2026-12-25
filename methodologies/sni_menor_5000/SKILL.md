@@ -14,6 +14,11 @@ Obras de menos de 5.000 UTM (5.000 exactas ya no entran), exentas del informe de
 5. CAE a 10 años con la tasa social vigente.
 6. Las reglas por tipología (calzadas, veredas, deporte, áreas verdes) son del instructivo de la RM.
 
+## Avisos de admisibilidad en la app
+Tiene su propia pregunta de exclusiones (`EXCL` en `app/s31.js`) y no usa `app/admis.js`. Además, `observaciones` revisa, solo con el instructivo de la RM:
+- Espacios deportivos en plazas: error si las partidas deportivas suman menos de 50 % y aviso si falta el detalle por partida.
+- Procesos admitidos: Ampliación, Construcción, Mejoramiento, Normalización y Reposición (aviso).
+
 ## Tablas de respaldo
 Parte de las del SNI (`respaldo(P)` en `app/gen2.js`) y las ajusta `app/s31.js`: la grilla de dotación se pide solo si el proyecto tiene personal.
 
@@ -24,4 +29,4 @@ Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anex
 - No hay RS, RATE ni SEREMI. El límite de comunas rurales es del FRIL, no de esta vía.
 
 ## Prueba
-`node tests/test_menor_5000.js` y `node tests/test_modalidades.js`
+`node tests/test_via_s31.js` (app), `node tests/test_menor_5000.js` y `node tests/test_modalidades.js`

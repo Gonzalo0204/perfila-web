@@ -9,9 +9,14 @@ Obras municipales de hasta 5.000 UTM, con la UTM del 1 de enero del año presupu
 ## Reglas propias
 1. El tope se compara en pesos y 5.000 UTM exactas se admiten (QA-FRIL-01).
 2. Terreno o bien nacional de uso público acreditado (QA-FRIL-02).
-3. Sin fraccionar por tramos o etapas (QA-FRIL-03) y sin mantenciones (QA-FRIL-04).
+3. Sin fraccionar por tramos o etapas (QA-FRIL-03) y sin mantenciones (QA-FRIL-04). En la RM, hasta 12 meses de ejecución (QA-FRIL-05).
 4. Lleva VAC, CAE y costos de operación y mantención.
 5. Alternativa 2 estimada por Perfila: si su costo anual gana por menos de 5 %, se mantiene la obra presupuestada y el Word explica el empate (`EMPATE` y `fraseEmpate` en `app/gen3.js`). Vale también para Circular 33.
+
+## Avisos de admisibilidad en la app
+La pregunta del paso 1 la declara `admisFril` en `app/viascfg.js` (la arma `app/admis.js`): fraccionamiento, mantención, sitios eriazos, servicios a la comunidad, compra sin obra, fines de lucro y terreno por comprar o sin regularizar.
+- En la RM cada "sí" es un error que cita la Res. Ex. N° 694/2026. En otra región es un aviso, sin citarla.
+- Plazo máximo de 12 meses y cierre de postulaciones del 25-08-2026 (`plazoFril`): solo RM (QA-FRIL-05).
 
 ## Tablas de respaldo
 Las declara `respaldo(P)` en `app/viascfg.js`: estado actual por elemento o tramo (solo si la obra interviene algo que ya existe) y mantención por tarea. El presupuesto repartido en líneas globales sale marcado como referencial. No pide programa de recintos, dotación ni epidemiología.

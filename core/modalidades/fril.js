@@ -1,4 +1,7 @@
 // core/modalidades/fril.js — FRIL. Solo reglas del FRIL; sus parámetros están en sni_master_params.json (fril_2026).
+import { esRM } from '../elegibilidad.js';
+import { hay } from './util.js';
+
 export const id = 'fril';
 export const lineas = ['fril'];
 export const reglas = { sin_rs: true, requiere_om: true };
@@ -33,6 +36,11 @@ export function qa({ projectData, masterParams, matriz, errors }) {
     errors.push(
       `[QA-FRIL-04 PROHIBICIÓN] El FRIL no financia mantenciones en general (ver Punto 4.1 del Instructivo).`
     );
+  }
+  // El plazo lo fija el instructivo 2026 de la Región Metropolitana: no se aplica en otra región.
+  const max = Number(frilCfg.plazo_ejecucion_meses || 0), meses = Number(matriz.cronograma?.meses_obra || 0);
+  if (max && meses > max && hay(projectData.region) && esRM(projectData.region)) {
+    errors.push(`[QA-FRIL-05 PLAZO] La ejecución dura ${meses} meses y el máximo del instructivo 2026 de la Región Metropolitana es ${max}.`);
   }
 }
 

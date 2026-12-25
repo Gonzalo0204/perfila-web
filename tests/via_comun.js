@@ -12,7 +12,7 @@ const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app')
 export const ctx = { console, Math, Date, JSON, Object, Array, String, Number, RegExp, Set, Map, WeakMap, Uint8Array, Uint16Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, setTimeout, clearTimeout, Promise, Error, TypeError, Symbol, Buffer, atob, btoa, Blob, URL, structuredClone, queueMicrotask, Intl, isFinite, isNaN, parseFloat, parseInt };
 ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx; ctx.PerfilaTxt = T;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'analistab.js', 'analisis.js', 'cierre.js', 'aps.js', 'gen.js', 'puntos.js', 'prc.js', 'viascfg.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', 'guias.js', 'agentes.js', 'ppto.js', 'xlsx.mini.min.js', 'planillas.js', 'obsvias.js', 'observaciones.js'])
+for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'analistab.js', 'analisis.js', 'cierre.js', 'admis.js', 'aps.js', 'gen.js', 'puntos.js', 'prc.js', 'viascfg.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', 'guias.js', 'agentes.js', 'ppto.js', 'xlsx.mini.min.js', 'planillas.js', 'obsvias.js', 'observaciones.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 ctx.PerfilaVia.setBases8(JSON.parse(fs.readFileSync(path.join(APP, '../core/modalidades/fndr_8_regiones.json'), 'utf8')));
@@ -65,4 +65,14 @@ export async function estados(P, claves) {
   P.v.docs = {}; const [a, b] = claves; P.v.docs[a] = 'ok'; P.v.docs[b] = 'na'; const D = V.docsDe(P), t = await word(P), L = t.split('\n').map((x) => x.trim());
   for (const [k, e] of [[a, 'Adjunto'], [b, 'No aplica']]) { const i = L.indexOf(D.find((x) => x[0] === k)[1]); assert.ok(i >= 0, 'falta ' + k); assert.ok(L.slice(i, i + 3).includes(e), `${k}: ${L.slice(i, i + 3).join(' | ')}`); }
   assert.ok(L.includes('Pendiente'));
+}
+/** Pregunta de admisibilidad (admis.js): declara esas condiciones, sin responder solo avisa, "ninguna" la cierra y cada una da su observación. */
+export function admisible(P, claves, nivel, fuente) {
+  const A = ctx.PerfilaAdm, de = () => obs(P).filter((o) => o.adm); assert.deepEqual(plano(A.lista(P).map((x) => x.k)), claves);
+  assert.deepEqual(plano(de().map((o) => [o.adm, o.nivel])), [['*', 'aviso']]); A.responder(P, 'no'); assert.equal(de().length, 0); assert.equal(A.modo(P), 'no');
+  for (const k of claves) {
+    A.responder(P, 'no'); A.marcar(P, k, true); const o = de(); assert.deepEqual(plano(o.map((x) => [x.adm, x.nivel, x.cap])), [[k, nivel, 0]]);
+    if (fuente) assert.match(o[0].t, fuente); assert.ok(!MALO.test(o[0].t) && /[.]$/.test(o[0].t), o[0].t);
+  }
+  A.responder(P, 'no');
 }

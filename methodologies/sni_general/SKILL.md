@@ -13,6 +13,9 @@ Tipologías del SNI sin esqueleto propio. Si existe `methodologies/<sector>_sni/
 4. Los antecedentes cambian entre diseño y ejecución (NIP 2026, Tabla N° 12).
 5. Demanda desde una lista de espera: quienes esperan no tienen cupo, así que se suma a la matrícula; si solo se resta la oferta, la app lo marca (`app/demfte.js`).
 
+## Avisos de admisibilidad en la app
+Los declaran `admis` y `avisoExento` en `app/gen2.js`: diseño de más de 3 años (pregunta del paso 1, solo en ejecución) y costo bajo 5.000 UTM. El segundo vale también para el SAR. No pasan al menor a 5.000 UTM.
+
 ## Tablas de respaldo
 Las declara `respaldo(P)` en `app/gen2.js`. Edificios: recintos actuales, programa, normas del terreno, normativa, equipos, obras, consultorías, dotación y mantención. Obras lineales y espacio público: estado por tramo, equipos, obras, consultorías y mantención. Si hay presupuesto por partida, ese manda y la tabla de obras no aparece.
 - Los agentes estiman sin IA (`estimar(P)` en `app/gen2.js`) la inversión o la operación que falta en una alternativa, desde el total estimado o la alternativa 1, y lo avisa.

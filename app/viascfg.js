@@ -77,28 +77,16 @@ function plazo8(reg){if(esRM(reg))return {max:12,fuente:RM8.replace(')',', punto
 const ayudaPlazo8=reg=>{const z=plazo8(reg);return z.max?`Máximo ${z.max} meses${z.txt?`, ${z.txt}`:''}, según las ${z.fuente}`:z.txt?`Plazo: ${z.txt}, según las ${z.fuente}`:'El máximo lo fijan las bases de tu región'};
 const LINEA8={'f8-cultura':50,'f8-deporte':50,'f8-social':50,'f8-ambiente':90,'f8-seguridad':95};
 const NOM8={'f8-cultura':'cultura','f8-deporte':'deporte','f8-social':'social','f8-ambiente':'medio_ambiente','f8-seguridad':'seguridad'};
-// En la Región Metropolitana el ámbito (una comuna o varias) se deduce del monto.
-function base8(reg,tip,monto,muni){
- if(esRM(reg)){const mx=tip==='f8-seguridad'?15e6:10e6,regional=monto>mx;
-  return {min:regional?10000001:1e6,max:regional?75e6:mx,ambito:regional?'regional':'comunal',dif:regional?[10,20]:[5,8],difLibre:2e6,equip:LINEA8[tip]||0,fuente:RM8}}
+// En la Región Metropolitana el ámbito sale del número de comunas; si no se ha escrito, se deduce del monto.
+function base8(reg,tip,monto,comunas,muni){
+ if(esRM(reg)){const mx=tip==='f8-seguridad'?15e6:10e6,nc=parseInt(comunas,10)||0,regional=nc?nc>1:monto>mx;
+  return {min:regional?10000001:1e6,max:regional?75e6:mx,ambito:regional?'regional':'comunal',dif:regional?[10,20]:[5,8],difLibre:2e6,adm:regional?2e5:1e5,equip:LINEA8[tip]||0,fuente:RM8}}
  const B=bases8(reg),L=B&&B.lineas[NOM8[tip]];if(!L)return null;const D=B.difusion||{},m=muni&&L.max_municipio;
  return {min:L.min||0,max:m||L.max,areas:m?[]:L.areas||[],nota:L.nota||'',ambito:'',dif:[D.min||0,D.max||100],difClp:[D.min_clp||D.fijo_clp||0,D.max_clp||D.fijo_clp||0],difSuperable:!!D.superable,difLibre:0,equip:(B.inversion_max_pct||{})[NOM8[tip]]||0,honor:B.honorarios_max_pct||0,fuente:B.cita}}
 const pesos8=n=>'$'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const areas8=b=>b.areas.map(([n,m])=>`${n}, ${pesos8(m)}`).join('; ');
 const esMuni8=v=>/^municipalidad/i.test(String(((v||{}).org||{}).tipo||''));
-const ayudaMonto8=(reg,v,monto)=>{const b=base8(reg,v.tip,monto,esMuni8(v));return b?`Máximo ${pesos8(b.max)} según las ${b.fuente}${(b.areas||[]).length>1?`. Por área: ${areas8(b)}`:''}`:'Según las bases de tu región'};
-/* Observaciones que dependen de la región: [paso, nivel, texto]. Los topes comunes (monto, difusión y equipamiento en porcentaje) los revisa gen3.js con base8. */
-function revisar8(reg,v,C){const O=[],muni=esMuni8(v),a=n_((v.org||{}).antig),B=bases8(reg),rm=esRM(reg);
- const min=rm?2:B&&B.antiguedad_min_anios;if(min&&a&&a<min&&!muni)O.push([0,'error',`La organización tiene ${String(a).replace('.',',')} año${a===1?'':'s'} de antigüedad y se exigen ${min}, según las ${rm?RM8:B.cita}.`]);
- if(!B)return O;const nom=NOM8[v.tip],et={medio_ambiente:'medio ambiente'}[nom]||nom,b=base8(reg,v.tip,C.solicitado,muni);
- if(muni&&B.lineas_municipio&&!B.lineas_municipio.includes(nom))O.push([0,'error',`Un municipio no puede postular a la línea ${et}, según las ${B.cita}.`]);
- if(!b)O.push([3,'aviso',`Las ${B.cita} no informan el monto de la línea ${et}. Confírmalo con el Gobierno Regional antes de cerrar el presupuesto.`]);
- else{if(b.areas.length>1&&C.solicitado>Math.min(...b.areas.map(x=>x[1]))&&C.solicitado<=b.max)O.push([3,'aviso',`El monto máximo depende del área: ${areas8(b)}. Confirma que tu proyecto cabe en la suya.`]);
-  if(b.nota)O.push([3,'aviso',b.nota]);
-  const d=C.cats.difusion,[lo,hi]=b.difClp;if(d&&hi&&(d>hi||d<lo))O.push([3,'error',lo===hi?`La difusión es de ${pesos8(d)} y las ${B.cita} la fijan en ${pesos8(hi)}.`:`La difusión es de ${pesos8(d)} y debe estar entre ${pesos8(lo)} y ${pesos8(hi)}, según las ${B.cita}.`]);
-  if(b.honor&&!n_(v.topeHonor)&&C.total&&C.cats.honor/C.total*100>b.honor+.05)O.push([3,'error',`Los honorarios superan el máximo de ${b.honor}% del total, según las ${B.cita}.`])}
- O.push([3,'aviso',`Perfila usa las ${B.cita}, ${B.concurso}. Antes de postular, revisa si ya hay bases nuevas.${(B.notas||[]).length?` Además: ${B.notas.join('. ')}.`:''}${(B.falta||[]).length?` Datos que no se encontraron en una fuente oficial: ${B.falta.join(', ')}.`:''}`]);
- return O}
+const ayudaMonto8=(reg,v,monto)=>{const b=base8(reg,v.tip,monto,v.comunas,esMuni8(v));return b?`Máximo ${pesos8(b.max)} según las ${b.fuente}${(b.areas||[]).length>1?`. Por área: ${areas8(b)}`:''}`:'Según las bases de tu región'};
 // Reparto inicial de los ítems: la difusión y el equipamiento parten dentro de lo que admiten las bases y lo que sobra pasa a gestión.
 function items8(items,B,base){const L=items.map(x=>x.slice());if(!B)return L;const d=L.find(x=>x[1]==='difusion'),g=L.find(x=>x[1]==='gestion'),clp=(B.difClp||[])[1];if(!g)return L;
  const hi=clp&&base?Math.min(B.dif[1],clp/base*100):B.dif[1];if(d&&d[2]>hi){g[2]+=d[2]-hi;d[2]=hi}
@@ -162,6 +150,85 @@ function cierre(P){const v=P.v||{},V=root.PerfilaV,k=(V&&V.tipo(v.tip)||{}).kind
  if(k==='anf')return {anexos:[['Estado de los activos','Inventario, fotografías e informe técnico de los bienes actuales',['exist']],['Cotizaciones','Cotizaciones comparables con la misma especificación técnica',PRE.concat([/cotizaciones/])],['Especificaciones técnicas','Prestaciones, garantía, servicio técnico y repuestos que se exigen',[/^Marco normativo/]],['Memoria de cálculo','Planilla con el costo de operación y la comparación de alternativas',[/^(Costos de las alternativas|Indicadores|Flujo)/]]],unidad:{exist:'Unidad a cargo de los bienes'},impacto:{exist:'Demuestra que los bienes actuales no permiten prestar el servicio'}};
  return {anexos:[['Terreno y estado actual','Fotografías fechadas, mediciones y certificado de dominio, comodato o bien nacional de uso público',['exist']],['Presupuesto','Presupuesto por partida con análisis de precios y cotizaciones, cuando corresponda',PRE],['Diseño','Planos y especificaciones técnicas',[/^Marco normativo/]],MEM],
   impacto:{exist:'Respalda las cantidades y el tipo de intervención',mant:'Define el monto del compromiso de mantención'}}}
-const API={respaldo,cierre,sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,setBases8,cargarBases8,bases8,ayudaPlazo8,ayudaMonto8,revisar8,esMuni8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
+// ---------- condiciones de admisibilidad por vía (admis.js arma la pregunta del paso 1 y las observaciones) ----------
+/* Cada bloque vale solo para su vía. Una regla de una región se cita y bloquea solo en esa región; en las demás se avisa sin citarla,
+   o no se pregunta. Son las mismas prohibiciones de core/sni_master_params.json (fril_2026) y core/modalidades/<vía>.json. */
+const FRIL_RM='instructivo FRIL 2026 de la Región Metropolitana (Res. Ex. N° 694/2026)',C33='Oficio Circular N° 33/2009',F8_RM=RM8;
+const regDe=P=>((P||{}).meta||{}).region||((P||{}).claves||{}).region||'';
+function admisFril(P){const rm=esRM(regDe(P)),x=(k,t,regla,h)=>({k:'fril_'+k,t,h,n:rm?'error':'aviso',m:rm?`${regla}, según el ${FRIL_RM}.`:`Por lo general, ${regla.replace(/^El/,'el')}. Confírmalo en el instructivo de tu región antes de seguir.`});
+ return [
+  x('frac','Es un tramo o una etapa de una obra mayor','El FRIL no admite dividir una obra en tramos o etapas','En el mismo rol, o en tramos contiguos de un bien nacional de uso público'),
+  x('mant','Es una mantención','El FRIL no financia mantenciones','Por ejemplo, pintar, limpiar o reparar de forma periódica'),
+  x('eriazo','Es solo limpieza de sitios eriazos','El FRIL no financia la limpieza de sitios eriazos, salvo que sea parte de una obra'),
+  x('serv','Paga servicios a la comunidad','El FRIL no financia servicios a la comunidad (Subtítulo 22)','Talleres, transporte, atención u otros servicios'),
+  x('compra','Es solo una compra de equipos o mobiliario, sin obra','El FRIL no financia compras de activos, salvo que sean parte de una obra'),
+  x('lucro','Tiene fines de lucro','El FRIL no financia proyectos con fines de lucro'),
+  x('terr','El terreno se debe comprar o su situación legal no está regularizada','El FRIL exige acreditar que el terreno está disponible')]}
+function admisC33(P,k){const reg=regDe(P),e=(id,t,m,h)=>({k:'c33_'+id,t,h,n:'error',m});
+ if(k==='cons'){const L=[Object.assign({q:'¿Aumenta la superficie o cambia el destino del edificio?'},e('sup','Aumenta la superficie o cambia el destino del edificio','La conservación solo mantiene o recupera lo que existe. Si aumenta la superficie es una ampliación, y si cambia el destino es otro proceso: postula por el SNI (NIP 2026, 2.2.2.3).'))];
+  if(/b[ií]o\s*-?\s*b[ií]o/i.test(reg))L.push({k:'c33_manten',t:'Solo tiene partidas de mantención (pintura, limpieza, demarcación)',n:'error',m:'Las partidas que solo responden a falta de mantención no se financian como conservación si no acompañan una reparación mayor (guía de conservación del GORE Biobío, p. 10).'});return L}
+ if(k==='vial')return [
+  e('mat','Cambia el material, la capacidad o la geometría de la vía',`La conservación de pavimentos no puede cambiar la capacidad ni la materialidad de la vía, ni modificar de manera significativa su geometría (${C33}, punto 4 letra b). Con ese cambio va como proyecto al SNI.`,'Por ejemplo, pasar de tierra a hormigón, agregar pistas o ensanchar la calzada'),
+  e('nueva','Construye calzada o vereda donde hoy no existe',esRM(reg)?'No se pueden construir calzadas ni veredas donde hoy no existen (Gobierno de Santiago, requisitos de admisibilidad de la Circular 33).':`La conservación repone pavimentos existentes (${C33}, punto 4 letra b). Una calzada o vereda nueva es otro proyecto.`)];
+ if(k==='anf')return [
+  e('obra','Incluye obras civiles',`La compra de activos (Subtítulo 29) no incluye obras civiles. Las que exija instalar el equipo se imputan al Subtítulo 22 (${C33}, punto 2).`),
+  e('parte','Los bienes forman parte de un proyecto de inversión',`Los activos que forman parte de un proyecto de inversión se postulan con ese proyecto y no por separado (${C33}, punto 2).`)
+ ].concat(/antofagasta/i.test(reg)?[e('cotvig','Alguna cotización tiene más de 6 meses','Las cotizaciones no pueden tener más de 6 meses (GORE Antofagasta, Res. Ex. N° 1361/2024, 5.3.3.1 N° 12).')]:[]);
+ if(k==='estudio')return [
+  e('estobra','Incluye obras civiles',`Un estudio propio del giro se imputa al Subtítulo 22, ítem 11 (${C33}, punto 1): no puede incluir obras civiles.`),
+  e('estcompra','Incluye la compra de vehículos o maquinaria',`Un estudio propio del giro se imputa al Subtítulo 22, ítem 11 (${C33}, punto 1): no puede incluir la compra de vehículos o maquinaria.`)];
+ if(k==='emerg')return [
+  e('total','Restituye toda la infraestructura dañada','Restituir toda la infraestructura es una reposición y se postula por el SNI (NIP 2026, 2.4.2.5).'),
+  e('resp','Paga gastos de la respuesta inmediata a la emergencia','Los gastos de respuesta y rehabilitación inmediata se gestionan con la DIPRES y no por esta vía (NIP 2026, 2.4.2.1).','Por ejemplo, albergues, retiro de escombros o agua potable de urgencia')];
+ return []}
+function admisF8(P){const L=[{k:'f8_lucro',q:'¿La institución que postula tiene fines de lucro?',t:'La institución tiene fines de lucro',n:'error',m:'El FNDR 8% es solo para instituciones sin fines de lucro y municipalidades.'}];if(!esRM(regDe(P)))return L;
+ const x=(k,t,regla,h)=>L.push({k:'f8_'+k,t,h,n:'error',m:`${regla}, según las ${F8_RM}.`});
+ x('otra','La organización ya presentó otro proyecto a este concurso','Cada organización puede presentar un solo proyecto');
+ x('entrada','Se cobran entradas o aportes por las actividades','No se puede cobrar entradas ni aportes por las actividades');
+ x('fondos','Se combina con otros fondos concursables o municipales','El proyecto no se puede combinar con otros fondos concursables o municipales');
+ x('estudio','Financia estudios o investigación','No se financian estudios ni investigación');
+ x('veh','Compra vehículos motorizados','No se financia la compra de vehículos motorizados');
+ x('sede','Mejora una sede social','No se financia el mejoramiento de sedes sociales');
+ x('cel','Paga celulares, tablets o servicios básicos','No se financian celulares, tablets ni servicios básicos');
+ x('rel','Paga a personas relacionadas con la directiva','No se puede pagar a personas relacionadas con la directiva');
+ x('fuera','Hay actividades fuera de la Región Metropolitana','Todas las actividades deben realizarse en la Región Metropolitana');
+ return L}
+function admis(P){const v=(P&&P.v)||{},T=root.PerfilaV&&root.PerfilaV.tipo(v.tip);return v.via==='fril'?admisFril(P):v.via==='f8'?admisF8(P):v.via==='c33'&&T?admisC33(P,T.kind):[]}
+
+// Plazo y cierre de postulaciones del FRIL: solo los fija el instructivo 2026 de la Región Metropolitana. En otra región no se supone nada.
+const plazoFril=reg=>esRM(reg)?{max:12,cierre:'2026-08-25',fuente:FRIL_RM}:null;
+// Circular 33, conservación: el 20 % compara el equipamiento y los equipos con las obras civiles (Oficio Circular N° 33/2009, punto 4).
+function equip20(pa){const E=(pa||[]).filter(r=>/equipamiento|\bequipos?\b|veh[ií]cul/i.test(r.item||'')).reduce((a,r)=>a+r.tot,0),T=(pa||[]).reduce((a,r)=>a+r.tot,0),ob=T-E;return {eq:E,ob,pct:ob>0?E/ob:E?Infinity:0}}
+/* Lo mismo en las otras regiones, con sus propias bases: solo se revisa lo que publican. El monto, la difusión y el equipamiento en porcentaje
+   los revisa gen3.js con base8, igual que en la Región Metropolitana. */
+function region8(P,C,reg){const v=P.v||{},O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t}),B=bases8(reg);if(!B)return O;
+ const muni=esMuni8(v),a=String((v.org||{}).antig==null?'':v.org.antig).trim(),nom=NOM8[v.tip],et=nom==='medio_ambiente'?'medio ambiente':nom,b=base8(reg,v.tip,C.solicitado,v.comunas,muni),min=B.antiguedad_min_anios;
+ if(muni){if(B.lineas_municipio&&!B.lineas_municipio.includes(nom))add(0,'error',`Una municipalidad no puede postular a la línea ${et}, según las ${B.cita}.`)}
+ else if(min&&!a)add(0,'aviso',`Falta la antigüedad de la organización: se exigen al menos ${min} años, según las ${B.cita}.`);
+ else if(min&&n_(a.replace(',','.'))<min)add(0,'error',`La organización tiene ${a} ${n_(a)===1?'año':'años'} de antigüedad y se exigen al menos ${min}, según las ${B.cita}.`);
+ if(!b)add(3,'aviso',`Las ${B.cita} no informan el monto de la línea ${et}. Confírmalo con el Gobierno Regional antes de cerrar el presupuesto.`);
+ else if(C.total){if(b.areas.length>1&&C.solicitado>Math.min(...b.areas.map(x=>x[1]))&&C.solicitado<=b.max)add(3,'aviso',`El monto máximo depende del área: ${areas8(b)}. Confirma que tu proyecto cabe en la suya.`);
+  if(b.nota)add(3,'aviso',b.nota);
+  const d=C.cats.difusion,[lo,hi]=b.difClp;
+  if(!d&&(lo||b.dif[0]))add(3,'error',`Falta el ítem de difusión: debe ser de al menos ${lo?pesos8(lo):b.dif[0]+'% del total'}, según las ${B.cita}.`);
+  else if(d&&hi&&(d>hi||d<lo))add(3,'error',lo===hi?`La difusión es de ${pesos8(d)} y las ${B.cita} la fijan en ${pesos8(hi)}.`:`La difusión es de ${pesos8(d)} y debe estar entre ${pesos8(lo)} y ${pesos8(hi)}, según las ${B.cita}.`);
+  if(b.honor&&!n_(v.topeHonor)&&C.cats.honor/C.total*100>b.honor+.05)add(3,'error',`Los honorarios superan el máximo de ${b.honor}% del total, según las ${B.cita}.`)}
+ add(3,'aviso',`Perfila usa las ${B.cita}, ${B.concurso}. Antes de postular, revisa si ya hay bases nuevas.${(B.notas||[]).length?` Además: ${B.notas.join('. ')}.`:''}${(B.falta||[]).length?` Datos que no se encontraron en una fuente oficial: ${B.falta.join(', ')}.`:''}`);
+ return O}
+/* Requisitos del 8 % que dependen de la organización y de los ítems (bases 2026 RM): antigüedad, líneas de un municipio, difusión, gastos
+   administrativos y componente psicosocial de seguridad. Devuelve observaciones con el capítulo del motor de las vías. */
+function avisos8(P,C){const v=P.v||{},o=v.org||{},reg=regDe(P),O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});if(!esRM(reg))return region8(P,C,reg);const B=base8(reg,v.tip,C.solicitado,v.comunas),S=x=>'$'+Math.round(x).toLocaleString('es-CL');
+ const a=String(o.antig==null?'':o.antig).trim();
+ if(o.tipo==='Municipalidad'){if(!/^f8-(cultura|deporte|ambiente)$/.test(v.tip))add(0,'error',`Una municipalidad solo puede postular a las líneas de cultura, deporte y medio ambiente, según las ${F8_RM}.`)}
+ else if(!a)add(0,'aviso',`Falta la antigüedad de la organización: se exigen al menos 2 años, según las ${F8_RM}.`);
+ else if(n_(a.replace(',','.'))<2)add(0,'error',`La organización tiene ${a} ${n_(a)===1?'año':'años'} de antigüedad y se exigen al menos 2, según las ${F8_RM}.`);
+ if(!C.total)return O;
+ if(!C.cats.difusion)add(3,'error',`Falta el ítem de difusión: un proyecto ${B.ambito} debe destinarle al menos ${B.dif[0]}% del total, según las ${F8_RM}.`);
+ const ad=(C.it||[]).filter(r=>/administrativ/i.test(r.item||'')).reduce((s,r)=>s+n_(r.tot),0);
+ if(ad>B.adm)add(3,'error',`Los gastos administrativos (${S(ad)}) superan el máximo de ${S(B.adm)} para un proyecto ${B.ambito}, según las ${F8_RM}.`);
+ const pE=C.cats.equip/C.total*100;if(v.tip==='f8-seguridad'&&!n_(v.topeEquip)&&pE>50.05&&pE<=95.05)add(3,'aviso',`El equipamiento es ${(Math.round(pE*10)/10).toLocaleString('es-CL')}% del total. En seguridad situacional se admite hasta 95%, pero si el proyecto es de prevención psicosocial el máximo es 50%, según las ${F8_RM}.`);
+ return O}
+
+const API={admis,plazoFril,equip20,avisos8,respaldo,cierre,sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,setBases8,cargarBases8,bases8,ayudaPlazo8,ayudaMonto8,esMuni8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaVia=API;
 })(typeof window!=='undefined'?window:globalThis);
