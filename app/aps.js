@@ -163,6 +163,11 @@ function wordSust(E,P,C,X3){const S=sust(P,C,X3);if(!S||(!S.ingT&&!S.gasT))retur
  o.push(P_(S.bal>=0?'Los ingresos cubren el gasto de operación y mantención, por lo que la operación es sustentable sin aportes adicionales.':`El balance presenta un déficit anual de $${fmt(-S.bal)}, que debe cubrir la entidad administradora con su aporte municipal. El compromiso consta en la carta de financiamiento de la operación y mantención que exige la RIS de Atención Primaria.`));
  return o}
 
-const API={respaldo,cierre,TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,oferta,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
+// Condiciones de admisibilidad de atención primaria (Metodología APS 2025 y RIS Atención Primaria 2026). admis.js arma la pregunta del paso 1.
+function admis(P){if(!es(P))return [];const x=(k,t,m,h)=>({k:'aps_'+k,t,h,n:'error',m});return [
+ x('fonasa','La población objetivo no es la inscrita validada por FONASA','La población objetivo debe ser la población per cápita (inscrita) validada por FONASA (Metodología APS 2025). Cámbiala en el paso de población.','Por ejemplo, si se usó la población del Censo'),
+ x('urgencia','La demanda incluye atención de urgencia o extensión horaria','La atención de urgencia y la extensión horaria no entran en la demanda del establecimiento (RIS Atención Primaria 2026). Descuéntalas.'),
+ x('etapas','Se postulan juntos el diseño y la ejecución','El diseño y la ejecución se postulan por separado (RIS Atención Primaria 2026).')]}
+const API={admis,respaldo,cierre,TIPOS,ESTD,GRUPOS,PROG,HBOX,es,get,revisar,oferta,padron,nuevo,reparto,pirSS,redCom,percap,donantes,calc,cea,sust,word,wordCEA,wordSust,num};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else window.PerfilaAPS=API;
 })();

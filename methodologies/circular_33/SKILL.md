@@ -19,6 +19,14 @@ El VAC y el CAE se calculan a precios sociales y por todas las unidades (`calc` 
 ## Conservación
 Recupera lo existente: el Word no promete rebajes, pavimentos táctiles ni obras nuevas de accesibilidad (`app/prof.js`).
 
+## Avisos de admisibilidad en la app
+Los declara `admisC33` en `app/viascfg.js` (los arma `app/admis.js`). Cada línea pregunta solo lo suyo:
+- **Conservación:** aumenta la superficie o cambia el destino. En Biobío, además, si solo hay partidas de mantención. El equipamiento y los equipos sobre 20 % de las obras civiles son un error (`equip20`).
+- **Pavimentos y veredas:** cambia material, capacidad o geometría, o construye donde hoy no existe.
+- **Activos:** incluye obras civiles o los bienes son parte de un proyecto. En Antofagasta, además, cotizaciones de más de 6 meses.
+- **Estudios:** incluye obras civiles o compra vehículos o maquinaria.
+- **Emergencia:** restituye toda la infraestructura o paga la respuesta inmediata. Sin decreto o resolución adjunta queda un error que no impide seguir.
+
 ## Tablas de respaldo
 Las declara `respaldo(P)` en `app/viascfg.js`. Conservación y emergencia: estado o daño por elemento y mantención por tarea. Activos: estado de los activos actuales (su operación se compara en las cotizaciones). Estudios: ninguna, porque se detallan en su presupuesto.
 - Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta. El costo de reposición y las cotizaciones los entrega el formulador.

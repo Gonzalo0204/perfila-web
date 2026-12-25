@@ -12,6 +12,12 @@
 
 6. El Word trae Descripción del proyecto. No trae terreno, operación y mantención, requisitos transversales de obras (Circular 5) ni finanzas municipales; los agentes tampoco redactan esos campos (`sinWord` y `guiaIA` en `app/viascfg.js`).
 
+## Avisos de admisibilidad en la app
+La pregunta del paso 1 la declara `admisF8` y los avisos por organización e ítems, `avisos8`, ambos en `app/viascfg.js`.
+- En todas las regiones: fines de lucro.
+- Solo RM: las prohibiciones de las bases, 2 años de antigüedad, las líneas que admite un municipio, la difusión obligatoria, el tope de gastos administrativos y el 50 % de equipamiento en seguridad psicosocial (aviso).
+- El ámbito comunal o regional sale del número de comunas (`v.comunas`). Si no se escribe, se deduce del monto.
+
 ## Tablas de respaldo
 La declara `respaldo(P)` en `app/viascfg.js`: solo honorarios por persona (actividad, horas y valor hora). Su suma debe ser igual a la categoría Honorarios del presupuesto.
 - Los agentes estiman sin IA (`estimar(P)` en `app/gen3.js`) solo el cronograma que falta.

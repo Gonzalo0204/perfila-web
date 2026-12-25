@@ -180,7 +180,7 @@ function libroVia(XLSX,P,V){
   pa.push(['Neto $','','','',{f:'E'+cd+'+E'+(cd+1),z:Z0}]);pa.push(['IVA $','','','',{f:est?'0':'E'+(cd+2)+'*Parámetros!$B$6',z:Z0}]);
   const tt=pa.length+1;pa.push(['Total $','','','',{f:'E'+(cd+2)+'+E'+(cd+3),z:Z0}]);pa.push(['Total en UTM','','','',{f:'IF(Parámetros!$B$5=0,0,E'+tt+'/Parámetros!$B$5)',z:'#,##0.0'}]);
   if(k==='cons'||k==='vial'){pa.push(['% del costo de reposición','','','',{f:'IF(Parámetros!$B$8=0,0,E'+tt+'/Parámetros!$B$8)',z:ZP}]);pa.push(['¿Cumple el límite de conservación?','','','',{f:'IF(Parámetros!$B$8=0,"Falta el costo de reposición",IF(E'+tt+'/Parámetros!$B$8<=Parámetros!$B$9,"Sí","No: debe ir al SNI"))'}])}
-  if(k==='cons'&&C.total){pa.push(['Equipamiento / total (máx. 20%)','','','',{v:C.eqp/C.total,z:ZP}])}
+  if(k==='cons'&&C.total&&typeof PerfilaVia!=='undefined'){const q=PerfilaVia.equip20(C.pa);if(q.ob>0)pa.push(['Equipamiento y equipos / obras civiles (máx. 20%)','','','',{v:q.pct,z:ZP}])}
   ad(pa,[44,10,10,16,18],'Presupuesto');
  }
  return wb}
