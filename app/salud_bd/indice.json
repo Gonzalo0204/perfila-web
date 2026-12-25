@@ -1,0 +1,208 @@
+{
+ "actualizado": "2026-12-25",
+ "servicios": [
+  {
+   "cod": "01",
+   "n": "Servicio de Salud Arica y Parinacota",
+   "region": "Arica y Parinacota",
+   "arch": "15-arica-y-parinacota/01-arica-y-parinacota.json",
+   "comunas": 4
+  },
+  {
+   "cod": "02",
+   "n": "Servicio de Salud Tarapacá",
+   "region": "Tarapacá",
+   "arch": "01-tarapaca/02-tarapaca.json",
+   "comunas": 7
+  },
+  {
+   "cod": "03",
+   "n": "Servicio de Salud Antofagasta",
+   "region": "Antofagasta",
+   "arch": "02-antofagasta/03-antofagasta.json",
+   "comunas": 9
+  },
+  {
+   "cod": "04",
+   "n": "Servicio de Salud Atacama",
+   "region": "Atacama",
+   "arch": "03-atacama/04-atacama.json",
+   "comunas": 9
+  },
+  {
+   "cod": "05",
+   "n": "Servicio de Salud Coquimbo",
+   "region": "Coquimbo",
+   "arch": "04-coquimbo/05-coquimbo.json",
+   "comunas": 15
+  },
+  {
+   "cod": "06",
+   "n": "Servicio de Salud Valparaíso San Antonio",
+   "region": "Valparaíso",
+   "arch": "05-valparaiso/06-valparaiso-san-antonio.json",
+   "comunas": 10
+  },
+  {
+   "cod": "07",
+   "n": "Servicio de Salud Viña del Mar Quillota",
+   "region": "Valparaíso",
+   "arch": "05-valparaiso/07-vina-del-mar-quillota.json",
+   "comunas": 18
+  },
+  {
+   "cod": "08",
+   "n": "Servicio de Salud Aconcagua",
+   "region": "Valparaíso",
+   "arch": "05-valparaiso/08-aconcagua.json",
+   "comunas": 10
+  },
+  {
+   "cod": "09",
+   "n": "Servicio de Salud Metropolitano Norte",
+   "region": "Metropolitana de Santiago",
+   "arch": "13-metropolitana/09-metropolitano-norte.json",
+   "comunas": 8
+  },
+  {
+   "cod": "10",
+   "n": "Servicio de Salud Metropolitano Occidente",
+   "region": "Metropolitana de Santiago",
+   "arch": "13-metropolitana/10-metropolitano-occidente.json",
+   "comunas": 15
+  },
+  {
+   "cod": "11",
+   "n": "Servicio de Salud Metropolitano Central",
+   "region": "Metropolitana de Santiago",
+   "arch": "13-metropolitana/11-metropolitano-central.json",
+   "comunas": 4
+  },
+  {
+   "cod": "12",
+   "n": "Servicio de Salud Metropolitano Oriente",
+   "region": "Valparaíso",
+   "arch": "13-metropolitana/12-metropolitano-oriente.json",
+   "comunas": 9
+  },
+  {
+   "cod": "13",
+   "n": "Servicio de Salud Metropolitano Sur",
+   "region": "Metropolitana de Santiago",
+   "arch": "13-metropolitana/13-metropolitano-sur.json",
+   "comunas": 10
+  },
+  {
+   "cod": "14",
+   "n": "Servicio de Salud Metropolitano Sur Oriente",
+   "region": "Metropolitana de Santiago",
+   "arch": "13-metropolitana/14-metropolitano-sur-oriente.json",
+   "comunas": 7
+  },
+  {
+   "cod": "15",
+   "n": "Servicio de Salud O'Higgins",
+   "region": "Libertador General Bernardo O'Higgins",
+   "arch": "06-ohiggins/15-o-higgins.json",
+   "comunas": 32
+  },
+  {
+   "cod": "16",
+   "n": "Servicio de Salud del Maule",
+   "region": "Maule",
+   "arch": "07-maule/16-maule.json",
+   "comunas": 30
+  },
+  {
+   "cod": "17",
+   "n": "Servicio de Salud Ñuble",
+   "region": "Ñuble",
+   "arch": "16-nuble/17-nuble.json",
+   "comunas": 21
+  },
+  {
+   "cod": "18",
+   "n": "Servicio de Salud Concepción",
+   "region": "Biobío",
+   "arch": "08-biobio/18-concepcion.json",
+   "comunas": 8
+  },
+  {
+   "cod": "19",
+   "n": "Servicio de Salud Talcahuano",
+   "region": "Biobío",
+   "arch": "08-biobio/19-talcahuano.json",
+   "comunas": 4
+  },
+  {
+   "cod": "20",
+   "n": "Servicio de Salud Biobío",
+   "region": "Biobío",
+   "arch": "08-biobio/20-biobio.json",
+   "comunas": 14
+  },
+  {
+   "cod": "21",
+   "n": "Servicio de Salud Araucanía Sur",
+   "region": "La Araucanía",
+   "arch": "09-araucania/21-araucania-sur.json",
+   "comunas": 21
+  },
+  {
+   "cod": "22",
+   "n": "Servicio de Salud Los Ríos",
+   "region": "Los Ríos",
+   "arch": "14-los-rios/22-los-rios.json",
+   "comunas": 12
+  },
+  {
+   "cod": "23",
+   "n": "Servicio de Salud Osorno",
+   "region": "Los Lagos",
+   "arch": "10-los-lagos/23-osorno.json",
+   "comunas": 7
+  },
+  {
+   "cod": "24",
+   "n": "Servicio de Salud del Reloncaví",
+   "region": "Los Lagos",
+   "arch": "10-los-lagos/24-reloncavi.json",
+   "comunas": 13
+  },
+  {
+   "cod": "25",
+   "n": "Servicio de Salud Aysén",
+   "region": "Aysén del General Carlos Ibáñez del Campo",
+   "arch": "11-aysen/25-aysen.json",
+   "comunas": 10
+  },
+  {
+   "cod": "26",
+   "n": "Servicio de Salud Magallanes",
+   "region": "Magallanes y de la Antártica Chilena",
+   "arch": "12-magallanes/26-magallanes.json",
+   "comunas": 11
+  },
+  {
+   "cod": "28",
+   "n": "Servicio de Salud Arauco",
+   "region": "Biobío",
+   "arch": "08-biobio/28-arauco.json",
+   "comunas": 7
+  },
+  {
+   "cod": "29",
+   "n": "Servicio de Salud Araucanía Norte",
+   "region": "La Araucanía",
+   "arch": "09-araucania/29-araucania-norte.json",
+   "comunas": 11
+  },
+  {
+   "cod": "33",
+   "n": "Servicio de Salud Chiloé",
+   "region": "Los Lagos",
+   "arch": "10-los-lagos/33-chiloe.json",
+   "comunas": 10
+  }
+ ]
+}

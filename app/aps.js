@@ -74,7 +74,7 @@ function oferta(P,X3,estd){const A=get(P),S=X3&&X3.sal,R=redCom(X3),pd=R&&R.padr
  const cg=CGU_DEF[X3&&X3.cut]||[];est.forEach(e=>{e.cgu=A.cgu&&A.cgu[e.s]!=null?A.cgu[e.s]===true||A.cgu[e.s]==='si':cg.includes(e.s);e.cap=num(A.cap&&A.cap[e.s])||estd});
  const sumIns=est.reduce((t,e)=>t+e.ins,0);const ins=num(A.insCom)||sumIns||(S&&S.ins)||0;
  const of=est.reduce((t,e)=>t+e.cap,0),def=ins-of;
- return {ins,insFuente:num(A.insCom)?'dato del formulador':sumIns?fuente:'FONASA 2025 (BCN)',anio,estd,est,of,deficit:Math.max(0,def),defEst:Math.max(0,Math.ceil(def/estd-0.05)),nCgu:est.filter(e=>e.cgu).length}}
+ return {ins,insFuente:num(A.insCom)?'dato del formulador':sumIns?fuente:'FONASA, dic. 2025, vía BCN',anio,estd,est,of,deficit:Math.max(0,def),defEst:Math.max(0,Math.ceil(def/estd-0.05)),nCgu:est.filter(e=>e.cgu).length}}
 
 function calc(P,X3){if(!es(P))return null;const g=P.g,A=get(P);const pirS=pirSS(X3),pir=pirS||(X3&&X3.c0&&X3.c0.pir);
  const don=donantes(A,X3);const pob=num(g.pobObj)||(don?don.G.tot:0);
@@ -98,10 +98,10 @@ function cea(P,C,X3){const D=calc(P,X3);if(!D||!C||!C.alts)return null;const g=P
 
 // Sustentabilidad financiera de la operación: ingresos per cápita, PRAPS, otros y aporte municipal frente al gasto anual.
 function sust(P,C,X3){const D=calc(P,X3);if(!D)return null;const A=D.A,g=P.g;const R=C&&C.alts&&C.alts[C.best];const an=g.alts[C.best]||{};
- const ss=X3&&X3.sal&&X3.sal.ssi;const pc=num(A.percap)||(ss&&ss.percap)||0;const ins=D.G.tot||num(g.pobObj);
+ const ss=X3&&X3.sal&&X3.sal.ssi;const pcS=ss&&(ss.percap||(ss.basal&&ss.basal.v))||0,pc=num(A.percap)||pcS;const ins=D.G.tot||num(g.pobObj);
  const ing={percap:pc*12*ins,praps:num(A.praps),otros:num(A.otros),aporte:num(A.aporte)};const ingT=ing.percap+ing.praps+ing.otros+ing.aporte;
  const gas={pers:num(an.pers),bys:num(an.bys),mant:num(an.mant)};const gasT=gas.pers+gas.bys+gas.mant;
- return {pc,ins,ing,ingT,gas,gasT,bal:ingT-gasT,pcFuente:num(A.percap)?'dato del formulador':(ss?ss.fuente:'')}}
+ return {pc,ins,ing,ingT,gas,gasT,bal:ingT-gasT,pcFuente:num(A.percap)?'dato del formulador':(ss&&pcS?(ss.percap?ss.fuente:ss.basal.fuente):'')}}
 
 
 // Revisión de coherencia (errores típicos de preinversionales APS, p. ej. el del CESFAM Nocedal): va al auditor y a la hoja de revisión.
@@ -113,7 +113,7 @@ function revisar(P,C,X3){if(!es(P))return [];const D=calc(P,X3);if(!D)return [];
  const smOk=D.rows.filter(r=>/^sm/.test(r.k)).every(r=>r.n1<=r.p1);add('sm','La demanda de salud mental usa coeficientes, no la población completa del grupo',smOk,'Las atenciones de salud mental por grupo no pueden superar a la población del grupo.','error');
  if(D.nuevo)add('ent','Obra nueva: sin atenciones entregadas ni boxes actuales de otro establecimiento',!Object.values(A.ent).some(v=>num(v))&&!Object.values(A.box).some(v=>num(v)),'Las atenciones y boxes de los CESFAM de origen no son la oferta del nuevo centro; se ignoran en el cálculo.');
  if(num(g.base)&&num(g.base)<y-1)add('anio','El año base del horizonte es actual',false,`Año base ${num(g.base)}: el año 1 debe ser el primer año de operación (${y+2} o después), no el de un estudio anterior.`,'error');
- const pc=num(A.percap),ss=X3&&X3.sal&&X3.sal.ssi;if(pc&&ss&&num(ss.percap)&&pc<num(ss.percap)*0.7)add('percap','El per cápita usado está vigente',false,`$${fmt(pc)} mensuales es menos del 70% del basal ${ss.anio} ($${fmt(ss.percap)}): parece de un año anterior.`,'error');
+ const pc=num(A.percap),ss=X3&&X3.sal&&X3.sal.ssi,pcS=ss&&(num(ss.percap)||(ss.basal&&ss.basal.v))||0;if(pc&&pcS&&pc<pcS*0.7)add('percap','El per cápita usado está vigente',false,`$${fmt(pc)} mensuales es menos del 70% del basal de ${ss.percap?ss.anio:ss.basal.txt} ($${fmt(pcS)}): parece de un año anterior.`,'error');
  const al=(g.alts||[]).filter(a=>num(a.obra));
  if(al.length>1){const t=al.map(a=>num(a.ter));if(t.some(v=>v>0)&&t.some(v=>!v))add('ter','Todos los terrenos se valoran a su costo de oportunidad',false,'Una alternativa incluye terreno y otra no. Un terreno municipal también tiene valor social: usa su valor comercial (tasación) en todas las alternativas, no el precio histórico de compra ni cero.','error');
   else if(t.every(v=>v>0)&&Math.max(...t)/Math.min(...t)>6)add('ter2','Los terrenos se valoran con el mismo criterio',false,`Los valores de terreno van de $${fmt(Math.min(...t))} a $${fmt(Math.max(...t))}. Revisa que ambos sean valor comercial actual (no uno histórico y otro de mercado).`);

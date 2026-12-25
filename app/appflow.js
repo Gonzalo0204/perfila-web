@@ -91,7 +91,7 @@ function FCorto(P,k){syncCorto(P,k);const p=k==='p';return F(NODO_K[k][0]+'.'+NO
 const rolOK=r=>/[1-9]/.test(String(r||''))&&/^\d{1,6}(\s*-\s*\d{1,5})?$/.test(String(r||'').trim());
 let kqAbrir={fondo:false,tipo:false};
 // Bases del 8% de cada región (core/modalidades/fndr_8_regiones.json): al llegar se redibuja el paso para mostrar su monto y plazo.
-if(window.PerfilaVia)PerfilaVia.cargarBases8((((document.querySelector('script[src*="viascfg.js"]')||{}).src||'').match(/v=([\w.-]+)/)||[])[1]).then(()=>{if(cur&&projs[cur]&&projs[cur].v&&projs[cur].v.via==='f8'&&document.getElementById('sec'))try{rerenderSec()}catch(e){}});
+if(window.PerfilaVia)PerfilaVia.cargarBases8((((document.querySelector('script[src*="viascfg.js"]')||{}).src||'').match(/v=([\w.-]+)/)||[])[1]).then(()=>{if(typeof cur!=='undefined'&&cur&&projs[cur]&&projs[cur].v&&projs[cur].v.via==='f8'&&document.getElementById('sec'))try{rerenderSec()}catch(e){}});
 window.addEventListener('perfila-elig',()=>{if(cur&&projs[cur]&&document.getElementById('sec'))try{rerenderSec()}catch(e){}});
 // ---------- Elegibilidad por comuna (core/elegibilidad.js + core/comunas_fril_2026.json) ----------
 // Orden del paso 1: comuna → líneas y tipologías disponibles para esa comuna → requisitos de la tipología.

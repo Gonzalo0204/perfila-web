@@ -81,7 +81,7 @@ const EST={'op.pers':['Gastos en personal',10],'op.bys':['Bienes y servicios de 
 const leeE=(P,k)=>k==='obra'?invDe(P,esObra):k==='cons'?invDe(P,esCons):num(k.split('.').reduce((a,x)=>(a||{})[x],P));
 const esEst=(P,k)=>{const e=(P.estAuto||{})[k];return e!=null&&Math.abs(num(e)-leeE(P,k))<1&&(num(e)>0||k==='fin.minsalMant')};
 const listaE=P=>Object.keys(EST).filter(k=>esEst(P,k)&&leeE(P,k)>0);
-const low=t=>t.charAt(0).toLowerCase()+t.slice(1);
+const low=t=>/^.[A-ZÁÉÍÓÚÑ]/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1);
 function estimar(P){const E=ejem(),out=[],$=v=>'$'+fmt(v),tabla=k=>{const R=RSP(),t=R&&R.estado(P).find(x=>x.k===k);return !!(t&&t.completo)};
  P.op=P.op||{};P.fin=P.fin||{};
  const deOtro=k=>!!P.costosReferencia&&leeE(P,k)>0&&Math.abs(leeE(P,k)-leeE(E,k))<1;

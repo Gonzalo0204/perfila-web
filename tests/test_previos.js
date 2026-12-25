@@ -13,7 +13,7 @@ const ok = (nombre, fn) => { fn(); n++; console.log('  ✓', nombre); };
 const ctx = { console, TextEncoder, TextDecoder, setTimeout, clearTimeout, Buffer, Blob, URL, structuredClone, queueMicrotask };
 ctx.window = ctx; ctx.self = ctx; ctx.PerfilaTxt = T;
 vm.createContext(ctx);
-for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 'territorio.js', 'guias.js', 'agentes.js'])
+for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'saludbd.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 'territorio.js', 'guias.js', 'agentes.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 const CH = ctx.PerfilaCoh, G2 = ctx.PerfilaG2, V = ctx.PerfilaV, TR = ctx.PerfilaTerr, L = ctx.PerfilaLimpio;

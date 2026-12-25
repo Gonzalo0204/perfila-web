@@ -36,7 +36,7 @@ const frc=(r,n)=>r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
 // Valor residual MDSF: CAE del activo en su vida útil, actualizado por los años de vida que quedan al final del horizonte.
 const vrAnios=(vu,H)=>vu>H?vu-H:(H%vu===0?0:vu-H%vu);
 const vrMDSF=(v,vu,H,r)=>{const n=vrAnios(vu,H);if(!n||!v)return 0;const c=v*frc(r,vu);return c*(1-Math.pow(1+r,-n))/r};
-const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
+const low=s=>String(s||'').replace(/^.(?![A-ZÁÉÍÓÚÑ])/,c=>c.toLowerCase());
 
 function altVacia(n){return {nombre:n,desc:'',obra:0,eqm:0,eq:0,otros:0,ter:0,pers:0,bys:0,mant:0,ben:0}}
 function nuevoG(tid){const T=tipo(tid)||{};return {tip:tid,etapa:(T.etapas&&T.etapas.includes('ejecucion'))?'ejecucion':(T.etapas&&T.etapas[0])||'ejecucion',
@@ -276,7 +276,7 @@ const POL={
  'Multisectorial':'La inversión pública en equipamiento social y comunitario busca que las personas cuenten cerca de su hogar con espacios de atención, encuentro y servicios.'};
 function politicaDe(P){const T=tipo((P.g||{}).tip)||{},s31=typeof PerfilaS31!=='undefined'&&PerfilaS31.es(P),s=POL[(P.g||{}).tip]||POL[T.sector]||'';
  return [s,s31?`En ese marco, la iniciativa se formula como proyecto menor a 5.000 UTM y usa como referencia técnica los Requisitos de Información Sectorial (RIS) 2026${T.sub?' del subsector '+T.sub:''}.`:`En ese marco, la iniciativa se formula conforme a los Requisitos de Información Sectorial (RIS) 2026${T.sub?' del subsector '+T.sub:''} del Sistema Nacional de Inversiones, que definen los antecedentes, la metodología y los criterios con que se analiza este tipo de proyectos.`].filter(Boolean).join('\n\n')}
-function alcanceDe(P){const g=P.g||{},M=P.meta||{},T=tipo(g.tip)||{},CH=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null,p=CH?CH.proceso(P):'Construcción',n=num(g.pobObj),E=edadDe(g.tip),nom=sinPar(etiqueta(P).obj||T.nombre||'').replace(/^./,c=>c.toLowerCase());
+function alcanceDe(P){const g=P.g||{},M=P.meta||{},T=tipo(g.tip)||{},CH=typeof PerfilaCoh!=='undefined'?PerfilaCoh:null,p=CH?CH.proceso(P):'Construcción',n=num(g.pobObj),E=edadDe(g.tip),nom=sinPar(etiqueta(P).obj||T.nombre||'').replace(/^.(?![A-ZÁÉÍÓÚÑ])/,c=>c.toLowerCase());
  return `La iniciativa considera ${artProc(p)} de ${nom||'la infraestructura'}${g.lugar?' en '+g.lugar:''}${M.comuna?', comuna de '+M.comuna:''}${n?`, y está dirigida a ${fmt(n)} ${E?E.t:'personas'}`:''}. Postula a la etapa de ${etapaNom(g.etapa).toLowerCase()}${M.institucion?' y su operación queda a cargo de '+(/^(la|el|los|las)\s/i.test(M.institucion)?M.institucion:/^(municipalidad|corporaci|universidad|delegaci|seremi|secretar|direcci|junta|fundaci)/i.test(M.institucion)?'la '+M.institucion:M.institucion):''}.`}
 const CE_GEN={c:[['Recursos municipales y sectoriales insuficientes','Los recursos propios de la institución responsable no permiten financiar una inversión de esta magnitud, por lo que la brecha se ha mantenido en el tiempo.']],e:[['Deterioro de la calidad de vida de la población','En conjunto, los efectos descritos reducen el bienestar de la población del área de influencia y profundizan las brechas territoriales.']]};
 function ceTexto(k,tipo,D){

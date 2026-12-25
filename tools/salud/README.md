@@ -9,7 +9,30 @@
 
 Y en la raíz `insTot` (país) y `ssi["14"]` con la ficha del SSMSO (`ssmso.json`, Cuenta Pública Gestión 2025).
 Las fuentes en `src/` se bajaron desde el navegador de Gonzalo (el contenedor no llega a deis.minsal.cl, bcn.cl ni ssmso.cl).
-Para sumar otro Servicio de Salud, crear su ficha con la misma forma y agregarla en `ssi` con su código (`ssn` en datos_comunales.json).
+Los 29 Servicios de Salud tienen su ficha nacional en `app/salud_bd/` (sección siguiente). `ssi` queda solo para la ficha propia del Sur Oriente.
+
+## Base nacional por Servicio de Salud (25-dic)
+Ordenada por región: `app/salud_bd/<región>/<código>-<nombre>.json`. Para actualizarla, bajar las fuentes a una carpeta fuera del repositorio y correr:
+
+1. `python3 -I rem.py <SerieA2024.csv> A A24.parquet`, lo mismo para `A25.parquet`, y `python3 -I rem.py <SerieP2025.csv> P P25.parquet`.
+2. `python3 -I urgencias.py <año> <csv> u<año>.parquet`, de 2018 a 2025.
+3. Desde la raíz: `python3 -I tools/salud/nacional.py <carpeta> app/datos_comunales.json app/salud_bd tools/salud/cuentas.json`.
+4. `node tests/test_salud_servicios.js`, y subir el `?v=` en `app/index.html`.
+
+| Fuente | Dónde |
+|---|---|
+| REM series A y P, 2024 y 2025 | `https://repositoriodeis.minsal.cl/DatosAbiertos/REM/SERIE_REM_<año>.zip` |
+| Egresos hospitalarios 2024 y 2025 | `https://repositoriodeis.minsal.cl/DatosAbiertos/EGRESOS/EGRESOS_<año>.zip` |
+| Atenciones de urgencia 2018 a 2025 | `https://repositoriodeis.minsal.cl/SistemaAtencionesUrgencia/AtencionesUrgencia<año>.zip` |
+| Establecimientos de salud y REM 20 (camas) | datos.gob.cl, conjuntos `3bf4cf7c-f638-4735-9a01-f65faae4beca` y `a756323f-85ba-4759-87dc-f5d5e63868cc` |
+| Anuario de Atenciones y Recursos 2020-2024 | DEIS |
+| Cartera de inversiones 2025 y 2026 | DIPRES en datos.gob.cl, conjuntos `169e58c7-cc24-4f50-b649-eb4ce2c17dc0` y `4d2ef1b2-474e-4cf6-b9dc-fa306929d718`, archivos en pesos |
+| Valor per cápita base (junio a diciembre de 2026) | Decreto 29 de 2026 del Ministerio de Salud, Diario Oficial del 29-sep-2026 |
+
+- `cuentas.json`: datos que publica un Servicio en su propio anuario o cuenta pública. Hoy, inscritos por edad y sexo de Osorno (`https://estadisticas.ssosorno.cl`).
+- `servicio_comuna.mjs` corrigió el Servicio de cinco comunas según el DEIS: Rinconada (Aconcagua), Navidad (Valparaíso San Antonio), Renaico (Araucanía Norte), Antártica y Primavera (Magallanes).
+- `src/especialidades.json`: nombre de cada código de especialidad del REM A07.
+- Falta, en `falta` de cada ficha: usuarios por tramo, prevalencias, riesgo, inscritos por edad (salvo Osorno y Sur Oriente), padrón por centro, subredes y transferencias. La descarga de inscritos por centro de FONASA no respondió el 25-dic-2026.
 
 ## Producción APS y red comunal (17-dic)
 - `prod.py <Informe-Produccion-2024-2025.pdf> src/aps/prod.json`: lee el informe de producción del SSMSO (pirámides de inscritos 2025 por comuna y producción por establecimiento: morbilidad, controles, interconsultas, SAPU, enfermera, matrona, kinesiólogo, nutricionista, psicólogo, salud mental).
