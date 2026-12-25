@@ -1,0 +1,753 @@
+{
+ "version": "2026-12-25",
+ "nota": "Concursos del 8 % del FNDR fuera de la Región Metropolitana, según documentos públicos de cada Gobierno Regional. Lo que no se encontró en una fuente oficial va en 'falta' y no se estima. Cada región abre un concurso nuevo cada año: se actualiza aquí.",
+ "regiones": {
+  "Arica y Parinacota": {
+   "patron": "arica",
+   "concurso": "segundo concurso 2026",
+   "anio": 2026,
+   "resolucion": "Res. Ex. N° 3059/2026",
+   "fuente": "https://www.gorearicayparinacota.cl/goreayp/site/docs/PDFs/FNDR/2026/2do_Concurso/REX_3059_APRUEBA_BASES.pdf",
+   "plazo_txt": "hasta diciembre de 2026",
+   "postulaciones": 1,
+   "difusion": {
+    "min": 3,
+    "max": 5
+   },
+   "honorarios_max_pct": 50,
+   "inversion_max_pct": {
+    "cultura": 60,
+    "deporte": 60,
+    "social": 60,
+    "medio_ambiente": 60
+   },
+   "lineas": {
+    "cultura": {
+     "max": 25000000,
+     "areas": [
+      ["iniciativa general", 10000000],
+      ["impacto regional", 25000000]
+     ],
+     "max_municipio": 30000000
+    },
+    "deporte": {
+     "max": 25000000,
+     "areas": [
+      ["iniciativa general", 10000000],
+      ["impacto regional", 25000000]
+     ],
+     "max_municipio": 30000000,
+     "nota": "La página web del concurso indica $20.000.000 para impacto regional en deporte; las bases indican $25.000.000."
+    },
+    "social": {
+     "max": 15000000,
+     "areas": [
+      ["social, adulto mayor o niñez", 10000000],
+      ["cuidados", 15000000]
+     ],
+     "max_municipio": 30000000
+    },
+    "medio_ambiente": {
+     "max": 10000000,
+     "areas": [
+      ["medio ambiente o mascotas", 10000000]
+     ],
+     "max_municipio": 30000000
+    },
+    "seguridad": {
+     "max": 15000000,
+     "max_municipio": 30000000
+    }
+   },
+   "notas": [
+    "La antigüedad de 2 años se exige solo a quien ejecuta políticas públicas",
+    "Premiación: hasta 10 % del total",
+    "Coordinador: hasta $500.000"
+   ]
+  },
+  "Tarapacá": {
+   "patron": "tarapaca",
+   "concurso": "fondos concursables 8 % FNDR 2026",
+   "anio": 2026,
+   "resolucion": "fichas oficiales en fondos.gob.cl",
+   "fuente": "https://www.fondos.gob.cl/ficha/goretarapaca/fndr-inclusion-desarrollo-social/",
+   "antiguedad_min_anios": 2,
+   "plazo_max_meses": 6,
+   "plazo_txt": "entre el 1 de julio y el 31 de diciembre de 2026",
+   "postulaciones": 2,
+   "lineas": {
+    "cultura": {
+     "max": 30000000
+    },
+    "deporte": {
+     "max": 25000000
+    },
+    "social": {
+     "max": 30000000
+    },
+    "medio_ambiente": {
+     "max": 30000000
+    },
+    "seguridad": {
+     "max": 30000000
+    }
+   },
+   "falta": [
+    "difusión",
+    "topes por tipo de gasto"
+   ]
+  },
+  "Antofagasta": {
+   "patron": "antofagasta",
+   "concurso": "concurso general y Grandes Eventos 2026",
+   "anio": 2026,
+   "resolucion": "Acuerdo CORE N° 18296-26 y bases de Grandes Eventos 2026",
+   "fuente": "https://portal.fondos.gob.cl/ficha/goreantofagasta/fvcc8/",
+   "lineas": {
+    "cultura": {
+     "max": 100000000,
+     "areas": [
+      ["concurso general", 50000000],
+      ["Grandes Eventos", 100000000]
+     ]
+    },
+    "deporte": {
+     "max": 100000000,
+     "areas": [
+      ["concurso general", 50000000],
+      ["Grandes Eventos", 100000000]
+     ]
+    },
+    "social": {
+     "max": 50000000
+    },
+    "medio_ambiente": {
+     "max": 50000000
+    },
+    "seguridad": {
+     "max": 50000000
+    }
+   },
+   "notas": [
+    "Grandes Eventos: 2 años de antigüedad, término al 31 de diciembre de 2026 y difusión mínima de 5 %"
+   ],
+   "falta": [
+    "plazo, antigüedad y topes del concurso general"
+   ]
+  },
+  "Atacama": {
+   "patron": "atacama",
+   "concurso": "concurso para instituciones privadas 2026",
+   "anio": 2026,
+   "resolucion": "una resolución por línea; cultura, Res. Ex. CORE N° 16",
+   "fuente": "https://goreatacama.gob.cl/concursos-fndr-2026-instituciones-privadas-sin-fines-de-lucro/",
+   "antiguedad_min_anios": 2,
+   "plazo_txt": "hasta el 28 de febrero de 2027",
+   "postulaciones": 1,
+   "difusion": {
+    "min": 5
+   },
+   "inversion_max_pct": {
+    "cultura": 30,
+    "deporte": 30,
+    "medio_ambiente": 30
+   },
+   "lineas": {
+    "cultura": {
+     "min": 6000000,
+     "max": 14000000,
+     "areas": [
+      ["formación o patrimonio", 8000000],
+      ["otras áreas", 14000000]
+     ]
+    },
+    "deporte": {
+     "max": 12000000,
+     "areas": [
+      ["alcance comunal", 4000000],
+      ["provincial", 5000000],
+      ["regional", 6000000],
+      ["nacional", 8000000],
+      ["organización de eventos", 12000000]
+     ]
+    },
+    "social": {
+     "max": 8000000,
+     "areas": [
+      ["tramo 1", 4000000],
+      ["tramo 2", 6000000],
+      ["tramo 3", 8000000]
+     ]
+    },
+    "medio_ambiente": {
+     "max": 11000000,
+     "areas": [
+      ["tramo 1", 5000000],
+      ["tramo 2", 8000000],
+      ["tramo 3", 11000000]
+     ]
+    },
+    "seguridad": {
+     "max": 8000000,
+     "areas": [
+      ["alarmas y seguridad pasiva", 4000000],
+      ["prevención social", 5000000],
+      ["recuperación de espacios", 8000000]
+     ]
+    }
+   },
+   "notas": [
+    "Sin imprevistos",
+    "Coordinador: hasta $220.000 al mes"
+   ]
+  },
+  "Coquimbo": {
+   "patron": "coquimbo",
+   "concurso": "Fondos Concursables 2026",
+   "anio": 2026,
+   "resolucion": "presentación oficial del concurso",
+   "fuente": "https://www.gorecoquimbo.cl/FC2026/PRESENTACION_FONDOS_DE_TRADICIONALES_2026.pdf",
+   "antiguedad_min_anios": 2,
+   "plazo_max_meses": 3,
+   "plazo_txt": "entre agosto y octubre de 2026",
+   "postulaciones": 1,
+   "inversion_max_pct": {
+    "seguridad": 90
+   },
+   "lineas": {
+    "cultura": {
+     "max": 10000000,
+     "areas": [
+      ["general", 8000000],
+      ["audiovisual, editorial y bandas infantojuveniles", 10000000]
+     ]
+    },
+    "deporte": {
+     "max": 5000000,
+     "areas": [
+      ["implementación deportiva", 4000000],
+      ["general", 5000000]
+     ]
+    },
+    "social": {
+     "max": 5000000,
+     "areas": [
+      ["social o adulto mayor", 5000000]
+     ]
+    },
+    "medio_ambiente": {
+     "max": 7000000,
+     "areas": [
+      ["medio ambiente", 5000000],
+      ["tenencia responsable", 7000000]
+     ]
+    },
+    "seguridad": {
+     "max": 10000000,
+     "areas": [
+      ["alarmas y cámaras", 5000000],
+      ["general", 10000000]
+     ]
+    }
+   },
+   "falta": [
+    "difusión"
+   ]
+  },
+  "Valparaíso": {
+   "patron": "valparaiso",
+   "concurso": "Vinculación con la Comunidad 2026",
+   "anio": 2026,
+   "resolucion": "Res. Ex. N° 331 y N° 1158 de 2026 en la Línea 1 y guía oficial en la Línea 2",
+   "fuente": "http://www.fondosconcursables.gorev.cl/",
+   "antiguedad_min_anios": 2,
+   "plazo_txt": "8 meses como máximo en la Línea 1; en la Línea 2, el que fijan sus bases",
+   "postulaciones": 1,
+   "difusion": {
+    "max": 15
+   },
+   "inversion_max_pct": {
+    "cultura": 50,
+    "deporte": 50,
+    "social": 50,
+    "medio_ambiente": 50,
+    "seguridad": 50
+   },
+   "lineas": {
+    "cultura": {
+     "max": 39100000,
+     "areas": [
+      ["Línea 2, organizaciones comunitarias", 8000000],
+      ["Línea 1, alcance regional", 34000000],
+      ["Línea 1 en comunas insulares", 39100000]
+     ]
+    },
+    "deporte": {
+     "max": 39100000,
+     "areas": [
+      ["Línea 2, organizaciones comunitarias", 8000000],
+      ["Línea 1, alcance regional", 34000000],
+      ["Línea 1 en comunas insulares", 39100000]
+     ]
+    },
+    "social": {
+     "max": 39100000,
+     "areas": [
+      ["Línea 2, organizaciones comunitarias", 8000000],
+      ["Línea 1, alcance regional", 34000000],
+      ["Línea 1 en comunas insulares", 39100000]
+     ]
+    },
+    "medio_ambiente": {
+     "max": 39100000,
+     "areas": [
+      ["Línea 2, organizaciones comunitarias", 8000000],
+      ["Línea 1, alcance regional", 34000000],
+      ["Línea 1 en comunas insulares", 39100000]
+     ]
+    },
+    "seguridad": {
+     "max": 8000000,
+     "nota": "Solo en la Línea 2."
+    }
+   },
+   "notas": [
+    "En la Línea 1 la difusión mínima es de 5 % y el personal no puede superar 40 %"
+   ],
+   "falta": [
+    "plazo de la Línea 2"
+   ]
+  },
+  "Libertador General Bernardo O'Higgins": {
+   "patron": "higgins",
+   "concurso": "FNDR 8 % Comunitario 2025",
+   "anio": 2025,
+   "resolucion": "Instructivo General 2025 e instructivos por fondo",
+   "fuente": "https://ochoporciento.goreohiggins.cl/",
+   "antiguedad_min_anios": 2,
+   "difusion": {
+    "fijo_clp": 600000
+   },
+   "inversion_max_pct": {
+    "cultura": 70,
+    "deporte": 70,
+    "medio_ambiente": 80
+   },
+   "lineas": {
+    "cultura": {
+     "max": 7000000
+    },
+    "deporte": {
+     "max": 7000000
+    },
+    "social": {
+     "max": 12000000,
+     "areas": [
+      ["estimulación, alfabetización digital o concientización", 6000000],
+      ["salud, cuidadores, diversidad o talleres laborales", 10000000],
+      ["accesibilidad universal", 12000000]
+     ]
+    },
+    "medio_ambiente": {
+     "max": 7000000,
+     "areas": [
+      ["mascotas, según el tipo de proyecto", 3000000],
+      ["mascotas y juntas de vecinos", 5000000],
+      ["reciclaje y ecosistemas", 7000000]
+     ]
+    },
+    "seguridad": {
+     "max": 25000000,
+     "areas": [
+      ["alarmas comunitarias", 5000000],
+      ["prevención social y mediación", 8000000],
+      ["cámaras de televigilancia", 15000000],
+      ["recuperación o iluminación de espacios públicos", 25000000]
+     ]
+    }
+   },
+   "notas": [
+    "Inclusión social: honorarios hasta 50 %",
+    "Retribución comunitaria: hasta $300.000",
+    "Las instituciones públicas aportan al menos 20 %"
+   ],
+   "falta": [
+    "plazo de ejecución",
+    "instructivos posteriores a 2025"
+   ]
+  },
+  "Maule": {
+   "patron": "maule",
+   "concurso": "FNDR 8 % 2026",
+   "anio": 2026,
+   "resolucion": "llamados oficiales de enero y marzo de 2026",
+   "fuente": "https://www.goremaule.cl/goremauleVII/2026/03/13/atencion-organizaciones-sociales-gobierno-regional-abrio-postulaciones-al-fndr-8-2026-en-seguridad-social-y-cultura/",
+   "antiguedad_min_anios": 2,
+   "lineas": {
+    "deporte": {
+     "max": 15000000
+    },
+    "medio_ambiente": {
+     "max": 15000000,
+     "areas": [
+      ["medio ambiente o mascotas", 15000000]
+     ]
+    },
+    "cultura": {
+     "min": 2000000,
+     "max": 12000000,
+     "nota": "El llamado informa un rango de $2.000.000 a $12.000.000 según la línea, sin detallarlo."
+    },
+    "social": {
+     "min": 2000000,
+     "max": 12000000,
+     "nota": "El llamado informa un rango de $2.000.000 a $12.000.000 según la línea, sin detallarlo."
+    },
+    "seguridad": {
+     "min": 2000000,
+     "max": 12000000,
+     "nota": "El llamado informa un rango de $2.000.000 a $12.000.000 según la línea, sin detallarlo."
+    }
+   },
+   "falta": [
+    "bases completas",
+    "plazo",
+    "difusión",
+    "topes por tipo de gasto",
+    "monto exacto de cada línea"
+   ]
+  },
+  "Ñuble": {
+   "patron": "nuble",
+   "concurso": "Vinculación con la Comunidad 8 % 2026",
+   "anio": 2026,
+   "resolucion": "Instructivo para instituciones privadas, Certificado CORE N° 1510",
+   "fuente": "https://goredenuble.cl/wp-content/uploads/2026/06/RESOLUCION-APRUEBA-INSTRUCTIVO-OFICIAL-CONCURSO-VINCULACION-8-2026.pdf",
+   "antiguedad_min_anios": 2,
+   "plazo_max_meses": 8,
+   "plazo_txt": "incluida la rendición",
+   "postulaciones": 1,
+   "difusion": {
+    "min": 3,
+    "max": 10
+   },
+   "lineas": {
+    "cultura": {
+     "max": 100000000,
+     "areas": [
+      ["representación regional", 1500000],
+      ["cultura tradicional", 3000000],
+      ["formación de niños, niñas y adolescentes", 3500000],
+      ["representación nacional o internacional", 5000000],
+      ["festivales con impacto regional", 20000000],
+      ["conmemoraciones identitarias", 50000000],
+      ["cultura de barrio y espacio público", 100000000]
+     ]
+    },
+    "deporte": {
+     "max": 50000000,
+     "areas": [
+      ["representación regional", 1500000],
+      ["recreativo", 1800000],
+      ["representación nacional o internacional", 5000000],
+      ["formación o competición de clubes", 6000000],
+      ["competición de asociaciones regionales", 8000000],
+      ["eventos de identidad regional", 30000000],
+      ["eventos nacionales e internacionales", 50000000]
+     ]
+    },
+    "social": {
+     "max": 30000000,
+     "areas": [
+      ["iniciativas de adulto mayor", 3500000],
+      ["organizaciones territoriales y funcionales", 3500000],
+      ["fundaciones, corporaciones y universidades", 5000000],
+      ["equidad de género", 6500000],
+      ["organizaciones comunales, provinciales o regionales", 8000000],
+      ["encuentros de adulto mayor", 30000000]
+     ]
+    },
+    "medio_ambiente": {
+     "max": 30000000,
+     "areas": [
+      ["energías renovables para organizaciones", 3500000],
+      ["agua potable rural con menos de 60 arranques", 6000000],
+      ["agua potable rural con 60 arranques o más", 8000000],
+      ["asociaciones de agua potable rural", 30000000]
+     ]
+    },
+    "seguridad": {
+     "max": 25000000,
+     "areas": [
+      ["prevención situacional y de riesgos", 5500000],
+      ["encuentros regionales", 25000000]
+     ]
+    }
+   },
+   "notas": [
+    "No se financian proyectos que sean solo compra de equipamiento",
+    "Se admite una segunda iniciativa si una de ellas es de representación",
+    "Los municipios tienen un instructivo aparte"
+   ]
+  },
+  "Biobío": {
+   "patron": "biobio",
+   "concurso": "Fondos concursables 2026",
+   "anio": 2026,
+   "resolucion": "Manual General de Subvenciones 2026",
+   "fuente": "https://gorebiobio.cl/wp-content/uploads/2026/07/MANUAL-GENERAL-SUBVENCIONES-2026.pdf",
+   "antiguedad_min_anios": 2,
+   "plazo_txt": "duración referencial de 3 a 7 meses",
+   "difusion": {
+    "max": 5,
+    "superable": true
+   },
+   "inversion_max_pct": {
+    "cultura": 70,
+    "deporte": 80,
+    "social": 60,
+    "medio_ambiente": 40,
+    "seguridad": 90
+   },
+   "lineas": {
+    "cultura": {
+     "min": 1000000,
+     "max": 20000000,
+     "areas": [
+      ["cultura general", 5000000],
+      ["cultura de impacto", 20000000]
+     ]
+    },
+    "deporte": {
+     "min": 1000000,
+     "max": 12000000,
+     "areas": [
+      ["deporte", 5000000],
+      ["deportistas destacados", 12000000]
+     ]
+    },
+    "social": {
+     "min": 1000000,
+     "max": 6000000
+    },
+    "medio_ambiente": {
+     "min": 1000000,
+     "max": 4000000,
+     "nota": "Solo existe el fondo de mascotas; no hay un fondo general de medio ambiente."
+    },
+    "seguridad": {
+     "min": 1000000,
+     "max": 10000000,
+     "areas": [
+      ["seguridad", 4000000],
+      ["teleprotección comunal", 10000000]
+     ]
+    }
+   },
+   "notas": [
+    "Equipamiento: hasta 70 % en deporte y 60 % en seguridad, fuera de deportistas destacados y teleprotección",
+    "Externalización: hasta 40 %"
+   ]
+  },
+  "La Araucanía": {
+   "patron": "araucania",
+   "concurso": "Vinculación con la Comunidad 8 % 2026, organizaciones privadas",
+   "anio": 2026,
+   "resolucion": "Res. Ex. N° 493/2026",
+   "fuente": "https://fndr8.gorearaucania.cl/",
+   "antiguedad_min_anios": 2,
+   "plazo_max_meses": 6,
+   "plazo_txt": "desde la transferencia de los recursos",
+   "postulaciones": 1,
+   "difusion": {
+    "min": 1,
+    "max": 5
+   },
+   "inversion_max_pct": {
+    "cultura": 80,
+    "deporte": 80,
+    "social": 80,
+    "medio_ambiente": 80,
+    "seguridad": 80
+   },
+   "lineas": {
+    "cultura": {
+     "max": 10000000
+    },
+    "deporte": {
+     "max": 10000000
+    },
+    "social": {
+     "max": 10000000
+    },
+    "medio_ambiente": {
+     "max": 10000000
+    },
+    "seguridad": {
+     "max": 10000000
+    }
+   },
+   "notas": [
+    "Coordinación: hasta 5 % del total",
+    "Operación: hasta 80 % del total",
+    "Los municipios tienen bases aparte"
+   ]
+  },
+  "Los Ríos": {
+   "patron": "los rios",
+   "concurso": "Vida en Comunidad Verano 2027",
+   "anio": 2027,
+   "resolucion": "llamado oficial del 16 de octubre de 2026",
+   "fuente": "https://www.goredelosrios.cl/index.php/gore-los-rios-abre-concurso-vida-en-comunidad-verano-2027-con-750-millones-para-cultura-y-deporte/",
+   "antiguedad_min_anios": 2,
+   "plazo_max_meses": 3,
+   "plazo_txt": "entre enero y marzo de 2027",
+   "lineas": {
+    "cultura": {
+     "max": 15000000,
+     "areas": [
+      ["actividades de verano", 3000000],
+      ["eventos", 6000000],
+      ["eventos patrimoniales", 15000000]
+     ]
+    },
+    "deporte": {
+     "max": 120000000,
+     "areas": [
+      ["actividades al aire libre", 3000000],
+      ["eventos comunales y provinciales", 5000000],
+      ["eventos regionales y nacionales", 10000000],
+      ["línea extraordinaria nacional e internacional", 120000000]
+     ]
+    }
+   },
+   "falta": [
+    "montos de las líneas social, medio ambiente y seguridad",
+    "difusión",
+    "topes por tipo de gasto"
+   ]
+  },
+  "Los Lagos": {
+   "patron": "los lagos",
+   "concurso": "Fondo Comunidad 2026",
+   "anio": 2026,
+   "resolucion": "fichas oficiales en fondos.gob.cl",
+   "fuente": "https://fondos.gob.cl/ficha/goreloslagos/fc-cultura/",
+   "antiguedad_min_anios": 2,
+   "lineas_municipio": [
+    "cultura",
+    "seguridad"
+   ],
+   "lineas": {
+    "cultura": {
+     "max": 4000000
+    },
+    "deporte": {
+     "max": 8000000,
+     "areas": [
+      ["general", 4000000],
+      ["proyección y alto rendimiento", 8000000]
+     ]
+    },
+    "seguridad": {
+     "max": 15000000,
+     "areas": [
+      ["vecinal o comunal", 5000000],
+      ["emergencias", 15000000]
+     ]
+    }
+   },
+   "falta": [
+    "montos de las líneas social y medio ambiente",
+    "plazo",
+    "difusión",
+    "topes por tipo de gasto"
+   ]
+  },
+  "Aysén del General Carlos Ibáñez del Campo": {
+   "patron": "aysen",
+   "concurso": "Aysén Crece en Comunidad 2026",
+   "anio": 2026,
+   "resolucion": "Instructivo, Res. N° 83",
+   "fuente": "https://www.goreaysen.cl/wp-content/uploads/2026/02/INSTRUCTIVO-ACEC-2026-2.pdf",
+   "antiguedad_min_anios": 2,
+   "plazo_max_meses": 8,
+   "plazo_txt": "7 meses en la Línea 1",
+   "postulaciones": 3,
+   "difusion": {
+    "min": 2,
+    "max": 5
+   },
+   "inversion_max_pct": {
+    "cultura": 35,
+    "deporte": 35,
+    "social": 35,
+    "medio_ambiente": 35,
+    "seguridad": 35
+   },
+   "lineas": {
+    "cultura": {
+     "max": 20000000
+    },
+    "deporte": {
+     "max": 20000000,
+     "areas": [
+      ["recreativas", 10000000],
+      ["participación en competencias", 15000000],
+      ["preparación u organización de competencias", 20000000]
+     ]
+    },
+    "social": {
+     "max": 40000000,
+     "areas": [
+      ["otros tipos", 5000000],
+      ["formación, tratamiento o personas mayores", 15000000],
+      ["preparación para el invierno, solo municipios", 30000000],
+      ["personas con discapacidad", 40000000]
+     ]
+    },
+    "medio_ambiente": {
+     "max": 15000000
+    },
+    "seguridad": {
+     "max": 15000000,
+     "nota": "No financia cámaras ni iluminación."
+    }
+   },
+   "notas": [
+    "Hasta 3 iniciativas que sumen $40.000.000; los municipios, 2 que sumen $38.000.000",
+    "Arriendo de equipos: hasta 50 %"
+   ]
+  },
+  "Magallanes y de la Antártica Chilena": {
+   "patron": "magallanes",
+   "concurso": "Fondo Deporte y Fondo Social 2026",
+   "anio": 2026,
+   "resolucion": "resoluciones del 26 de marzo de 2026",
+   "fuente": "https://www.goremagallanes.cl/wp-content/uploads/2026/03/FONDO-DEPORTE.pdf",
+   "antiguedad_min_anios": 2,
+   "plazo_txt": "hasta el 31 de diciembre de 2026",
+   "postulaciones": 1,
+   "difusion": {
+    "min_clp": 50000,
+    "max_clp": 150000
+   },
+   "lineas": {
+    "deporte": {
+     "min": 3000000,
+     "max": 5000000
+    },
+    "social": {
+     "min": 3000000,
+     "max": 5000000
+    }
+   },
+   "notas": [
+    "Deporte: honorarios de hasta $20.000 la hora para profesionales y $13.000 para no profesionales"
+   ],
+   "falta": [
+    "montos de las líneas cultura, medio ambiente y seguridad"
+   ]
+  }
+ }
+}

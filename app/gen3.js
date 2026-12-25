@@ -354,15 +354,16 @@ function observaciones(P,C){const v=P.v,M=P.meta,T=C.T||{},k=T.kind,O=[],add=(ca
   if(num(v.topeHonor)&&C.total&&C.cats.honor/C.total*100>num(v.topeHonor))add(3,'error',`Los honorarios superan el tope de ${num(v.topeHonor)}% de las bases.`);
   if(num(v.topeEquip)&&C.total&&C.cats.equip/C.total*100>num(v.topeEquip))add(3,'error',`El equipamiento supera el tope de ${num(v.topeEquip)}% de las bases.`);
   if(!C.cats.difusion)add(3,'aviso','Las bases suelen exigir un ítem de difusión con los logos del Gobierno Regional.');
-  const B8=VC()?VC().base8(M.region||(P.claves||{}).region,v.tip,C.solicitado):null;
+  const B8=VC()?VC().base8(M.region||(P.claves||{}).region,v.tip,C.solicitado,VC().esMuni8(v)):null,amb=B8&&B8.ambito?` para un proyecto ${B8.ambito}`:'';
+  if(VC())VC().revisar8(M.region||(P.claves||{}).region,v,C).forEach(o=>add(...o));
   if(!B8){if(!num(v.montoMax))add(3,'aviso','Ingresa el monto máximo de la línea según las bases de tu región.')}
   else if(C.total){const pD=C.cats.difusion/C.total*100,pE=C.cats.equip/C.total*100,p1=x=>fmt1(x)+'%';
    if(!num(v.montoMax)&&C.solicitado>B8.max)add(3,'error',`El monto solicitado supera el máximo de $${fmt(B8.max)} de las ${B8.fuente}.`);
    if(C.solicitado<B8.min)add(3,'error',`El monto solicitado es menor que el mínimo de $${fmt(B8.min)} de las ${B8.fuente}.`);
-   if(pD>B8.dif[1]+.05&&C.total>B8.difLibre)add(3,'error',`La difusión es ${p1(pD)} del total y el máximo para un proyecto ${B8.ambito} es ${B8.dif[1]}%, según las ${B8.fuente}.`);
-   if(C.cats.difusion&&pD<B8.dif[0]-.05)add(3,'error',`La difusión es ${p1(pD)} del total y el mínimo para un proyecto ${B8.ambito} es ${B8.dif[0]}%, según las ${B8.fuente}.`);
+   if(pD>B8.dif[1]+.05&&C.total>B8.difLibre)add(3,B8.difSuperable?'aviso':'error',`La difusión es ${p1(pD)} del total y el máximo${amb} es ${B8.dif[1]}%, según las ${B8.fuente}.${B8.difSuperable?' Solo se supera con el visto bueno del Gobierno Regional.':''}`);
+   if(C.cats.difusion&&pD<B8.dif[0]-.05)add(3,'error',`La difusión es ${p1(pD)} del total y el mínimo${amb} es ${B8.dif[0]}%, según las ${B8.fuente}.`);
    if(!num(v.topeEquip)&&B8.equip&&pE>B8.equip+.05)add(3,'error',`El equipamiento es ${p1(pE)} del total y el máximo de la línea es ${B8.equip}%, según las ${B8.fuente}.`)}
-  {const pz=VC()?VC().plazo8(M.region||(P.claves||{}).region):null,pl=num(v.plazo);if(pz&&pz.max&&pl>pz.max)add(4,'error',`El plazo de ${pl} meses supera el máximo de ${pz.max} meses de ${pz.fuente}.`);else if(pz&&!pz.max&&pl)add(4,'aviso',`Confirma que ${pl} meses no supera el plazo máximo de ${pz.fuente}.`)}}
+  {const pz=VC()?VC().plazo8(M.region||(P.claves||{}).region):null,pl=num(v.plazo);if(pz&&pz.max&&pl>pz.max)add(4,'error',`El plazo de ${pl} meses supera el máximo de ${pz.max} meses de las ${pz.fuente}.`);else if(pz&&!pz.max&&pl)add(4,'aviso',`Confirma que ${pl} meses no supera el plazo máximo de las ${pz.fuente}${pz.txt?`: ${pz.txt}`:''}.`)}}
  if(['obra','cons','vial'].includes(k)&&typeof PerfilaOferta!=='undefined'){const O2=PerfilaOferta.calc(P);if(O2.aplica&&O2.modo!=='man'&&O2.v){
   if(num(v.cant)&&O2.v>=num(v.cant)&&!(CALV()&&CALV().activa(P)))add(1,'aviso',`Con los datos de hoy, lo que ya existe en el sector (${fmt(O2.v)} ${T.unidad||''}) es igual o mayor que lo que propone el proyecto (${fmt(num(v.cant))}). No es un error del formulario, pero el analista preguntará por qué se necesita más. Corrige en el catastro los recintos cerrados, en mal estado o que no son de uso público. Si aun así alcanza y lo que existe está en mal estado, elige "Lo que existe está malo o no cumple" en la pregunta "¿Qué problema resuelve el proyecto?".`);
   if(O2.estimada)add(1,'aviso',PerfilaOferta.avisoEst(O2))}}
@@ -405,7 +406,7 @@ function generar(P,soloVacios){
   put(v,'difusionTxt','La difusión se realizará mediante pendones, afiches y redes sociales de la organización, incluyendo la leyenda y los logos del Gobierno Regional y del Consejo Regional, según lo exigen las bases.');
   const pl=Math.max(2,num(v.plazo)||6);
   if(!soloVacios||!(v.actividades||[]).length)v.actividades=[['Lanzamiento y convocatoria',1,'Difusión del proyecto e inscripción de participantes'],['Ejecución de talleres o actividades',2,`Sesiones periódicas entre el mes 2 y el mes ${pl-1}`],[F8?F8.cierre:'Actividad de cierre',pl,'Cierre del proyecto con la presentación de sus resultados'],['Rendición de cuentas',pl,'Rendición técnica y financiera al Gobierno Regional']];
-  if(num(v.montoEst)&&T.items&&(!soloVacios||!(v.items||[]).length)){let base=num(v.montoEst);if(num(v.montoMax)&&base-num(v.aporte)>num(v.montoMax))base=num(v.montoMax)+num(v.aporte);const B8=VC()?VC().base8(M.region||K.region,v.tip,base-num(v.aporte)):null;v.items=(B8?VC().items8(T.items,B8):T.items).map(([n,c,w])=>[n,c,1,Math.floor(base*w/100)])}
+  if(num(v.montoEst)&&T.items&&(!soloVacios||!(v.items||[]).length)){let base=num(v.montoEst);if(num(v.montoMax)&&base-num(v.aporte)>num(v.montoMax))base=num(v.montoMax)+num(v.aporte);const B8=VC()?VC().base8(M.region||K.region,v.tip,base-num(v.aporte),VC().esMuni8(v)):null;v.items=(B8?VC().items8(T.items,B8,base):T.items).map(([n,c,w])=>[n,c,1,Math.floor(base*w/100)])}
   if(!soloVacios||!(P.gantt||[]).length)P.gantt=ganttDe(P);
  }else{
   const inst=conArt(M.institucion)||'la institución',tema=low(lug.replace(/^(de|del|sobre|para)\s+/i,''))||'[tema del estudio]',puntos=/^(luminarias|refugios)$/.test(u);

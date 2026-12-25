@@ -62,16 +62,48 @@ const RELLENO={
  estudio:{c:['Falta de un levantamiento de datos con cobertura suficiente','Falta de capacidad especializada en la institución para elaborar el estudio'],e:['Proyectos formulados con diagnósticos incompletos','Mayores plazos para preparar y financiar las soluciones']}};
 
 // ---------- topes y plazos con su fuente ----------
-/* Plazo del 8%: las bases 2026 de la Región Metropolitana (Res. Ex. N° 138, de 23-01-2026, punto I.8) admiten hasta 12 meses. En las demás
-   regiones no se supone un número: lo fijan sus bases. */
-const plazo8=reg=>esRM(reg)?{max:12,fuente:'bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026, punto I.8)'}:{max:0,fuente:'las bases del concurso de tu región'};
-/* Montos y topes del 8%: bases 2026 de la Región Metropolitana (Res. Ex. N° 138, de 23-01-2026), los mismos de core/modalidades/fndr_8.json.
-   El ámbito (una comuna o varias) se deduce del monto. En las demás regiones no se supone nada: devuelve null. */
+/* FNDR 8%: cada región tiene sus propias bases y ninguna hereda las de otra.
+   - Región Metropolitana: Res. Ex. N° 138, de 23-01-2026 (plazo en el punto I.8), los mismos valores de core/modalidades/fndr_8.json.
+   - Otras regiones: core/modalidades/fndr_8_regiones.json, el mismo archivo que lee el motor. Lo que una región no publica no se comprueba: se avisa.
+   Si la región o la línea no está en el archivo, base8 devuelve null. */
+const RM8='bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026)';
+let REG8=null;
+const setBases8=j=>{REG8=(j&&j.regiones)||null};
+async function cargarBases8(v){if(!REG8)try{const r=await fetch('../core/modalidades/fndr_8_regiones.json'+(v?'?v='+v:''));if(r.ok)setBases8(await r.json())}catch(e){}return REG8}
+const llano=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function bases8(reg){if(!reg||esRM(reg)||!REG8)return null;const n=llano(reg),k=Object.keys(REG8).find(x=>new RegExp(REG8[x].patron).test(n));if(!k)return null;const B=REG8[k];
+ return Object.assign({region:k,cita:`bases ${B.anio} del FNDR 8% de la Región ${/^(Maule|Biob|Libertador)/.test(k)?'del':'de'} ${k} (${B.resolucion})`},B)}
+function plazo8(reg){if(esRM(reg))return {max:12,fuente:RM8.replace(')',', punto I.8)')};const B=bases8(reg);return B?{max:B.plazo_max_meses||0,fuente:B.cita,txt:B.plazo_txt||''}:{max:0,fuente:'bases del concurso de tu región',txt:''}}
+const ayudaPlazo8=reg=>{const z=plazo8(reg);return z.max?`Máximo ${z.max} meses${z.txt?`, ${z.txt}`:''}, según las ${z.fuente}`:z.txt?`Plazo: ${z.txt}, según las ${z.fuente}`:'El máximo lo fijan las bases de tu región'};
 const LINEA8={'f8-cultura':50,'f8-deporte':50,'f8-social':50,'f8-ambiente':90,'f8-seguridad':95};
-function base8(reg,tip,monto){if(!esRM(reg))return null;const mx=tip==='f8-seguridad'?15e6:10e6,regional=monto>mx;
- return {min:regional?10000001:1e6,max:regional?75e6:mx,ambito:regional?'regional':'comunal',dif:regional?[10,20]:[5,8],difLibre:2e6,equip:LINEA8[tip]||0,fuente:'bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026)'}}
-// Reparto inicial de los ítems: la difusión parte dentro del rango de las bases y lo que sobra pasa a materiales y gestión.
-function items8(items,B){const L=items.map(x=>x.slice());if(!B)return L;const d=L.find(x=>x[1]==='difusion'),g=L.find(x=>x[1]==='gestion');if(d&&g&&d[2]>B.dif[1]){g[2]+=d[2]-B.dif[1];d[2]=B.dif[1]}return L}
+const NOM8={'f8-cultura':'cultura','f8-deporte':'deporte','f8-social':'social','f8-ambiente':'medio_ambiente','f8-seguridad':'seguridad'};
+// En la Región Metropolitana el ámbito (una comuna o varias) se deduce del monto.
+function base8(reg,tip,monto,muni){
+ if(esRM(reg)){const mx=tip==='f8-seguridad'?15e6:10e6,regional=monto>mx;
+  return {min:regional?10000001:1e6,max:regional?75e6:mx,ambito:regional?'regional':'comunal',dif:regional?[10,20]:[5,8],difLibre:2e6,equip:LINEA8[tip]||0,fuente:RM8}}
+ const B=bases8(reg),L=B&&B.lineas[NOM8[tip]];if(!L)return null;const D=B.difusion||{},m=muni&&L.max_municipio;
+ return {min:L.min||0,max:m||L.max,areas:m?[]:L.areas||[],nota:L.nota||'',ambito:'',dif:[D.min||0,D.max||100],difClp:[D.min_clp||D.fijo_clp||0,D.max_clp||D.fijo_clp||0],difSuperable:!!D.superable,difLibre:0,equip:(B.inversion_max_pct||{})[NOM8[tip]]||0,honor:B.honorarios_max_pct||0,fuente:B.cita}}
+const pesos8=n=>'$'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const areas8=b=>b.areas.map(([n,m])=>`${n}, ${pesos8(m)}`).join('; ');
+const esMuni8=v=>/^municipalidad/i.test(String(((v||{}).org||{}).tipo||''));
+const ayudaMonto8=(reg,v,monto)=>{const b=base8(reg,v.tip,monto,esMuni8(v));return b?`Máximo ${pesos8(b.max)} según las ${b.fuente}${(b.areas||[]).length>1?`. Por área: ${areas8(b)}`:''}`:'Según las bases de tu región'};
+/* Observaciones que dependen de la región: [paso, nivel, texto]. Los topes comunes (monto, difusión y equipamiento en porcentaje) los revisa gen3.js con base8. */
+function revisar8(reg,v,C){const O=[],muni=esMuni8(v),a=n_((v.org||{}).antig),B=bases8(reg),rm=esRM(reg);
+ const min=rm?2:B&&B.antiguedad_min_anios;if(min&&a&&a<min&&!muni)O.push([0,'error',`La organización tiene ${String(a).replace('.',',')} año${a===1?'':'s'} de antigüedad y se exigen ${min}, según las ${rm?RM8:B.cita}.`]);
+ if(!B)return O;const nom=NOM8[v.tip],et={medio_ambiente:'medio ambiente'}[nom]||nom,b=base8(reg,v.tip,C.solicitado,muni);
+ if(muni&&B.lineas_municipio&&!B.lineas_municipio.includes(nom))O.push([0,'error',`Un municipio no puede postular a la línea ${et}, según las ${B.cita}.`]);
+ if(!b)O.push([3,'aviso',`Las ${B.cita} no informan el monto de la línea ${et}. Confírmalo con el Gobierno Regional antes de cerrar el presupuesto.`]);
+ else{if(b.areas.length>1&&C.solicitado>Math.min(...b.areas.map(x=>x[1]))&&C.solicitado<=b.max)O.push([3,'aviso',`El monto máximo depende del área: ${areas8(b)}. Confirma que tu proyecto cabe en la suya.`]);
+  if(b.nota)O.push([3,'aviso',b.nota]);
+  const d=C.cats.difusion,[lo,hi]=b.difClp;if(d&&hi&&(d>hi||d<lo))O.push([3,'error',lo===hi?`La difusión es de ${pesos8(d)} y las ${B.cita} la fijan en ${pesos8(hi)}.`:`La difusión es de ${pesos8(d)} y debe estar entre ${pesos8(lo)} y ${pesos8(hi)}, según las ${B.cita}.`]);
+  if(b.honor&&!n_(v.topeHonor)&&C.total&&C.cats.honor/C.total*100>b.honor+.05)O.push([3,'error',`Los honorarios superan el máximo de ${b.honor}% del total, según las ${B.cita}.`])}
+ O.push([3,'aviso',`Perfila usa las ${B.cita}, ${B.concurso}. Antes de postular, revisa si ya hay bases nuevas.${(B.notas||[]).length?` Además: ${B.notas.join('. ')}.`:''}${(B.falta||[]).length?` Datos que no se encontraron en una fuente oficial: ${B.falta.join(', ')}.`:''}`]);
+ return O}
+// Reparto inicial de los ítems: la difusión y el equipamiento parten dentro de lo que admiten las bases y lo que sobra pasa a gestión.
+function items8(items,B,base){const L=items.map(x=>x.slice());if(!B)return L;const d=L.find(x=>x[1]==='difusion'),g=L.find(x=>x[1]==='gestion'),clp=(B.difClp||[])[1];if(!g)return L;
+ const hi=clp&&base?Math.min(B.dif[1],clp/base*100):B.dif[1];if(d&&d[2]>hi){g[2]+=d[2]-hi;d[2]=hi}
+ const E=L.filter(x=>x[1]==='equip'),te=E.reduce((a,x)=>a+x[2],0);if(B.equip&&te>B.equip){E.forEach(x=>{x[2]=x[2]*B.equip/te});g[2]+=te-B.equip}
+ return L}
 // Tipo de organización según su nombre, para no dejar "Junta de vecinos" en un club o una fundación.
 const ORG8=[[/junta de vecin/i,'Junta de vecinos'],[/club deportivo|deportiv/i,'Club deportivo'],[/fundaci[oó]n|corporaci[oó]n|\bong\b/i,'Corporación o fundación'],[/comunidad (ind[ií]gena|mapuche|aymara|diaguita)|asociaci[oó]n ind[ií]gena/i,'Comunidad indígena'],[/cultural|ballet|folcl|teatro|orquesta|conjunto|taller/i,'Agrupación cultural'],[/municipalidad/i,'Municipalidad'],[/adulto mayor|personas mayores|centro de (madres|padres)|comit[eé]|club|agrupaci[oó]n/i,'Organización comunitaria funcional']];
 const orgTipo=n=>(ORG8.find(([r])=>r.test(String(n||'')))||[])[1]||'';
@@ -130,6 +162,6 @@ function cierre(P){const v=P.v||{},V=root.PerfilaV,k=(V&&V.tipo(v.tip)||{}).kind
  if(k==='anf')return {anexos:[['Estado de los activos','Inventario, fotografías e informe técnico de los bienes actuales',['exist']],['Cotizaciones','Cotizaciones comparables con la misma especificación técnica',PRE.concat([/cotizaciones/])],['Especificaciones técnicas','Prestaciones, garantía, servicio técnico y repuestos que se exigen',[/^Marco normativo/]],['Memoria de cálculo','Planilla con el costo de operación y la comparación de alternativas',[/^(Costos de las alternativas|Indicadores|Flujo)/]]],unidad:{exist:'Unidad a cargo de los bienes'},impacto:{exist:'Demuestra que los bienes actuales no permiten prestar el servicio'}};
  return {anexos:[['Terreno y estado actual','Fotografías fechadas, mediciones y certificado de dominio, comodato o bien nacional de uso público',['exist']],['Presupuesto','Presupuesto por partida con análisis de precios y cotizaciones, cuando corresponda',PRE],['Diseño','Planos y especificaciones técnicas',[/^Marco normativo/]],MEM],
   impacto:{exist:'Respalda las cantidades y el tipo de intervención',mant:'Define el monto del compromiso de mantención'}}}
-const API={respaldo,cierre,sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
+const API={respaldo,cierre,sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,setBases8,cargarBases8,bases8,ayudaPlazo8,ayudaMonto8,revisar8,esMuni8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaVia=API;
 })(typeof window!=='undefined'?window:globalThis);

@@ -4,6 +4,8 @@ import assert from 'assert/strict';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { REGIONES as REG8, contexto as contexto8 } from '../core/modalidades/fndr_8.js';
+import { normalizar } from '../core/elegibilidad.js';
 import { runQAAudit } from '../core/qa_validator.js';
 import { prepararInforme } from '../core/llm_writer.js';
 import { cargarMasterParams } from '../core/chapter_runner.js';
@@ -175,10 +177,41 @@ ok('es un concurso: sin VAC, CAE ni O&M; fuera de la RM no se aplican las bases 
   const prep = prepararInforme(CASOS.fndr_8, MP);
   assert.equal(prep.matriz.evaluacion, null);
   assert.ok(!prep.matriz.pendientes.some((x) => /operación/.test(x)));
-  const otra = { comuna: 'Temuco', region: 'La Araucanía', presupuesto: items(0, 0, 20000000) };
-  assert.ok(qa('fndr_8', otra).aprobado);
-  avisa('fndr_8', otra, 'QA-F8-00');
-  assert.doesNotMatch(prepararInforme({ ...CASOS.fndr_8, ...otra }, MP).capitulos[0].prompt, /12 meses|N° 138/);
+  for (const region of Object.keys(REG8)) {
+    const otra = { comuna: 'Comuna Ficticia', region, linea_8: 'deporte' };
+    avisa('fndr_8', otra, 'QA-F8-00');
+    const t = contexto8({ projectData: otra });
+    assert.doesNotMatch(t, /12 meses|N° 138|\$75\.000\.000/, region);
+    assert.ok(t.includes(region) && t.includes(REG8[region].resolucion), region);
+    assert.equal(qa('fndr_8', otra).errores_criticos.some((e) => /Metropolitana/.test(e)), false);
+    for (const x of Object.keys(REG8)) if (x !== region) assert.ok(!t.includes(`, ${x} (`), `${region} cita a ${x}`);
+  }
+});
+ok('bases del 8 % por región: fuente, valores coherentes y lo que falta declarado', () => {
+  assert.equal(Object.keys(REG8).length, 15);
+  for (const [k, R] of Object.entries(REG8)) {
+    assert.equal(Object.keys(REG8).filter((x) => new RegExp(REG8[x].patron).test(normalizar(k))).length, 1, k);
+    assert.ok(/^https?:\/\//.test(R.fuente) && R.resolucion && R.anio >= 2025 && Object.keys(R.lineas).length, k);
+    assert.doesNotMatch(R.resolucion, /[()]/, `${k}: va entre paréntesis en los avisos`);
+    if (!R.plazo_max_meses && !R.plazo_txt) assert.ok((R.falta || []).some((x) => /plazo|bases completas/.test(x)), `${k}: falta declarar el plazo`);
+    if (!R.difusion) assert.ok((R.falta || []).some((x) => /difusión|topes/.test(x)), `${k}: falta declarar la difusión`);
+    for (const [l, L] of Object.entries(R.lineas)) { assert.ok(L.max >= 1e6 && (L.min || 0) <= L.max, `${k} ${l}`); if (L.areas) assert.equal(Math.max(...L.areas.map((x) => x[1])), L.max, `${k} ${l}`); }
+  }
+});
+ok('límites del 8 % en regiones: monto, plazo, antigüedad, difusión, inversión, honorarios y municipio', () => {
+  const ar = { region: 'La Araucanía', linea_8: 'deporte', cronograma: { plazo_dias: 180 }, presupuesto: items(400000, 5000000, 4600000) };
+  assert.ok(qa('fndr_8', ar).aprobado);
+  bloquea('fndr_8', { ...ar, presupuesto: items(400000, 5000000, 4600001) }, 'QA-F8-02');
+  bloquea('fndr_8', { ...ar, cronograma: { plazo_dias: 210 } }, 'QA-F8-03');
+  bloquea('fndr_8', { ...ar, antiguedad_anios: 1 }, 'QA-F8-04');
+  bloquea('fndr_8', { ...ar, presupuesto: items(600000, 5000000, 4400000) }, 'QA-F8-08');
+  bloquea('fndr_8', { ...ar, presupuesto: items(400000, 8100000, 1500000) }, 'QA-F8-09');
+  const arica = { region: 'Arica y Parinacota', linea_8: 'cultura', presupuesto: items(400000, 4600000, 5000000) };
+  assert.ok(qa('fndr_8', arica).aprobado);
+  bloquea('fndr_8', { ...arica, presupuesto: items(400000, 4500000, 5100000) }, 'QA-F8-11');
+  bloquea('fndr_8', { region: 'Los Lagos', linea_8: 'deporte', postula_municipio: true, presupuesto: items(100000, 1000000, 1000000) }, 'QA-F8-05');
+  avisa('fndr_8', { region: 'Los Lagos', linea_8: 'social', presupuesto: items(100000, 1000000, 1000000) }, 'QA-F8-02');
+  bloquea('fndr_8', { region: 'Magallanes', linea_8: 'social', presupuesto: items(200000, 1800000, 2000000) }, 'QA-F8-08');
 });
 
 console.log('\nSNI, SAR, CESFAM y deporte');

@@ -142,7 +142,8 @@ function auditar(P,eng,anio){const C=eng&&eng.calc?eng.calc(P):{};const O=eng&&e
  it('pladeco','Planificación','Se cita el PLADECO y su lineamiento',!!String(V.pladeco).trim(),V.t==='f8'||V.t==='sar'?'aviso':'error','Escribe el lineamiento del PLADECO en el paso 1.');
  const TRr=(typeof PerfilaTerr!=='undefined'?PerfilaTerr:(typeof require!=='undefined'?(()=>{try{return require('./territorio.js')}catch(e){return null}})():null));
  const EC=TRr&&TRr.erdDe((P.claves&&P.claves.region)||(P.meta&&P.meta.region));
- if(V.erd&&EC&&EC.ejes&&EC.ejes.length)it('erdReg','Planificación','El lineamiento citado pertenece a la ERD de la región',EC.ejes.some(e=>String(V.erd).trim().toLowerCase().startsWith(String(e[0]).toLowerCase()+' ')||String(V.erd).toLowerCase().includes(String(e[1]).toLowerCase().slice(0,25))),'error',`La ${EC.nombre} tiene los lineamientos ${EC.ejes.map(e=>e[0]).join(', ')}.`);
+ // "antes": lineamientos de la ERD reemplazada, que pueden compartir número con los vigentes.
+ if(V.erd&&EC&&EC.ejes&&EC.ejes.length)it('erdReg','Planificación','El lineamiento citado pertenece a la ERD de la región',!(EC.antes||[]).some(t=>String(V.erd).toLowerCase().includes(t.toLowerCase()))&&EC.ejes.some(e=>String(V.erd).trim().toLowerCase().startsWith(String(e[0]).toLowerCase()+' ')||String(V.erd).toLowerCase().includes(String(e[1]).toLowerCase().slice(0,25))),'error',`La ${EC.nombre} tiene los lineamientos ${EC.ejes.map(e=>e[0]).join(', ')}.`);
  if(EC&&EC.estado==='por verificar')it('erdVig','Planificación','La ERD de la región está confirmada como vigente',null,'aviso');
  const anios=String(V.pladecoAnio||'').match(/\d{4}/g)||[],fin=anios.length>1?anios[anios.length-1]:null;
  if(V.pladeco)it('pladecoVig','Planificación','El PLADECO citado está vigente',fin?num(fin)>=y:false,'aviso',fin?`Período ${V.pladecoAnio}.`:anios.length?`Solo dice ${anios[0]}.`:'Sin período.');

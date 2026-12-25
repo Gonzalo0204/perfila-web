@@ -15,6 +15,8 @@ vm.createContext(ctx);
 for (const f of ['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'analistab.js', 'analisis.js', 'cierre.js', 'aps.js', 'gen.js', 'puntos.js', 'prc.js', 'viascfg.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 's31.js', 'territorio.js', 'guias.js', 'agentes.js', 'ppto.js', 'xlsx.mini.min.js', 'planillas.js', 'obsvias.js', 'observaciones.js'])
   vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
 ctx.PerfilaG2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
+ctx.PerfilaVia.setBases8(JSON.parse(fs.readFileSync(path.join(APP, '../core/modalidades/fndr_8_regiones.json'), 'utf8')));
+ctx.PerfilaTerr.setERD(JSON.parse(fs.readFileSync(path.join(APP, 'territorio/erd_regiones.json'), 'utf8')));
 export const G = ctx.PreinvGen, G2 = ctx.PerfilaG2, V = ctx.PerfilaV;
 
 let n = 0;
