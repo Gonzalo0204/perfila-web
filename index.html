@@ -478,7 +478,7 @@
     <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl">
       <div class="flex items-start justify-between">
         <div>
-          <h3 class="text-base font-semibold text-zinc-950">Solicitar demo</h3>
+          <h3 id="contact-title" class="text-base font-semibold text-zinc-950">Solicitar demo</h3>
           <p class="mt-1 text-xs text-zinc-500">Para equipos SECPLA, consultoras y formuladores independientes.</p>
         </div>
         <button type="button" id="close-contact-btn" class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800">
@@ -488,26 +488,27 @@
 
       <form id="contact-form" class="mt-5 space-y-3.5">
         <div>
-          <label class="block text-xs font-medium text-zinc-700">Nombre</label>
-          <input type="text" required placeholder="Ej. Camila Rojas" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
+          <label for="ct-nombre" class="block text-xs font-medium text-zinc-700">Nombre</label>
+          <input id="ct-nombre" type="text" required minlength="2" maxlength="120" autocomplete="name" placeholder="Ej. Camila Rojas" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-700">Correo institucional o profesional</label>
-          <input type="email" required placeholder="nombre@municipalidad.cl" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
+          <label for="ct-correo" class="block text-xs font-medium text-zinc-700">Correo institucional o profesional</label>
+          <input id="ct-correo" type="email" required maxlength="160" autocomplete="email" placeholder="nombre@municipalidad.cl" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-700">Institución / Rol</label>
-          <select class="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none">
+          <label for="ct-inst" class="block text-xs font-medium text-zinc-700">Institución / Rol</label>
+          <select id="ct-inst" class="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none">
             <option>SECPLA / Municipalidad</option>
             <option>Consultor independiente</option>
             <option>GORE / Servicio Público</option>
           </select>
         </div>
+        <p id="contact-error" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800"></p>
         <button type="submit" class="w-full rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800">
           Enviar solicitud
         </button>
       </form>
-      <div id="contact-success" class="mt-4 hidden rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
+      <div id="contact-success" role="status" class="mt-4 hidden rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
         Solicitud registrada. Te contactaremos para coordinar tu acceso a Perfila.
       </div>
     </div>
@@ -658,7 +659,12 @@
     const contactModal = document.getElementById('contact-modal');
     const contactForm = document.getElementById('contact-form');
     const contactSuccess = document.getElementById('contact-success');
-    const openContact = () => {
+    const contactError = document.getElementById('contact-error');
+    let contactTipo = 'demo';
+    const openContact = (tipo) => {
+      contactTipo = tipo === 'municipal' ? 'municipal' : 'demo';
+      document.getElementById('contact-title').textContent = contactTipo === 'municipal' ? 'Solicitar cotización del plan Municipal' : 'Solicitar demo';
+      contactError.classList.add('hidden');
       contactModal.classList.remove('hidden');
       contactModal.classList.add('flex');
       contactSuccess.classList.add('hidden');
@@ -669,14 +675,27 @@
     document.getElementById('open-contact-btn').addEventListener('click', openContact);
     document.getElementById('mobile-contact-btn').addEventListener('click', openContact);
     document.getElementById('cta-contact-btn').addEventListener('click', openContact);
-    document.querySelectorAll('[data-plan-contact]').forEach((b) => b.addEventListener('click', openContact));
+    document.querySelectorAll('[data-plan-contact]').forEach((b) => b.addEventListener('click', () => openContact('municipal')));
     document.getElementById('close-contact-btn').addEventListener('click', closeContact);
     contactModal.addEventListener('click', (e) => { if (e.target === contactModal) closeContact(); });
-    contactForm.addEventListener('submit', (e) => {
+    // La solicitud se guarda en Supabase (supabase/solicitudes.sql). El mensaje de éxito sale solo si quedó guardada.
+    contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      contactForm.classList.add('hidden');
-      contactSuccess.classList.remove('hidden');
-      contactForm.reset();
+      const boton = contactForm.querySelector('button[type="submit"]'), valor = (id) => document.getElementById(id).value.trim();
+      boton.disabled = true; boton.textContent = 'Enviando…'; contactError.classList.add('hidden');
+      let res = 'error';
+      try {
+        const cfg = await (await fetch('/api/config', { cache: 'no-store' })).json();
+        const r = await fetch(cfg.supabaseUrl + '/rest/v1/rpc/enviar_solicitud', {
+          method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_tipo: contactTipo, p_nombre: valor('ct-nombre'), p_correo: valor('ct-correo'), p_institucion: valor('ct-inst') }),
+        });
+        if (r.ok) res = await r.json();
+      } catch (err) { /* se informa abajo */ }
+      boton.disabled = false; boton.textContent = 'Enviar solicitud';
+      if (res === 'ok') { contactForm.classList.add('hidden'); contactSuccess.classList.remove('hidden'); contactForm.reset(); return; }
+      contactError.textContent = res === 'invalida' ? 'Revisa tu nombre y tu correo.' : 'No se pudo enviar la solicitud. Intenta de nuevo en unos minutos.';
+      contactError.classList.remove('hidden');
     });
   </script>
 </body>

@@ -78,7 +78,7 @@ const utmTx=U=>U.pesos?`<b>${pesos(U.v)}</b>${U.tope?' / '+pesos(U.tope):''}`:`<
 
 /* ---------- barra superior ---------- */
 function barra(P,E){const s=el('shell');s.classList.toggle('proy',!!P);el('tb-utm').hidden=el('tb-exp').hidden=el('tb-insp').hidden=!P;
- if(!P){const h=location.hash,t={'#catalogo':'Catálogo de iniciativas','#admin':'Panel de agentes','#perfil':'Mi perfil','#usuarios':'Usuarios','#adm-ia':'Uso de IA','#adm-planes':'Planes'}[h.split('/')[0]]||'Inicio';
+ if(!P){const h=location.hash,t={'#catalogo':'Catálogo de iniciativas','#admin':'Panel de agentes','#perfil':'Mi perfil','#usuarios':'Usuarios','#adm-ia':'Uso de IA','#adm-planes':'Planes','#adm-sol':'Solicitudes'}[h.split('/')[0]]||'Inicio';
   el('tb-path').innerHTML=`<span class="sep">/</span><span class="t">${esc(t)}</span>`;return}
  const muni=P.meta.institucion||(P.claves&&P.claves.institucion)||P.meta.comuna||(P.claves&&P.claves.comuna)||'Institución por definir',idi=PerfilaCoh.bip(P.meta.idi);
  const et=esG(P)?PerfilaG2.etapaNom(P.g.etapa):P.meta.etapa||'Ejecución';

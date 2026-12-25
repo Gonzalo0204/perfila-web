@@ -1,4 +1,4 @@
-// tests/test_planes.js — límites por plan (supabase/planes.sql) en un Postgres temporal y mensajes del servidor. No toca Supabase ni usa IA.
+// tests/test_planes.js — límites por plan (supabase/planes.sql) y solicitudes de la página (solicitudes.sql) en un Postgres temporal. No toca Supabase ni usa IA.
 // Si el computador no tiene Postgres instalado, la parte de la base de datos se salta y se avisa.
 import test from 'node:test';
 import assert from 'node:assert/strict';
