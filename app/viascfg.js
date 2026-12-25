@@ -62,16 +62,36 @@ const RELLENO={
  estudio:{c:['Falta de un levantamiento de datos con cobertura suficiente','Falta de capacidad especializada en la institución para elaborar el estudio'],e:['Proyectos formulados con diagnósticos incompletos','Mayores plazos para preparar y financiar las soluciones']}};
 
 // ---------- topes y plazos con su fuente ----------
-/* Plazo del 8%: las bases 2026 de la Región Metropolitana (Res. Ex. N° 138, de 23-01-2026, punto I.8) admiten hasta 12 meses. En las demás
-   regiones no se supone un número: lo fijan sus bases. */
-const plazo8=reg=>esRM(reg)?{max:12,fuente:'bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026, punto I.8)'}:{max:0,fuente:'las bases del concurso de tu región'};
-/* Montos y topes del 8%: bases 2026 de la Región Metropolitana (Res. Ex. N° 138, de 23-01-2026), los mismos de core/modalidades/fndr_8.json.
-   El ámbito sale del número de comunas; si no se ha escrito, se deduce del monto. En las demás regiones no se supone nada: devuelve null. */
+/* FNDR 8%: cada región tiene sus propias bases y ninguna hereda las de otra.
+   - Región Metropolitana: Res. Ex. N° 138, de 23-01-2026 (plazo en el punto I.8), los mismos valores de core/modalidades/fndr_8.json.
+   - Otras regiones: core/modalidades/fndr_8_regiones.json, el mismo archivo que lee el motor. Lo que una región no publica no se comprueba: se avisa.
+   Si la región o la línea no está en el archivo, base8 devuelve null. */
+const RM8='bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026)';
+let REG8=null;
+const setBases8=j=>{REG8=(j&&j.regiones)||null};
+async function cargarBases8(v){if(!REG8)try{const r=await fetch('../core/modalidades/fndr_8_regiones.json'+(v?'?v='+v:''));if(r.ok)setBases8(await r.json())}catch(e){}return REG8}
+const llano=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function bases8(reg){if(!reg||esRM(reg)||!REG8)return null;const n=llano(reg),k=Object.keys(REG8).find(x=>new RegExp(REG8[x].patron).test(n));if(!k)return null;const B=REG8[k];
+ return Object.assign({region:k,cita:`bases ${B.anio} del FNDR 8% de la Región ${/^(Maule|Biob|Libertador)/.test(k)?'del':'de'} ${k} (${B.resolucion})`},B)}
+function plazo8(reg){if(esRM(reg))return {max:12,fuente:RM8.replace(')',', punto I.8)')};const B=bases8(reg);return B?{max:B.plazo_max_meses||0,fuente:B.cita,txt:B.plazo_txt||''}:{max:0,fuente:'bases del concurso de tu región',txt:''}}
+const ayudaPlazo8=reg=>{const z=plazo8(reg);return z.max?`Máximo ${z.max} meses${z.txt?`, ${z.txt}`:''}, según las ${z.fuente}`:z.txt?`Plazo: ${z.txt}, según las ${z.fuente}`:'El máximo lo fijan las bases de tu región'};
 const LINEA8={'f8-cultura':50,'f8-deporte':50,'f8-social':50,'f8-ambiente':90,'f8-seguridad':95};
-function base8(reg,tip,monto,comunas){if(!esRM(reg))return null;const mx=tip==='f8-seguridad'?15e6:10e6,nc=parseInt(comunas,10)||0,regional=nc?nc>1:monto>mx;
- return {min:regional?10000001:1e6,max:regional?75e6:mx,ambito:regional?'regional':'comunal',dif:regional?[10,20]:[5,8],difLibre:2e6,adm:regional?2e5:1e5,equip:LINEA8[tip]||0,fuente:'bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026)'}}
-// Reparto inicial de los ítems: la difusión parte dentro del rango de las bases y lo que sobra pasa a materiales y gestión.
-function items8(items,B){const L=items.map(x=>x.slice());if(!B)return L;const d=L.find(x=>x[1]==='difusion'),g=L.find(x=>x[1]==='gestion');if(d&&g&&d[2]>B.dif[1]){g[2]+=d[2]-B.dif[1];d[2]=B.dif[1]}return L}
+const NOM8={'f8-cultura':'cultura','f8-deporte':'deporte','f8-social':'social','f8-ambiente':'medio_ambiente','f8-seguridad':'seguridad'};
+// En la Región Metropolitana el ámbito sale del número de comunas; si no se ha escrito, se deduce del monto.
+function base8(reg,tip,monto,comunas,muni){
+ if(esRM(reg)){const mx=tip==='f8-seguridad'?15e6:10e6,nc=parseInt(comunas,10)||0,regional=nc?nc>1:monto>mx;
+  return {min:regional?10000001:1e6,max:regional?75e6:mx,ambito:regional?'regional':'comunal',dif:regional?[10,20]:[5,8],difLibre:2e6,adm:regional?2e5:1e5,equip:LINEA8[tip]||0,fuente:RM8}}
+ const B=bases8(reg),L=B&&B.lineas[NOM8[tip]];if(!L)return null;const D=B.difusion||{},m=muni&&L.max_municipio;
+ return {min:L.min||0,max:m||L.max,areas:m?[]:L.areas||[],nota:L.nota||'',ambito:'',dif:[D.min||0,D.max||100],difClp:[D.min_clp||D.fijo_clp||0,D.max_clp||D.fijo_clp||0],difSuperable:!!D.superable,difLibre:0,equip:(B.inversion_max_pct||{})[NOM8[tip]]||0,honor:B.honorarios_max_pct||0,fuente:B.cita}}
+const pesos8=n=>'$'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const areas8=b=>b.areas.map(([n,m])=>`${n}, ${pesos8(m)}`).join('; ');
+const esMuni8=v=>/^municipalidad/i.test(String(((v||{}).org||{}).tipo||''));
+const ayudaMonto8=(reg,v,monto)=>{const b=base8(reg,v.tip,monto,v.comunas,esMuni8(v));return b?`Máximo ${pesos8(b.max)} según las ${b.fuente}${(b.areas||[]).length>1?`. Por área: ${areas8(b)}`:''}`:'Según las bases de tu región'};
+// Reparto inicial de los ítems: la difusión y el equipamiento parten dentro de lo que admiten las bases y lo que sobra pasa a gestión.
+function items8(items,B,base){const L=items.map(x=>x.slice());if(!B)return L;const d=L.find(x=>x[1]==='difusion'),g=L.find(x=>x[1]==='gestion'),clp=(B.difClp||[])[1];if(!g)return L;
+ const hi=clp&&base?Math.min(B.dif[1],clp/base*100):B.dif[1];if(d&&d[2]>hi){g[2]+=d[2]-hi;d[2]=hi}
+ const E=L.filter(x=>x[1]==='equip'),te=E.reduce((a,x)=>a+x[2],0);if(B.equip&&te>B.equip){E.forEach(x=>{x[2]=x[2]*B.equip/te});g[2]+=te-B.equip}
+ return L}
 // Tipo de organización según su nombre, para no dejar "Junta de vecinos" en un club o una fundación.
 const ORG8=[[/junta de vecin/i,'Junta de vecinos'],[/club deportivo|deportiv/i,'Club deportivo'],[/fundaci[oó]n|corporaci[oó]n|\bong\b/i,'Corporación o fundación'],[/comunidad (ind[ií]gena|mapuche|aymara|diaguita)|asociaci[oó]n ind[ií]gena/i,'Comunidad indígena'],[/cultural|ballet|folcl|teatro|orquesta|conjunto|taller/i,'Agrupación cultural'],[/municipalidad/i,'Municipalidad'],[/adulto mayor|personas mayores|centro de (madres|padres)|comit[eé]|club|agrupaci[oó]n/i,'Organización comunitaria funcional']];
 const orgTipo=n=>(ORG8.find(([r])=>r.test(String(n||'')))||[])[1]||'';
@@ -133,7 +153,7 @@ function cierre(P){const v=P.v||{},V=root.PerfilaV,k=(V&&V.tipo(v.tip)||{}).kind
 // ---------- condiciones de admisibilidad por vía (admis.js arma la pregunta del paso 1 y las observaciones) ----------
 /* Cada bloque vale solo para su vía. Una regla de una región se cita y bloquea solo en esa región; en las demás se avisa sin citarla,
    o no se pregunta. Son las mismas prohibiciones de core/sni_master_params.json (fril_2026) y core/modalidades/<vía>.json. */
-const FRIL_RM='instructivo FRIL 2026 de la Región Metropolitana (Res. Ex. N° 694/2026)',C33='Oficio Circular N° 33/2009',F8_RM='bases 2026 del FNDR 8% de la Región Metropolitana (Res. Ex. N° 138/2026)';
+const FRIL_RM='instructivo FRIL 2026 de la Región Metropolitana (Res. Ex. N° 694/2026)',C33='Oficio Circular N° 33/2009',F8_RM=RM8;
 const regDe=P=>((P||{}).meta||{}).region||((P||{}).claves||{}).region||'';
 function admisFril(P){const rm=esRM(regDe(P)),x=(k,t,regla,h)=>({k:'fril_'+k,t,h,n:rm?'error':'aviso',m:rm?`${regla}, según el ${FRIL_RM}.`:`Por lo general, ${regla.replace(/^El/,'el')}. Confírmalo en el instructivo de tu región antes de seguir.`});
  return [
@@ -179,9 +199,25 @@ function admis(P){const v=(P&&P.v)||{},T=root.PerfilaV&&root.PerfilaV.tipo(v.tip
 const plazoFril=reg=>esRM(reg)?{max:12,cierre:'2026-08-25',fuente:FRIL_RM}:null;
 // Circular 33, conservación: el 20 % compara el equipamiento y los equipos con las obras civiles (Oficio Circular N° 33/2009, punto 4).
 function equip20(pa){const E=(pa||[]).filter(r=>/equipamiento|\bequipos?\b|veh[ií]cul/i.test(r.item||'')).reduce((a,r)=>a+r.tot,0),T=(pa||[]).reduce((a,r)=>a+r.tot,0),ob=T-E;return {eq:E,ob,pct:ob>0?E/ob:E?Infinity:0}}
+/* Lo mismo en las otras regiones, con sus propias bases: solo se revisa lo que publican. El monto, la difusión y el equipamiento en porcentaje
+   los revisa gen3.js con base8, igual que en la Región Metropolitana. */
+function region8(P,C,reg){const v=P.v||{},O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t}),B=bases8(reg);if(!B)return O;
+ const muni=esMuni8(v),a=String((v.org||{}).antig==null?'':v.org.antig).trim(),nom=NOM8[v.tip],et=nom==='medio_ambiente'?'medio ambiente':nom,b=base8(reg,v.tip,C.solicitado,v.comunas,muni),min=B.antiguedad_min_anios;
+ if(muni){if(B.lineas_municipio&&!B.lineas_municipio.includes(nom))add(0,'error',`Una municipalidad no puede postular a la línea ${et}, según las ${B.cita}.`)}
+ else if(min&&!a)add(0,'aviso',`Falta la antigüedad de la organización: se exigen al menos ${min} años, según las ${B.cita}.`);
+ else if(min&&n_(a.replace(',','.'))<min)add(0,'error',`La organización tiene ${a} ${n_(a)===1?'año':'años'} de antigüedad y se exigen al menos ${min}, según las ${B.cita}.`);
+ if(!b)add(3,'aviso',`Las ${B.cita} no informan el monto de la línea ${et}. Confírmalo con el Gobierno Regional antes de cerrar el presupuesto.`);
+ else if(C.total){if(b.areas.length>1&&C.solicitado>Math.min(...b.areas.map(x=>x[1]))&&C.solicitado<=b.max)add(3,'aviso',`El monto máximo depende del área: ${areas8(b)}. Confirma que tu proyecto cabe en la suya.`);
+  if(b.nota)add(3,'aviso',b.nota);
+  const d=C.cats.difusion,[lo,hi]=b.difClp;
+  if(!d&&(lo||b.dif[0]))add(3,'error',`Falta el ítem de difusión: debe ser de al menos ${lo?pesos8(lo):b.dif[0]+'% del total'}, según las ${B.cita}.`);
+  else if(d&&hi&&(d>hi||d<lo))add(3,'error',lo===hi?`La difusión es de ${pesos8(d)} y las ${B.cita} la fijan en ${pesos8(hi)}.`:`La difusión es de ${pesos8(d)} y debe estar entre ${pesos8(lo)} y ${pesos8(hi)}, según las ${B.cita}.`);
+  if(b.honor&&!n_(v.topeHonor)&&C.cats.honor/C.total*100>b.honor+.05)add(3,'error',`Los honorarios superan el máximo de ${b.honor}% del total, según las ${B.cita}.`)}
+ add(3,'aviso',`Perfila usa las ${B.cita}, ${B.concurso}. Antes de postular, revisa si ya hay bases nuevas.${(B.notas||[]).length?` Además: ${B.notas.join('. ')}.`:''}${(B.falta||[]).length?` Datos que no se encontraron en una fuente oficial: ${B.falta.join(', ')}.`:''}`);
+ return O}
 /* Requisitos del 8 % que dependen de la organización y de los ítems (bases 2026 RM): antigüedad, líneas de un municipio, difusión, gastos
    administrativos y componente psicosocial de seguridad. Devuelve observaciones con el capítulo del motor de las vías. */
-function avisos8(P,C){const v=P.v||{},o=v.org||{},reg=regDe(P),O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});if(!esRM(reg))return O;const B=base8(reg,v.tip,C.solicitado,v.comunas),S=x=>'$'+Math.round(x).toLocaleString('es-CL');
+function avisos8(P,C){const v=P.v||{},o=v.org||{},reg=regDe(P),O=[],add=(cap,nivel,t)=>O.push({cap,nivel,t});if(!esRM(reg))return region8(P,C,reg);const B=base8(reg,v.tip,C.solicitado,v.comunas),S=x=>'$'+Math.round(x).toLocaleString('es-CL');
  const a=String(o.antig==null?'':o.antig).trim();
  if(o.tipo==='Municipalidad'){if(!/^f8-(cultura|deporte|ambiente)$/.test(v.tip))add(0,'error',`Una municipalidad solo puede postular a las líneas de cultura, deporte y medio ambiente, según las ${F8_RM}.`)}
  else if(!a)add(0,'aviso',`Falta la antigüedad de la organización: se exigen al menos 2 años, según las ${F8_RM}.`);
@@ -193,6 +229,6 @@ function avisos8(P,C){const v=P.v||{},o=v.org||{},reg=regDe(P),O=[],add=(cap,niv
  const pE=C.cats.equip/C.total*100;if(v.tip==='f8-seguridad'&&!n_(v.topeEquip)&&pE>50.05&&pE<=95.05)add(3,'aviso',`El equipamiento es ${(Math.round(pE*10)/10).toLocaleString('es-CL')}% del total. En seguridad situacional se admite hasta 95%, pero si el proyecto es de prevención psicosocial el máximo es 50%, según las ${F8_RM}.`);
  return O}
 
-const API={admis,plazoFril,equip20,avisos8,respaldo,cierre,sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
+const API={admis,plazoFril,equip20,avisos8,respaldo,cierre,sinWord,guiaIA,efecto,cotizMin,TEMAS,F8,causa,RELLENO,plazo8,base8,items8,setBases8,cargarBases8,bases8,ayudaPlazo8,ayudaMonto8,esMuni8,orgTipo,topeFril,docNA,BNUP,MAG_FIJA,esRM};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.PerfilaVia=API;
 })(typeof window!=='undefined'?window:globalThis);

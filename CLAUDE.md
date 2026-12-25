@@ -26,7 +26,7 @@ Reglas:
 | FRIL | `fril` | `fril.js` | `core/sni_master_params.json` → `fril_2026`, `core/comunas_fril_2026.json` | `fril/` | `gen3.js` |
 | Menor a 5.000 UTM | `fndr_menor_5000` | `menor_5000.js` | `core/sni_master_params.json` → `fndr_menor_5000_2026` | `sni_menor_5000/` | `s31.js`, `gen2.js` |
 | Circular 33 (conservación, activos, estudios, emergencia) | `circular_33_*` | `circular_33.js` | `circular_33.json` | `circular_33/` | `gen3.js` |
-| FNDR 8 % | `fndr_8` | `fndr_8.js` | `fndr_8.json` | `fndr_8/` | `gen3.js` |
+| FNDR 8 % | `fndr_8` | `fndr_8.js` | `fndr_8.json` (RM), `fndr_8_regiones.json` (otras 15 regiones) | `fndr_8/` | `gen3.js` |
 | SAR | `fndr_sni`, salud | `sni.js` (`TIPOS.sar`) | `sni.json` → `sar` | `salud_sni/` | `gen.js` |
 | CESFAM | `fndr_sni`, salud | `sni.js` (`TIPOS.cesfam`) | `sni.json` → `cesfam` | `salud_sni/` | `gen2.js`, `aps.js` |
 | Deporte por el SNI | `fndr_sni`, deportes | `sni.js` (`TIPOS.deporte`) | `sni.json` → `deporte` | `deportes_sni/` | `gen2.js`, `demdep.js` |
@@ -43,6 +43,15 @@ Las tablas de respaldo que pide cada vía las declara la función `respaldo(P)` 
 Los anexos, la unidad responsable de cada dato y su impacto los declara la función `cierre(P)`, en los mismos archivos que `respaldo(P)`.
 
 Las condiciones que impiden postular se preguntan en el paso 1 y las declara la función `admis(P)`: `viascfg.js` (FRIL, Circular 33 y FNDR 8 %), `gen2.js` (SNI y deporte) y `aps.js` (CESFAM). El menor a 5.000 UTM usa su lista `EXCL` de `s31.js` y el SAR no tiene preguntas. Una regla regional bloquea y se cita solo en su región: en las demás avisa sin citarla, o no se pregunta. **Toda regla nueva de `core/modalidades/` lleva su aviso en la app**, porque el usuario solo ve la app.
+
+### Datos por región
+
+| Dato | Archivo | Al actualizar |
+|---|---|---|
+| Bases del FNDR 8 % de cada región | `core/modalidades/fndr_8_regiones.json` (lo leen el motor y la app) | Año, resolución y enlace oficial. Lo que no se encontró va en `falta` |
+| Estrategia Regional de Desarrollo | `app/territorio/erd_regiones.json` | `estado` es `vigente` solo con fuente. `temas` fija el eje que se sugiere por tema y `antes` lista los lineamientos de la estrategia reemplazada |
+
+Antofagasta queda `por verificar`: su estrategia 2009-2020 venció y la nueva está en elaboración.
 
 ### Core compartido
 
