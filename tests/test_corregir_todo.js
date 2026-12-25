@@ -15,7 +15,7 @@ const ctx = { console, TextEncoder, TextDecoder, setTimeout, clearTimeout, Buffe
 ctx.window = ctx; ctx.self = ctx; ctx.PerfilaTxt = T;
 vm.createContext(ctx);
 const carga = (f) => vm.runInContext(fs.readFileSync(path.join(APP, f), 'utf8'), ctx, { filename: f });
-['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 'territorio.js', 'guias.js', 'agentes.js'].forEach(carga);
+['docx.js', 'crecim.js', 'limpieza.js', 'respaldo.js', 'coheren.js', 'fund.js', 'saludbd.js', 'salud.js', 'aps.js', 'gen.js', 'prof.js', 'oferta.js', 'demdep.js', 'demfte.js', 'calidad.js', 'gen2.js', 'gen3.js', 'territorio.js', 'guias.js', 'agentes.js'].forEach(carga);
 const G2 = ctx.PerfilaG2, V = ctx.PerfilaV, AG = ctx.PerfilaAg;
 G2.setCat(JSON.parse(fs.readFileSync(path.join(APP, 'catalogo_sni.json'), 'utf8')));
 // Lo que appgen.js toma de index.html.

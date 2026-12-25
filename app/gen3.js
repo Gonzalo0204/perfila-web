@@ -15,7 +15,7 @@ const fmt=n=>(n===null||n===undefined||isNaN(n))?'–':Math.round(n).toLocaleStr
 const fmt1=n=>(Math.round(n*10)/10).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const pct=(n,d=1)=>(n*100).toFixed(d).replace('.',',')+'%';
 const frc=(r,n)=>n>0?r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):0;
-const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
+const low=s=>String(s||'').replace(/^.(?![A-ZÁÉÍÓÚÑ])/,c=>c.toLowerCase());
 const cap1=s=>String(s||'').replace(/^./,c=>c.toUpperCase());
 
 const VIAS={
@@ -493,7 +493,7 @@ function doc(E){
  if(PF&&k!=='f8')X.push(...PF.proceso(E,S));
  // 2. Antecedentes del territorio
  X.push(H1('Antecedentes del territorio'));{const G2=(typeof PerfilaG2!=='undefined'?PerfilaG2:(typeof require!=='undefined'?require('./gen2.js'):null));const FUG=G2&&G2.mkFUG?G2.mkFUG(E):(()=>[]);cap4(k=>FUG(k),{sinGestion:k==='f8'});}
- if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com))}}
+ if(S.tema==='salud'){const SA=typeof PerfilaSalud!=='undefined'?PerfilaSalud:(typeof require!=='undefined'?require('./salud.js'):null);if(SA&&X3&&X3.sal&&(X3.sal.ins||X3.sal.urg.length||X3.sal.ssi)){X.push(H1('Antecedentes sanitarios'));X.push(...SA.capitulo(E,X3,com,{breve:true}))}}
  // Fundamentación
  if(PF){X.push(H1('Fundamentación de la iniciativa'));X.push(...PF.marcoConceptual(E,S));X.push(...PF.coherencia(E,S));if(TR&&k!=='f8')X.push(...TR.erdSeccion(E,S));X.push(...PF.marcoNormativo(E,S));X.push(...PF.clasificacionVial(E,S))}
  // 3. Diagnóstico

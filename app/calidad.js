@@ -20,7 +20,7 @@ const PRE=[
  ['Seguridad de los usuarios','Recinto sin riesgos de caída, estructurales ni eléctricos','Informe técnico de un profesional competente'],
  ['Servicios higiénicos y redes','Servicios higiénicos y redes en funcionamiento y con la normativa sanitaria','Informe sanitario'],
  ['Dimensiones y estándar','Medidas y estándar que fija la norma del recinto','Levantamiento de arquitectura']];
-const lista=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+(/^h?i(?!e)/i.test(L[L.length-1])?' e ':' y ')+L[L.length-1],low=s=>String(s||'').replace(/^./,c=>c.toLowerCase());
+const lista=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+(/^h?i(?!e)/i.test(L[L.length-1])?' e ':' y ')+L[L.length-1],low=s=>String(s||'').replace(/^.(?![A-ZÁÉÍÓÚÑ])/,c=>c.toLowerCase());
 const aspectos=P=>lista(filas(P).map(r=>low(String(r[0]).trim())));
 // Lo que se declara malo tiene que estar en la obra. Solo se revisan los aspectos que dejan una huella clara en las partidas, y solo con presupuesto detallado.
 const OBRA=[[/ilumin|luz/i,/ilumin|luminaria|proyector|reflector|alumbrado|\bfocos?\b|\bled\b|postaci[oó]n|el[eé]ctric/i],[/higi[eé]nic|sanitari|\bba[ñn]os?\b|camar[ií]n/i,/ba[ñn]o|sanitari|artefacto|alcantarill|agua potable|camar[ií]n|ducha|lavamanos|\bWC\b/i],[/accesib/i,/accesib|rampa|podot[aá]ctil|pasamano|baranda|huella|circulaci|acceso|vereda|solera|radier|pavimento/i]];

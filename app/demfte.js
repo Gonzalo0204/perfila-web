@@ -113,7 +113,7 @@ function avisos(P){const out=[],a=(nivel,t)=>out.push({nivel,t});if(!pide(P))ret
  if(d.modo==='dato'&&num(d.v)>0&&/lista[s]? de espera/i.test(d.fte||'')&&!/matr[ií]cula|atendid|asisten|ocupad/i.test(d.fte||'')){const of=num((root.PerfilaG2&&root.PerfilaG2.calc(P)||{}).of);
   if(of>0)a('error',`La demanda viene de una lista de espera (${fmt(d.v)}), pero también hay una oferta actual de ${fmt(of)} ${u}. Quienes esperan no tienen cupo, así que la demanda total es la suma: ${fmt(num(d.v)+of)}. Si es así, escribe ese número e indica en la fuente "matrícula y lista de espera".`)}
  return out}
-const low=s=>String(s||'').replace(/^./,c=>c.toLowerCase()).replace(/^¿(.)/,(m,c)=>'¿'+c.toLowerCase());
+const low=s=>String(s||'').replace(/^.(?![A-ZÁÉÍÓÚÑ])/,c=>c.toLowerCase()).replace(/^¿(.)/,(m,c)=>'¿'+c.toLowerCase());
 const API={DATO,COBERTURA,es,pide,cobertura,activa,activar,porDefecto,coef,falta,sync,crec,frase,avisos,tasa,info,unidad};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;root.PerfilaFte=API;
 

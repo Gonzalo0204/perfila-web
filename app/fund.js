@@ -141,7 +141,7 @@ function fund(P,C,ctx,U){
  // ===== Conclusiones =====
  // El CEA y la inversión ya se dicen en el párrafo anterior del Word: aquí no se repiten.
  {add('concl',{li:[
-   `El problema central ${(t=>typeof PerfilaLimpio!=='undefined'?PerfilaLimpio.esProblema(t):'es '+t.replace(/^./,c=>c.toLowerCase()))(String(P.problema.central||'el déficit de atención de urgencia de atención primaria').replace(/\.$/,''))}, con una brecha de ${fmt(Math.max(0,C.at1-num(De.produccion)))} atenciones al año en el año base.`,
+   `El problema central ${(t=>typeof PerfilaLimpio!=='undefined'?PerfilaLimpio.esProblema(t):'es '+t.replace(/^.(?![A-ZÁÉÍÓÚÑ])/,c=>c.toLowerCase()))(String(P.problema.central||'el déficit de atención de urgencia de atención primaria').replace(/\.$/,''))}, con una brecha de ${fmt(Math.max(0,C.at1-num(De.produccion)))} atenciones al año en el año base.`,
    X?`La comuna de ${com} tiene ${fmt(X.com.pob)} habitantes (Censo 2024), un índice de dependencia de ${fmt1(X.com.idep)} y un índice de vejez de ${fmt1(X.com.ivej)}, factores que sostienen una demanda de urgencia creciente y de mayor complejidad.`:'',
    `La población objetivo es de ${fmt(num(De.pobObj))} personas y ${num(De.crec)<0?'disminuirá':'crecerá'} a una tasa de ${f2(Math.abs(num(De.crec)))}% anual.`,
    `El proyecto se formula conforme a la normativa sectorial y a los requisitos de información de la RIS de Atención Primaria. ${C.finTot[0]-C.finTot[1]>0?'Su operación se financia con el aporte del Ministerio de Salud vía convenio y con recursos de la entidad administradora.':'Su operación se financia con el aporte del Ministerio de Salud vía convenio.'}`].filter(Boolean)});}

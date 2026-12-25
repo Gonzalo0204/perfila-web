@@ -43,9 +43,15 @@ Cada tabla lleva su análisis (`app/analistab.js`) y el Word cierra con los anex
 - Solo en salud: distancia y tiempo de traslado en la red, focos de demanda, equidad frente al Servicio de Salud, epidemiología del DEIS por edad y sexo, y estacionalidad. Los minutos y las distancias por calles se miden en terreno: no se estiman.
 - La dotación compara la situación actual con la propuesta y calcula el gasto adicional.
 
+## Servicio de Salud
+- SAR y CESFAM llevan los antecedentes del Servicio de Salud de la comuna: red, condiciones socioeconómicas, actividad 2020-2024, hospitales, especialidades, personas en control, egresos y cartera de inversiones. Salen de `app/salud_bd/` (29 fichas con datos del DEIS, INE, FONASA y DIPRES) por medio de `app/saludbd.js`.
+- Ningún Servicio usa datos de otro. Lo que uno no publica está en `falta` de su ficha y no se escribe en el Word: estratificación por riesgo, prevalencias, padrón por centro, subredes y transferencias. Hoy esos datos existen solo para el Sur Oriente.
+- La población en control no es la población enferma, y una persona puede estar en varios programas: no se suman.
+- El hospital de referencia lo define el Servicio, no la cercanía.
+
 ## No mezclar
 - La población FONASA es del CESFAM; el coeficiente 1,3 es del SAR.
 - Una ambulancia por Circular 33 usa las reglas de Circular 33, no estas.
 
 ## Prueba
-`node tests/test_respaldo.js`, `node tests/test_analisis.js`, `node tests/test_via_sar.js` (app) y `node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)
+`node tests/test_salud_servicios.js`, `node tests/test_respaldo.js`, `node tests/test_analisis.js`, `node tests/test_via_sar.js` (app) y `node tests/test_modalidades.js` (sección SNI, SAR, CESFAM y deporte)

@@ -51,7 +51,10 @@ Las condiciones que impiden postular se preguntan en el paso 1 y las declara la 
 | Dato | Archivo | Al actualizar |
 |---|---|---|
 | Bases del FNDR 8 % de cada región | `core/modalidades/fndr_8_regiones.json` (lo leen el motor y la app) | Año, resolución y enlace oficial. Lo que no se encontró va en `falta` |
+| Servicios de Salud: red, actividad, hospitales, especialidades, personas en control, egresos y cartera de cada uno de los 29 | `app/salud_bd/<región>/<código>-<nombre>.json`, índice en `app/salud_bd/indice.json` | Se genera con `tools/salud/nacional.py` (fuentes y pasos en `tools/salud/README.md`). No se edita a mano. Lo que el Servicio no publica va en `falta` |
 | Estrategia Regional de Desarrollo | `app/territorio/erd_regiones.json` | `estado` es `vigente` solo con fuente. `temas` fija el eje que se sugiere por tema y `antes` lista los lineamientos de la estrategia reemplazada |
+
+**Servicios de Salud:** la app carga solo la ficha del Servicio de la comuna del proyecto (`app/saludbd.js`) y nunca usa la de otro. El Sur Oriente conserva además su ficha propia, de su Cuenta Pública (`ssi["14"]` en `app/datos_comunales.json`), que manda sobre la nacional. Las tablas de hospitales, actividad y especialidades van en SAR, CESFAM y SNI, no en FRIL, Circular 33 ni FNDR 8 %.
 
 Antofagasta queda `por verificar`: su estrategia 2009-2020 venció y la nueva está en elaboración.
 
@@ -68,6 +71,7 @@ Antofagasta queda `por verificar`: su estrategia 2009-2020 venció y la nueva es
 | Índice de anexos y hoja de ruta de cierre de brechas | `app/cierre.js` (lo propio de cada vía, en su `cierre(P)`) |
 | Pregunta de admisibilidad del paso 1 y sus observaciones | `app/admis.js` (las condiciones, en `admis(P)` de cada vía) |
 | Crecimiento de la población entre censos | `app/crecim.js` |
+| Antecedentes sanitarios: comuna y Servicio de Salud | `app/salud.js`, `saludbd.js` (carga la ficha del Servicio e imprime sus tablas) |
 | Mapa, territorio, oferta y varios puntos | `app/mapa.js`, `territorio.js`, `oferta.js`, `puntos.js`, `puntosui.js`, `prc.js` (zona del Plan Regulador y si admite el uso del proyecto) |
 | Agentes de revisión y guías | `app/agentes.js`, `guias.js`, `calidad.js`, `demfte.js` |
 | Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` (lo propio de cada vía, en `obsvias.js`) |
@@ -163,6 +167,7 @@ node tests/test_guias.js             # guías por tipología
 node tests/test_oferta.js            # oferta desde el catastro
 node tests/test_prc.js               # Plan Regulador
 node tests/test_crecimiento.js       # tasa de crecimiento entre censos y su fuente
+node tests/test_salud_servicios.js   # los 29 Servicios de Salud: comunas, sumas, fuentes y que no se mezclen
 node tests/test_remisiones.js        # remisiones, enumeraciones y campos que imprime cada vía
 node tests/test_respaldo.js           # tablas de respaldo: qué pide cada vía, sumas, marcas y planilla
 node tests/test_analisis.js          # análisis de cada tabla, anexos y hoja de ruta, en todas las vías
