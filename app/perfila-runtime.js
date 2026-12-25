@@ -31,15 +31,18 @@
     if (window.PerfilaVer && await window.PerfilaVer.frena()) { const e = new Error(window.PerfilaVer.TXT); e.code = 'version'; throw e; }
     const headers = { 'Content-Type': 'application/json' };
     const t = token(); if (t) headers.Authorization = 'Bearer ' + t;
-    const body = JSON.stringify({ prompt, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '', ...(opts.pdf ? { pdf: opts.pdf } : {}) });
+    const pl = window.PerfilaPlan ? window.PerfilaPlan.datos(opts.P) : {}; // proyecto y vía, para el cupo del plan
+    const body = JSON.stringify({ prompt, ...pl, modelTier: opts.modelTier || 'default', tarea: opts.tarea || '', ...(opts.pdf ? { pdf: opts.pdf } : {}) });
     let r = await fetch('/api/claude', { method: 'POST', headers, body });
     if (r.status === 401 && await window.PERFILA_REFRESCAR()) { headers.Authorization = 'Bearer ' + token(); r = await fetch('/api/claude', { method: 'POST', headers, body }); }
     if (!r.ok) {
-      let m = ''; try { m = (await r.json()).error || ''; } catch (x) {}
+      let m = '', motivo = ''; try { const j = await r.json(); m = j.error || ''; motivo = j.motivo || ''; } catch (x) {}
       const e = new Error(m || ('No se pudo usar Claude (' + r.status + ')'));
-      e.code = r.status === 429 ? 'rate_limited' : (r.status === 401 || r.status === 403) ? 'not_granted' : 'error';
+      if (r.status === 402 && window.PerfilaPlan) window.PerfilaPlan.avisa(motivo, opts.P);
+      e.code = r.status === 402 ? 'plan' : r.status === 429 ? 'rate_limited' : (r.status === 401 || r.status === 403) ? 'not_granted' : 'error';
       throw e;
     }
+    if (window.PerfilaPlan) window.PerfilaPlan.usado();
     const rd = r.body.getReader(), dec = new TextDecoder();
     let text = '';
     for (;;) {

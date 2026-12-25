@@ -1,5 +1,6 @@
 -- Perfila: cuentas, planes y panel de administrador.
 -- Pegar completo en Supabase > SQL Editor > Run (después de schema.sql). Se puede correr varias veces.
+-- Si lo vuelves a correr, corre después planes.sql: ahí mi_cuenta() agrega el cupo del plan.
 -- Al final hay UNA línea para marcar tu cuenta como administrador: cambia el correo antes de correrla.
 
 -- 1. Cuenta de cada usuario: plan, estado y vencimiento.

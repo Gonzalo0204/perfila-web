@@ -63,12 +63,19 @@ export default async function handler(req, res) {
     method: 'POST', body: JSON.stringify(body || {}),
     headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: req.headers.authorization, 'Content-Type': 'application/json' },
   });
-  // Permiso según la cuenta (admin.sql); si esa función aún no existe, se usa el cupo diario simple.
-  let permiso = await rpc('permiso_llamada').then(async (r) => (r.ok ? r.json() : r.status === 404 ? null : 'error')).catch(() => 'error');
+  // Permiso según el plan de la cuenta (planes.sql). Si esa función aún no existe, el de la cuenta (admin.sql) o el cupo diario simple.
+  const texto = (x) => (typeof x === 'string' ? x.slice(0, 100) : '');
+  const proyecto = texto(req.body && req.body.proyecto), via = texto(req.body && req.body.via);
+  let permiso = await rpc('permiso_ia', { p_proyecto: proyecto, p_via: via }).then(async (r) => (r.ok ? r.json() : r.status === 404 ? null : 'error')).catch(() => 'error');
+  const conPlan = permiso !== null;
+  if (permiso === null) permiso = await rpc('permiso_llamada').then(async (r) => (r.ok ? r.json() : r.status === 404 ? null : 'error')).catch(() => 'error');
   if (permiso === null) permiso = await rpc('consumir_llamada').then((r) => (r.ok ? r.json() : false)).then((x) => (x === true ? 'ok' : 'limite')).catch(() => 'error');
   const NO = {
     suspendido: [403, 'Tu cuenta está suspendida. Escribe al administrador de Perfila.'],
-    vencido: [402, 'Tu plan venció. Renuévalo para seguir usando los agentes.'],
+    vencido: [402, 'Tu plan o tu prueba gratis venció. Renuévalo para seguir usando la IA. El modo manual sigue disponible.'],
+    cupo: [402, 'Ya usaste todos los preinversionales con IA de tu plan. Los proyectos que ya empezaste siguen disponibles y el modo manual no tiene límite.'],
+    via: [402, 'Tu plan no incluye la IA para esta línea de financiamiento. El modo manual sí está disponible.'],
+    sin_proyecto: [409, 'Recarga la página y abre un proyecto para usar la IA.'],
     limite: [429, 'Llegaste al límite diario de uso de los agentes'],
   };
   if (permiso !== 'ok') { const [c, m] = NO[permiso] || [503, 'No se pudo verificar tu cuenta']; res.status(c).json({ error: m, motivo: permiso }); return; }
@@ -100,8 +107,11 @@ export default async function handler(req, res) {
       ...(t.model && t.effort ? { output_config: { effort: t.effort } } : {}),
       messages: [{ role: 'user', content }],
     });
-    stream.on('text', (d) => res.write(d));
+    // El cupo del plan se descuenta recién cuando la IA empieza a responder: una llamada que falla no lo gasta.
+    let confirma = null;
+    stream.on('text', (d) => { if (conPlan && !confirma) confirma = rpc('confirmar_ia', { p_proyecto: proyecto }).catch(() => {}); res.write(d); });
     const msg = await stream.finalMessage();
+    await confirma;
     const us = msg.usage || {};
     // El panel de administración calcula el costo con el precio de Opus (US$ 4 / 20 por millón): se registran tokens
     // equivalentes a ese precio, para que el costo mostrado sea el real aunque se use otro modelo o la caché.

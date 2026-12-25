@@ -87,7 +87,7 @@ async function generar(P,msg){msg=msg||(()=>{});
  msg('Cerrando las cifras con el motor (sin IA)…');
  const prep=await api({accion:'preparar',web:P});
  if(!prep.listo){const e=new Error('El proyecto no pasa la revisión normativa del motor.');e.errores=prep.errores||[];throw e}
- const sample=await root.claude?.use('sample');if(!sample)throw new Error('La redacción con IA no está disponible en esta sesión.');
+ const sample0=await root.claude?.use('sample'),sample=sample0&&root.PerfilaPlan?root.PerfilaPlan.ia(sample0,P):sample0;if(!sample)throw new Error('La redacción con IA no está disponible en esta sesión.');
  let listos=0;const n=prep.capitulos.length,t0=Date.now();
  msg(`Redactando ${n} capítulos en paralelo con IA (1 a 2 minutos)…`);
  const textos=await Promise.all(prep.capitulos.map(async c=>{const r=await sample(c.prompt,{modelTier:'default',tarea:'redactar'});listos++;msg(`Capítulos listos: ${listos} de ${n}…`);return r.text}));
