@@ -89,4 +89,18 @@ select soy('0a'); select admin_limites(false);
 select soy('8'); update cuentas set creado = now() - interval '60 days' where user_id = u('8');
 select es('apagar libera', permiso_ia('z9', 'sni'), 'ok');
 select soy('0a'); select es('panel', json_array_length(admin_cupos()->'cuentas')::text, '10');
+-- Solicitudes de la página de inicio (solicitudes.sql): se envían sin sesión y solo las lee el administrador.
+\ir ../supabase/solicitudes.sql
+\ir ../supabase/solicitudes.sql
+grant usage on schema public to anon;
+select set_config('t.uid', '', false); set role anon;
+select enviar_solicitud('municipal', 'Persona Ficticia', 'Persona@Ejemplo.cl', 'SECPLA'), enviar_solicitud('x', 'A', 'a@b.cl', ''), enviar_solicitud('demo', 'Persona', 'sin correo', '');
+do $$ begin perform * from solicitudes; raise exception 'FALLA anon lee'; exception when insufficient_privilege then null; end $$;
+do $$ begin perform admin_solicitudes(); raise exception 'FALLA anon panel'; exception when insufficient_privilege then null; end $$;
+reset role;
+select es('una guardada y dos rechazadas', (select count(*) || min(tipo) || min(correo) from solicitudes), '1municipalpersona@ejemplo.cl');
+create function llena() returns text language plpgsql as $$ declare r text; begin for i in 1..40 loop r := enviar_solicitud('demo', 'Prueba', 'p' || i || '@ejemplo.cl', ''); end loop; return r; end $$;
+select es('tope por hora', llena(), 'espera'); select es('no pasa de 30', (select count(*)::text from solicitudes), '30');
+select soy('8'); do $$ begin perform admin_solicitudes(); raise exception 'FALLA usuario panel'; exception when others then if sqlerrm like 'FALLA%' then raise; end if; end $$;
+select soy('0a'); select admin_atender(1, true); select es('atendida queda al final', (select max(id)::text from (select id from admin_solicitudes() offset 29) x), '1');
 \echo TODO_OK

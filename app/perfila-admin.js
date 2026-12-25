@@ -5,6 +5,7 @@
   const PLANES = [['prueba', 'Prueba'], ['basico', 'Inicial'], ['profesional', 'Profesional'], ['municipal', 'Municipal'], ['administrador', 'Administrador']];
   const PRECIO = { in: 4, out: 20 }; // US$ por millón de tokens (claude-opus-5-5)
   let cupos = null; // límites por plan (supabase/planes.sql); null si aún no se ha instalado
+  let sol = null; // solicitudes de la página de inicio (supabase/solicitudes.sql); null si aún no se ha instalado
   let datos = null, filtro = '', cargando = false, msg = '';
   const e = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const n = (x) => Math.round(+x || 0).toLocaleString('es-CL');
@@ -20,12 +21,13 @@
   const VIAS = { fril: 'FRIL', c33: 'Circular 33', f8: 'FNDR 8%', s31: 'Menor a 5.000 UTM', sni: 'SNI' };
   const cupoDe = (id) => ((cupos && cupos.cuentas) || []).find((x) => x.user_id === id);
   const correoDe = (id) => ((datos || []).find((u) => u.user_id === id) || {}).email || '';
-  const VISTAS = { '#usuarios': 'Usuarios', '#adm-ia': 'Uso de IA', '#adm-planes': 'Planes' };
+  const VISTAS = { '#usuarios': 'Usuarios', '#adm-ia': 'Uso de IA', '#adm-planes': 'Planes', '#adm-sol': 'Solicitudes' };
   const esAdm = () => location.hash in VISTAS;
   const ICO = {
     '#usuarios': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c2 .6 3.2 2.4 3.5 5.3"/>',
     '#adm-ia': '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     '#adm-planes': '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/>',
+    '#adm-sol': '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   };
   function nav() {
     if (document.getElementById('adm-modo')) return;
@@ -51,9 +53,24 @@
     document.querySelectorAll('.side .navl.adm').forEach((x) => x.classList.toggle('on', x.dataset.v === location.hash));
   }
 
+  // Solicitudes sin atender: el número se ve en "Administrar" desde que se ingresa.
+  async function cargarSol() {
+    const { data, error } = await window.PERFILA_SB.rpc('admin_solicitudes');
+    sol = error ? null : data || [];
+    const k = (sol || []).filter((x) => !x.atendida).length, t = k ? ` (${k})` : '';
+    const a = document.getElementById('adm-m-a'), b = document.querySelector('.side .navl.adm[data-v="#adm-sol"] span');
+    if (a) a.textContent = 'Administrar' + t; if (b) b.textContent = 'Solicitudes' + t;
+  }
+  function pintarSol(cab) {
+    const fila = (x) => `<tr data-s="${n(x.id).replace(/\D/g, '')}"><td>${f(x.creado)}</td><td><b>${e(x.nombre)}</b><br><a href="mailto:${encodeURIComponent(x.correo).replace('%40', '@')}">${e(x.correo)}</a></td><td>${e(x.institucion || '–')}</td><td>${x.tipo === 'municipal' ? 'Cotización plan Municipal' : 'Demo'}</td><td>${x.atendida ? `<span class="tag ok">Atendida</span>` : '<span class="tag aviso">Por responder</span>'}</td><td><button class="btn sm sec" type="button" data-adm="atender" data-l="${x.atendida ? 0 : 1}">${x.atendida ? 'Volver a pendiente' : 'Marcar atendida'}</button></td></tr>`;
+    return cab('Solicitudes', 'Personas que pidieron una demo o una cotización en la página de inicio. Perfila no les responde: escríbeles a su correo.') +
+      (!sol ? '<div class="alert">No se pudieron leer las solicitudes. Si es la primera vez, falta correr <b>supabase/solicitudes.sql</b> en Supabase.</div>'
+        : `<section class="card"><div class="scroll"><table><thead><tr><th>Fecha</th><th>Persona</th><th>Institución</th><th>Pide</th><th>Estado</th><th></th></tr></thead><tbody>${sol.map(fila).join('') || '<tr><td colspan="6" class="st">Todavía no hay solicitudes.</td></tr>'}</tbody></table></div><span class="st" id="adm-sol-m" role="status"></span></section>`);
+  }
+
   async function cargar() {
     cargando = true; pintar();
-    const [{ data, error }, q] = await Promise.all([window.PERFILA_SB.rpc('admin_usuarios'), window.PERFILA_SB.rpc('admin_cupos')]);
+    const [{ data, error }, q] = await Promise.all([window.PERFILA_SB.rpc('admin_usuarios'), window.PERFILA_SB.rpc('admin_cupos'), cargarSol()]);
     cupos = q && !q.error && q.data || null;
     cargando = false; datos = error ? [] : data || []; msg = error ? 'No se pudo leer la lista de usuarios: ' + error.message : '';
     pintar();
@@ -100,6 +117,7 @@ ${cupos ? celdaCupo(u) : ''}
   function pintarOtra(main) {
     const T = datos || [], cab = (t, sub) => `<div class="shd"><div><div class="st">Consola de administración</div><h2>${t}</h2></div><button class="btn sec sm" type="button" data-adm="recargar">${cargando ? 'Actualizando…' : 'Actualizar'}</button></div>${sub ? `<p class="sub" style="margin-bottom:12px">${sub}</p>` : ''}`;
     if (cargando && !datos) { main.innerHTML = cab(VISTAS[location.hash]) + '<p class="st">Cargando…</p>'; return; }
+    if (location.hash === '#adm-sol') { main.innerHTML = pintarSol(cab); return; }
     if (location.hash === '#adm-ia') {
       const L = T.map((u) => ({ u, c: usd(u.tok_in_30d, u.tok_out_30d), ct: usd(u.tok_in_total, u.tok_out_total) })).sort((a, b) => b.c - a.c || (+b.u.llamadas_30d || 0) - (+a.u.llamadas_30d || 0));
       const s = (k) => T.reduce((a, u) => a + (+u[k] || 0), 0), c30 = L.reduce((a, x) => a + x.c, 0), ct = L.reduce((a, x) => a + x.ct, 0);
@@ -156,6 +174,13 @@ ${s('llamadas_30d') && !s('tok_out_30d') ? '<div class="alert bad" style="margin
       b.disabled = true;
       return window.PERFILA_SB.rpc('admin_limites', { activar: !on }).then(({ error }) => { if (error) { b.disabled = false; document.getElementById('adm-lim').textContent = 'No se pudo cambiar: ' + error.message; } else cargar(); });
     }
+    if (a === 'atender') {
+      b.disabled = true;
+      return window.PERFILA_SB.rpc('admin_atender', { p_id: +b.closest('tr').dataset.s, lista: b.dataset.l === '1' }).then(async ({ error }) => {
+        if (!error) await cargarSol();
+        pintar(); if (error) document.getElementById('adm-sol-m').textContent = 'No se pudo guardar: ' + error.message;
+      });
+    }
     const tr = b.closest('tr[data-u]'); if (!tr) return;
     if (a === 'guardar') guardar(tr);
     else if (a === 'activar') guardar(tr, 'activo');
@@ -181,7 +206,7 @@ ${s('llamadas_30d') && !s('tok_out_30d') ? '<div class="alert bad" style="margin
   }
   function activar(c) {
     if (!c || !c.admin) return;
-    const intenta = () => { if (typeof window.route !== 'function' || !document.getElementById('main')) return setTimeout(intenta, 300); nav(); enganchar(); marcar(); if (esAdm()) window.route(); };
+    const intenta = () => { if (typeof window.route !== 'function' || !document.getElementById('main')) return setTimeout(intenta, 300); nav(); enganchar(); marcar(); cargarSol().catch(() => {}); if (esAdm()) window.route(); };
     intenta();
   }
   document.addEventListener('perfila-cuenta', (ev) => activar(ev.detail));

@@ -58,6 +58,7 @@ Los anexos, la unidad responsable de cada dato y su impacto los declara la funci
 | Observaciones del Gobierno Regional | `app/observaciones.js`, `obsui.js` (lo propio de cada vía, en `obsvias.js`) |
 | Cálculo, QA común y redacción | `core/calc_engine.js`, `qa_validator.js`, `chapter_runner.js`, `llm_writer.js`, `agents/editor_agent.js`, `elegibilidad.js` |
 | Límites por plan (cupo de preinversionales con IA) | `supabase/planes.sql` (la regla y los valores), `api/claude.js` (la aplica), `app/plan.js` (avisos y cupo a la vista), `perfila-admin.js` (panel) |
+| Solicitudes de demo y cotización de la página de inicio | `index.html` (formulario), `supabase/solicitudes.sql`, `perfila-admin.js` (Administrar > Solicitudes) |
 | De la app al motor | `core/desde_web.js`, `api/informe.js` |
 
 ### Límites por plan
